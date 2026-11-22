@@ -16,7 +16,8 @@
             "version": "${localEnv:OCAML_VERSION}",
             "base-packages": "dune ocaml-lsp-server",
             "packages": "alcotest benchmark bigstringaf cppo js_of_ocaml js_of_ocaml-compiler js_of_ocaml-ppx memtrace",
-            "optional-packages": "ocamlformat.0.29.0 ocamlformat-rpc melange"
+            "optional-packages": "ocamlformat.0.29.0 ocamlformat-rpc melange",
+            "ocaml-version-overrides": "dune#3.24.2@5.4.*"
         },
         "./features/gh": {}
     },
