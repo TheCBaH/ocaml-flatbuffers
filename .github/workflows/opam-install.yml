@@ -22,7 +22,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         ocaml-compiler: ${{ fromJson(needs.versions.outputs.versions) }}
-    runs-on: ${{ matrix.os }}
+    # OCaml 4.13.1 fails to compile with GCC 15's default C23 mode.
+    runs-on: ${{ matrix.os == 'ubuntu-latest' && matrix.ocaml-compiler == '4.13.1' && 'ubuntu-24.04' || matrix.os }}
 
     steps:
       # No source checkout — opam fetches the packages directly from git.
