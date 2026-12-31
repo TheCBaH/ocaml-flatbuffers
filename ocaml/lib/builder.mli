@@ -41,12 +41,16 @@ val start_table : t -> n_fields:int -> t
 val require_slot : t -> int -> string -> unit
 
 (** Finish the open table and return its offset. Raises [Invalid_argument] when
-    no table is open. *)
+    no table is open, or if the table or its vtable exceeds 65535 bytes. *)
 val end_table : t -> offset
 
 (** [finish prim b root] writes the root header, returns the completed buffer,
     and resets [b] for reuse. [root] must have been created by [b] during the
-    current build cycle. The builder must be idle. *)
+    current build cycle. The builder must be idle.
+
+    [identifier] must be 4 bytes. 32-bit vectors, 32-bit offsets and buffers
+    without 64-bit content are limited to 2^31-1 bytes; exceeding a limit
+    raises [Invalid_argument]. *)
 val finish
   :  ?identifier:string
   -> ?size_prefixed:bool

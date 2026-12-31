@@ -459,6 +459,62 @@ let check_alignment_arguments () =
   ignore (B.Unsafe.end_vector b)
 ;;
 
+let reserve _ _ () = ()
+
+let check_table_size_limit () =
+  let table sizes =
+    let b = B.create () in
+    let t = B.start_table b ~n_fields:(List.length sizes) in
+    let add i t size = B.push_slot_struct reserve size 4 i () t in
+    List.fold_left (fun (i, t) size -> i + 1, add i t size) (0, t) sizes
+    |> snd
+    |> B.end_table
+  in
+  ignore (table [ 65_528 ] : B.offset);
+  Alcotest.check_raises
+    "inline size"
+    (Invalid_argument "Builder.end_table: table exceeds 65535 bytes")
+    (fun () -> ignore (table [ 40_000; 40_000 ] : B.offset));
+  Alcotest.check_raises
+    "vtable size"
+    (Invalid_argument "Builder.end_table: vtable exceeds 65535 bytes")
+    (fun () ->
+       let b = B.create () in
+       let t = B.start_table b ~n_fields:32_767 in
+       let t = B.push_slot_scalar P.TByte 32_766 1 t in
+       ignore (B.end_table t : B.offset))
+;;
+
+let check_identifier_length () =
+  List.iter
+    (fun identifier ->
+       let b = B.create () in
+       let s = Rt.String.create b "x" in
+       Alcotest.check_raises
+         identifier
+         (Invalid_argument "Builder.finish: file identifier must be 4 bytes")
+         (fun () -> ignore (B.finish ~identifier P.Bytes b s : bytes)))
+    [ "ABC"; "ABCDE" ]
+;;
+
+(* The limits must be rejected before anything is allocated. *)
+let check_32_bit_limits () =
+  if Sys.int_size > 32
+  then
+    List.iter
+      (fun size ->
+         Alcotest.check_raises
+           "vector"
+           (Invalid_argument "Builder.start_vector: vector exceeds 2^31-1 bytes")
+           (fun () -> B.Unsafe.start_vector (B.create ()) ~n_elts:size ~elt_size:1);
+         Alcotest.check_raises
+           "buffer"
+           (Invalid_argument "Builder.prealign: buffer exceeds 2^31-1 bytes")
+           (fun () ->
+              ignore (B.create_struct reserve ~size ~align:1 (B.create ()) () : B.offset)))
+      [ 1 lsl (Sys.int_size - 5); 1 lsl 31 ]
+;;
+
 let test_cases =
   [ Alcotest.test_case "Alignment arguments" `Quick check_alignment_arguments
   ; Alcotest.test_case "Exact-capacity scalar vectors" `Quick check_exact_capacity_scalar
@@ -468,6 +524,9 @@ let test_cases =
   ; Alcotest.test_case "Exact-capacity vector64" `Quick check_exact_capacity_vector64
   ; Alcotest.test_case "Exact-capacity nested vectors" `Quick check_exact_capacity_nested
   ; Alcotest.test_case "Invalid vector sizes" `Quick check_invalid_vector_sizes
+  ; Alcotest.test_case "Table size limit" `Quick check_table_size_limit
+  ; Alcotest.test_case "Identifier length" `Quick check_identifier_length
+  ; Alcotest.test_case "32-bit size limits" `Quick check_32_bit_limits
   ; Alcotest.test_case "Nested starts" `Quick check_nested_starts
   ; Alcotest.test_case "Mismatched ends" `Quick check_mismatched_ends
   ; Alcotest.test_case

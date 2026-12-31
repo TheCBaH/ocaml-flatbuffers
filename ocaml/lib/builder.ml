@@ -108,6 +108,8 @@ type t =
   ; mutable cur_vtable : int array
   ; mutable cur_vtable_len : int
   ; mutable minalign : int
+  ; mutable has_64_bit : bool
+    (* A 64-bit vector or offset may take the buffer past 2^31-1 bytes. *)
   ; mutable state : state
   ; strings : (string, offset) Hashtbl.t
   ; vtables : IndCache.t
@@ -123,6 +125,7 @@ let create ?(init_capacity = 1024) () =
   ; cur_vtable = [||]
   ; cur_vtable_len = 0
   ; minalign = 1
+  ; has_64_bit = false
   ; state = Idle
   ; strings = Hashtbl.create 0
   ; vtables = IndCache.make 16 (compare_vtable_offsets buf)
@@ -152,6 +155,7 @@ let reset_unchecked b =
   b.length <- 0;
   b.cur_vtable_len <- 0;
   b.minalign <- 1;
+  b.has_64_bit <- false;
   b.state <- Idle;
   Hashtbl.reset b.strings;
   IndCache.reset b.vtables
@@ -174,6 +178,9 @@ let trim ?capacity:requested_capacity b =
 ;;
 
 let invalid_size name message = invalid_arg ("Builder." ^ name ^ ": " ^ message)
+
+(* Where [int] is narrower, [max_int] is already the tighter limit. *)
+let max_size_32 = if Sys.int_size > 32 then (1 lsl 31) - 1 else max_int
 
 let checked_add_size name a b =
   if a < 0 || b < 0 || a > max_int - b then invalid_size name "size overflow";
@@ -225,7 +232,7 @@ let relative_offset name ~width b i o =
   let relative = b.length - i - o.index in
   if relative <= 0
   then invalid_arg (Printf.sprintf "Builder.%s: offset is not behind its reference" name);
-  if width = 4 && Int64.of_int relative > 0xffff_ffffL
+  if width = 4 && relative > max_size_32
   then invalid_arg (Printf.sprintf "Builder.%s: relative offset exceeds 32 bits" name);
   relative
 ;;
@@ -233,13 +240,15 @@ let relative_offset name ~width b i o =
 (* Add padding so that, after writing [additional_bytes], the buffer size is a
      multiple of [align]. Ensures space for [additional_bytes] plus
      [reserve_bytes], but only the alignment padding advances the builder. *)
-let prealign b ?(additional_bytes = 0) ?(reserve_bytes = 0) align =
+let prealign b ?(wide = false) ?(additional_bytes = 0) ?(reserve_bytes = 0) align =
   if align <= 0 || align land (align - 1) <> 0
   then invalid_size "prealign" "alignment must be a positive power of two";
   let unpadded_length = checked_add_size "prealign" b.length additional_bytes in
   let pad_bytes = -unpadded_length land (align - 1) in
   let padded_length = checked_add_size "prealign" unpadded_length pad_bytes in
   let required_capacity = checked_add_size "prealign" padded_length reserve_bytes in
+  if (not (wide || b.has_64_bit)) && required_capacity > max_size_32
+  then invalid_size "prealign" "buffer exceeds 2^31-1 bytes";
   b.minalign <- Int.max align b.minalign;
   ensure_capacity b required_capacity;
   if pad_bytes != 0
@@ -256,8 +265,8 @@ let prep ~align ~bytes b =
   b.length <- b.length + bytes
 ;;
 
-let prep_with_prefix ~align ~bytes ~prefix_bytes b =
-  prealign b align ~additional_bytes:bytes ~reserve_bytes:prefix_bytes;
+let prep_with_prefix ?wide ~align ~bytes ~prefix_bytes b =
+  prealign b ?wide align ~additional_bytes:bytes ~reserve_bytes:prefix_bytes;
   b.length <- b.length + bytes
 ;;
 
@@ -357,7 +366,9 @@ let push_slot_ref64 f x b =
   validate_slot_id "push_slot_ref64" (require_table "push_slot_ref64" b) f;
   validate_offset "push_slot_ref64" b x;
   let size = 8 in
-  prep ~align:size ~bytes:size b;
+  prealign b size ~wide:true ~additional_bytes:size;
+  b.has_64_bit <- true;
+  b.length <- b.length + size;
   set_uoffset64 b 0 x;
   save_slot ~id:f b;
   b
@@ -400,11 +411,16 @@ let elt_size_align elt_size = elt_size land -elt_size
 let start_vector_with_prefix name b ~prefix_size ~n_elts ~elt_size ~align =
   require_idle name b;
   let bytes = vector_payload_size name ~n_elts ~elt_size in
+  let wide = prefix_size <> vector_len_size in
+  if (not wide) && bytes > max_size_32
+  then invalid_size name "vector exceeds 2^31-1 bytes";
   prep_with_prefix
     b
+    ~wide
     ~align:(vector_align ~prefix_size ~align)
     ~bytes
     ~prefix_bytes:prefix_size;
+  if wide then b.has_64_bit <- true;
   if prefix_size = vector_len_size
   then Primitives.set_int32_le !(b.buf) (current b - prefix_size) (Int32.of_int n_elts)
   else Primitives.set_int64_le !(b.buf) (current b - prefix_size) (Int64.of_int n_elts);
@@ -500,7 +516,7 @@ let validate_vector_offsets name b ~width ~payload_end ~offset_of a =
          then
            invalid_arg
              (Printf.sprintf "Builder.%s: offset is not behind its reference" name);
-         if width = 4 && Int64.of_int relative > 0xffff_ffffL
+         if width = 4 && relative > max_size_32
          then
            invalid_arg (Printf.sprintf "Builder.%s: relative offset exceeds 32 bits" name))
     a
@@ -741,6 +757,12 @@ let create_vtable b (table : table_state) =
 
 let end_table b =
   let table = require_table "end_table" b in
+  (* Both sizes are uint16; check before writing anything. *)
+  let soffset_end = checked_add_size "end_table" b.length 4 in
+  let table_len = soffset_end + (-soffset_end land 3) - table.start in
+  if table_len > 0xffff then invalid_size "end_table" "table exceeds 65535 bytes";
+  if 2 * (2 + b.cur_vtable_len) > 0xffff
+  then invalid_size "end_table" "vtable exceeds 65535 bytes";
   (* add vtable (signed) offset, to be patched later *)
   prep ~align:4 ~bytes:4 b;
   let table_offset = b.length in
@@ -762,6 +784,11 @@ let end_table b =
 let finish ?identifier ?(size_prefixed = false) prim b o =
   require_idle "finish" b;
   validate_offset "finish" b o;
+  Option.iter
+    (fun id ->
+       if String.length id <> 4
+       then invalid_size "finish" "file identifier must be 4 bytes")
+    identifier;
   let ident_length = Option.fold identifier ~none:0 ~some:String.length in
   let offset_length = 4 in
   let prefix_length = if size_prefixed then 4 else 0 in
