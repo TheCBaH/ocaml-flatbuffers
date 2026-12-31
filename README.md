@@ -105,6 +105,9 @@ identifier is written and checked only for its `root_type`, which also has
 `Rt.ULong` have `to_int`, `of_int`, `compare` and `to_string`, which treat them
 as unsigned.
 
+A builder omits scalars equal to their default.
+`Rt.Builder.create ~force_defaults:true ()` writes them all.
+
 Two generator flags leave out code a program does not use:
 
 | Flag | Omits |

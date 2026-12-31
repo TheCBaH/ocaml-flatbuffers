@@ -679,5 +679,35 @@ let unsigned_failures () =
   List.rev !failed
 ;;
 
+let force_defaults_failures () =
+  let module Rt = Monster_test.Rt in
+  let module G = Flatbuffers.Runtime in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("force_defaults: " ^ what) :: !failed in
+  (* [hp] and [testf3] given their defaults, the latter as -0.0. *)
+  let build force_defaults =
+    let b = Rt.Builder.create ~force_defaults () in
+    let name = Rt.String.create b "m" in
+    M.Monster.Builder.(
+      start b |> add_name name |> add_hp 100 |> add_testf3 (-0.) |> finish)
+    |> M.Monster.finish_buf P.Bytes b
+  in
+  let read force_defaults =
+    let buf = build force_defaults in
+    let (G.Root (view, m)) = G.get_root P.Bytes buf in
+    let (Rt.Root (b, o)) = M.Monster.root P.Bytes buf in
+    G.Short.read_table_opt view m 8, M.Monster.testf3 b o
+  in
+  let hp, testf3 = read true in
+  check "present" (hp = Some 100);
+  check "negative zero" (1. /. testf3 = neg_infinity);
+  let hp, testf3 = read false in
+  check "elided" (hp = None);
+  check "positive zero" (1. /. testf3 = infinity);
+  List.rev !failed
+;;
+
 (* The checks of the generated API shared by every backend. *)
-let api_failures () = entry_point_failures () @ unsigned_failures ()
+let api_failures () =
+  entry_point_failures () @ unsigned_failures () @ force_defaults_failures ()
+;;
