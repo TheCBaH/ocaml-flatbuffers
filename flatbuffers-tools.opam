@@ -13,6 +13,8 @@ doc: "https://github.com/TheCBaH/ocaml-flatbuffers"
 bug-reports: "https://github.com/TheCBaH/ocaml-flatbuffers/issues"
 depends: [
   "dune" {>= "3.8"}
+  "conf-cmake" {build}
+  "conf-c++" {build}
   "odoc" {with-doc}
 ]
 dev-repo: "git+https://github.com/TheCBaH/ocaml-flatbuffers.git"
@@ -23,11 +25,6 @@ extra-source "flatbuffers.tar.gz" {
     "sha256=2dbb1054cce9542c35996192e1373f81d81da1bb30a68aed6fa16bbb57b579ec"
   ]
 }
-depexts: [
-  ["cmake" "g++"] {os-family = "debian"}
-  ["cmake" "gcc-c++"] {os-family = "fedora"}
-  ["cmake"] {os = "macos"}
-]
 build: [
   [make "flatc"]
 ]

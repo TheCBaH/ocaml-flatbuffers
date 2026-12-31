@@ -67,5 +67,8 @@
  (description
   "Builds the flatc code generator with the OCaml code generation backend from source. Requires cmake and a C++ compiler.")
  (allow_empty)
+ (depends
+  (conf-cmake :build)
+  (conf-c++ :build))
  (tags
   (flatbuffers serialization codegen ocaml)))
