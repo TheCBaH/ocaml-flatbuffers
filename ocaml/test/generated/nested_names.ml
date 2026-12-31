@@ -31,604 +31,204 @@ module Verify = struct
          )
 end
 
-module Gen__ = struct
-module rec Nested : sig
-  module rec Other : sig
-    (* Table Nested.Other.Payload (//nested_names.fbs) *)
-    module rec Payload : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Payload.t Rt.wip
-        val add_x : Rt.Int.t -> t -> t
-      end
-
-      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        x : Rt.Int.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-      end
-    end
-  end (* Other *)
-
-  and Outer : sig
-    (* Table Nested.Outer.Inner (//nested_names.fbs) *)
-    module rec Inner : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Inner.t Rt.wip
-        val add_x : Rt.Int.t -> t -> t
-      end
-
-      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        x : Rt.Int.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-      end
-    end
-
-    (* Table Nested.Outer.Root (//nested_names.fbs) *)
-    and Root : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val local : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val local_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
-      val qualified : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val qualified_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
-      val other : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val other_as_payload : 'b Rt.buf -> ('b, t) Rt.fb -> Other.Payload.t Rt.root option
-      val partial : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val partial_as_payload : 'b Rt.buf -> ('b, t) Rt.fb -> Other.Payload.t Rt.root option
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Root.t Rt.wip
-        val add_local : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_qualified : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_other : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_partial : Rt.UByte.Vector.t Rt.wip -> t -> t
-      end
-
-      val create : ?local:Rt.UByte.Vector.t Rt.wip -> ?qualified:Rt.UByte.Vector.t Rt.wip -> ?other:Rt.UByte.Vector.t Rt.wip -> ?partial:Rt.UByte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        local : string;
-        qualified : string;
-        other : string;
-        partial : string;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-    end
-  end (* Outer *)
-end = struct
-  module rec Other : sig
-    (* Table Nested.Other.Payload (//nested_names.fbs) *)
-    module rec Payload : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Payload.t Rt.wip
-        val add_x : Rt.Int.t -> t -> t
-      end
-
-      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        x : Rt.Int.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-      end
-    end
-  end = struct
-    (* Table Nested.Other.Payload (//nested_names.fbs) *)
-    module rec Payload : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Payload.t Rt.wip
-        val add_x : Rt.Int.t -> t -> t
-      end
-
-      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        x : Rt.Int.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-      end
-    end = struct
-      type t
-
-      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-      let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-      let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-      let verify ?options ?size_prefixed ?off p b =
-        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_payload__0
-      let root_verified ?options ?size_prefixed ?off p b =
-        match verify ?options ?size_prefixed ?off p b with
-        | Ok () -> Ok (root ?size_prefixed ?off p b)
-        | Error e -> Error e
-      let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-      let[@inline] x b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
-
-      module Builder = struct
-        type t = Rt.Builder.t
-
-        let start b = Rt.Builder.start_table b ~n_fields:1
-        let finish b = Rt.Builder.end_table b
-        let add_x = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
-      end
-
-      let create ?(x = Rt.Int.of_default 0L) b__ =
-        let t__ = Builder.start b__ in
-        let t__ = Builder.add_x x t__ in
-        Builder.finish t__
-
-      type obj = {
-        x : Rt.Int.t;
-      }
-
-      let default_obj () : obj = {
-        x = Rt.Int.of_default 0L;
-      }
-      let unpack b__ o__ : obj = {
-        x = x b__ o__;
-      }
-
-      let pack b__ (obj : obj) =
-        let t = Builder.start b__ in
-        let t = Builder.add_x obj.x t in
-        Builder.finish t
-
-      module Mutate = struct
-        let[@inline] x m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
-      end
-    end
-  end (* Other *)
-
-  and Outer : sig
-    (* Table Nested.Outer.Inner (//nested_names.fbs) *)
-    module rec Inner : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Inner.t Rt.wip
-        val add_x : Rt.Int.t -> t -> t
-      end
-
-      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        x : Rt.Int.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-      end
-    end
-
-    (* Table Nested.Outer.Root (//nested_names.fbs) *)
-    and Root : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val local : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val local_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
-      val qualified : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val qualified_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
-      val other : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val other_as_payload : 'b Rt.buf -> ('b, t) Rt.fb -> Other.Payload.t Rt.root option
-      val partial : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val partial_as_payload : 'b Rt.buf -> ('b, t) Rt.fb -> Other.Payload.t Rt.root option
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Root.t Rt.wip
-        val add_local : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_qualified : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_other : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_partial : Rt.UByte.Vector.t Rt.wip -> t -> t
-      end
-
-      val create : ?local:Rt.UByte.Vector.t Rt.wip -> ?qualified:Rt.UByte.Vector.t Rt.wip -> ?other:Rt.UByte.Vector.t Rt.wip -> ?partial:Rt.UByte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        local : string;
-        qualified : string;
-        other : string;
-        partial : string;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-    end
-  end = struct
-    (* Table Nested.Outer.Inner (//nested_names.fbs) *)
-    module rec Inner : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Inner.t Rt.wip
-        val add_x : Rt.Int.t -> t -> t
-      end
-
-      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        x : Rt.Int.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-      end
-    end = struct
-      type t
-
-      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-      let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-      let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-      let verify ?options ?size_prefixed ?off p b =
-        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_inner__1
-      let root_verified ?options ?size_prefixed ?off p b =
-        match verify ?options ?size_prefixed ?off p b with
-        | Ok () -> Ok (root ?size_prefixed ?off p b)
-        | Error e -> Error e
-      let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-      let[@inline] x b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
-
-      module Builder = struct
-        type t = Rt.Builder.t
-
-        let start b = Rt.Builder.start_table b ~n_fields:1
-        let finish b = Rt.Builder.end_table b
-        let add_x = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
-      end
-
-      let create ?(x = Rt.Int.of_default 0L) b__ =
-        let t__ = Builder.start b__ in
-        let t__ = Builder.add_x x t__ in
-        Builder.finish t__
-
-      type obj = {
-        x : Rt.Int.t;
-      }
-
-      let default_obj () : obj = {
-        x = Rt.Int.of_default 0L;
-      }
-      let unpack b__ o__ : obj = {
-        x = x b__ o__;
-      }
-
-      let pack b__ (obj : obj) =
-        let t = Builder.start b__ in
-        let t = Builder.add_x obj.x t in
-        Builder.finish t
-
-      module Mutate = struct
-        let[@inline] x m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
-      end
-    end
-
-    (* Table Nested.Outer.Root (//nested_names.fbs) *)
-    and Root : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val local : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val local_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
-      val qualified : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val qualified_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
-      val other : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val other_as_payload : 'b Rt.buf -> ('b, t) Rt.fb -> Other.Payload.t Rt.root option
-      val partial : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val partial_as_payload : 'b Rt.buf -> ('b, t) Rt.fb -> Other.Payload.t Rt.root option
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Root.t Rt.wip
-        val add_local : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_qualified : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_other : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_partial : Rt.UByte.Vector.t Rt.wip -> t -> t
-      end
-
-      val create : ?local:Rt.UByte.Vector.t Rt.wip -> ?qualified:Rt.UByte.Vector.t Rt.wip -> ?other:Rt.UByte.Vector.t Rt.wip -> ?partial:Rt.UByte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        local : string;
-        qualified : string;
-        other : string;
-        partial : string;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-    end = struct
-      type t
-
-      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-      let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-      let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-      let verify ?options ?size_prefixed ?off p b =
-        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_root___2
-      let root_verified ?options ?size_prefixed ?off p b =
-        match verify ?options ?size_prefixed ?off p b with
-        | Ok () -> Ok (root ?size_prefixed ?off p b)
-        | Error e -> Error e
-      let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-      let[@inline] local b o = Rt.Ref.read_table_opt b o 4
-      let[@inline] local_as_inner b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (local b o)
-      let[@inline] qualified b o = Rt.Ref.read_table_opt b o 6
-      let[@inline] qualified_as_inner b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (qualified b o)
-      let[@inline] other b o = Rt.Ref.read_table_opt b o 8
-      let[@inline] other_as_payload b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (other b o)
-      let[@inline] partial b o = Rt.Ref.read_table_opt b o 10
-      let[@inline] partial_as_payload b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (partial b o)
-
-      module Builder = struct
-        type t = Rt.Builder.t
-
-        let start b = Rt.Builder.start_table b ~n_fields:4
-        let finish b = Rt.Builder.end_table b
-        let add_local v__ t__ = Rt.Ref.push_slot 0 v__ t__
-        let add_qualified v__ t__ = Rt.Ref.push_slot 1 v__ t__
-        let add_other v__ t__ = Rt.Ref.push_slot 2 v__ t__
-        let add_partial v__ t__ = Rt.Ref.push_slot 3 v__ t__
-      end
-
-      let create ?local ?qualified ?other ?partial b__ =
-        let t__ = Builder.start b__ in
-        let t__ = match local with None -> t__ | Some v__ -> Builder.add_local v__ t__ in
-        let t__ = match qualified with None -> t__ | Some v__ -> Builder.add_qualified v__ t__ in
-        let t__ = match other with None -> t__ | Some v__ -> Builder.add_other v__ t__ in
-        let t__ = match partial with None -> t__ | Some v__ -> Builder.add_partial v__ t__ in
-        Builder.finish t__
-
-      type obj = {
-        local : string;
-        qualified : string;
-        other : string;
-        partial : string;
-      }
-
-      let default_obj () : obj = {
-        local = "";
-        qualified = "";
-        other = "";
-        partial = "";
-      }
-      let unpack b__ o__ : obj = {
-        local = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (local b__ o__);
-        qualified = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (qualified b__ o__);
-        other = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (other b__ o__);
-        partial = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (partial b__ o__);
-      }
-
-      let pack b__ (obj : obj) =
-        let local' = if obj.local = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.local) in
-        let qualified' = if obj.qualified = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.qualified) in
-        let other' = if obj.other = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.other) in
-        let partial' = if obj.partial = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.partial) in
-        let t = Builder.start b__ in
-        let t = match local' with None -> t | Some off -> Builder.add_local off t in
-        let t = match qualified' with None -> t | Some off -> Builder.add_qualified off t in
-        let t = match other' with None -> t | Some off -> Builder.add_other off t in
-        let t = match partial' with None -> t | Some off -> Builder.add_partial off t in
-        Builder.finish t
-    end
-  end (* Outer *)
-end (* Nested *)
+(* Table Nested.Other.Payload (//nested_names.fbs) *)
+module Nested'Other'Payload' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_payload__0
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] x b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:1
+    let finish b = Rt.Builder.end_table b
+    let add_x = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
+  end
+
+  let create ?(x = Rt.Int.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_x x t__ in
+    Builder.finish t__
+
+  type obj = {
+    x : Rt.Int.t;
+  }
+
+  let default_obj () : obj = {
+    x = Rt.Int.of_default 0L;
+  }
+  let unpack b__ o__ : obj = {
+    x = x b__ o__;
+  }
+
+  let pack b__ (obj : obj) =
+    let t = Builder.start b__ in
+    let t = Builder.add_x obj.x t in
+    Builder.finish t
+
+  module Mutate = struct
+    let[@inline] x m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+  end
+end
+
+(* Table Nested.Outer.Inner (//nested_names.fbs) *)
+module Nested'Outer'Inner' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_inner__1
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] x b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:1
+    let finish b = Rt.Builder.end_table b
+    let add_x = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
+  end
+
+  let create ?(x = Rt.Int.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_x x t__ in
+    Builder.finish t__
+
+  type obj = {
+    x : Rt.Int.t;
+  }
+
+  let default_obj () : obj = {
+    x = Rt.Int.of_default 0L;
+  }
+  let unpack b__ o__ : obj = {
+    x = x b__ o__;
+  }
+
+  let pack b__ (obj : obj) =
+    let t = Builder.start b__ in
+    let t = Builder.add_x obj.x t in
+    Builder.finish t
+
+  module Mutate = struct
+    let[@inline] x m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+  end
+end
+
+(* Table Nested.Outer.Root (//nested_names.fbs) *)
+module Nested'Outer'Root' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_root___2
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] local b o = Rt.Ref.read_table_opt b o 4
+  let[@inline] local_as_inner b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (local b o)
+  let[@inline] qualified b o = Rt.Ref.read_table_opt b o 6
+  let[@inline] qualified_as_inner b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (qualified b o)
+  let[@inline] other b o = Rt.Ref.read_table_opt b o 8
+  let[@inline] other_as_payload b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (other b o)
+  let[@inline] partial b o = Rt.Ref.read_table_opt b o 10
+  let[@inline] partial_as_payload b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (partial b o)
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:4
+    let finish b = Rt.Builder.end_table b
+    let add_local v__ t__ = Rt.Ref.push_slot 0 v__ t__
+    let add_qualified v__ t__ = Rt.Ref.push_slot 1 v__ t__
+    let add_other v__ t__ = Rt.Ref.push_slot 2 v__ t__
+    let add_partial v__ t__ = Rt.Ref.push_slot 3 v__ t__
+  end
+
+  let create ?local ?qualified ?other ?partial b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match local with None -> t__ | Some v__ -> Builder.add_local v__ t__ in
+    let t__ = match qualified with None -> t__ | Some v__ -> Builder.add_qualified v__ t__ in
+    let t__ = match other with None -> t__ | Some v__ -> Builder.add_other v__ t__ in
+    let t__ = match partial with None -> t__ | Some v__ -> Builder.add_partial v__ t__ in
+    Builder.finish t__
+
+  type obj = {
+    local : string;
+    qualified : string;
+    other : string;
+    partial : string;
+  }
+
+  let default_obj () : obj = {
+    local = "";
+    qualified = "";
+    other = "";
+    partial = "";
+  }
+  let unpack b__ o__ : obj = {
+    local = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (local b__ o__);
+    qualified = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (qualified b__ o__);
+    other = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (other b__ o__);
+    partial = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (partial b__ o__);
+  }
+
+  let pack b__ (obj : obj) =
+    let local' = if obj.local = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.local) in
+    let qualified' = if obj.qualified = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.qualified) in
+    let other' = if obj.other = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.other) in
+    let partial' = if obj.partial = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.partial) in
+    let t = Builder.start b__ in
+    let t = match local' with None -> t | Some off -> Builder.add_local off t in
+    let t = match qualified' with None -> t | Some off -> Builder.add_qualified off t in
+    let t = match other' with None -> t | Some off -> Builder.add_other off t in
+    let t = match partial' with None -> t | Some off -> Builder.add_partial off t in
+    Builder.finish t
 end
 
 module Nested = struct
-  include Gen__.Nested
+  module Other = struct
+    module Payload = Nested'Other'Payload'
+  end
   module Outer = struct
-    include Gen__.Nested.Outer
+    module Inner = Nested'Outer'Inner'
     module Root = struct
-      include Gen__.Nested.Outer.Root
+      include Nested'Outer'Root'
       let extension = None
       let identifier = None
     end

@@ -36,36 +36,8 @@ module Verify = struct
          )
 end
 
-module Gen__ = struct
 (* Struct Triple (//struct_vectors.fbs) *)
-module rec Triple : sig
-  type t = (Rt.Short.t * Rt.Short.t * Rt.Short.t)
-
-  module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-  module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-  val a : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-  val b : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-  val c : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-
-  type obj = {
-    a : Rt.Short.t;
-    b : Rt.Short.t;
-    c : Rt.Short.t;
-  }
-
-  val default_obj : unit -> obj
-  val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-  val pack : obj -> t
-
-  (** Overwrite a field in place. *)
-  module Mutate : sig
-    val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
-    val b : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
-    val c : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
-  end
-end = struct
+module Triple' = struct
   type t = (Rt.Short.t * Rt.Short.t * Rt.Short.t)
 
   module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 6 let minalign = 2 let set = Struct.set_triple__0 end)
@@ -103,34 +75,7 @@ end = struct
 end
 
 (* Struct Vec3 (//struct_vectors.fbs) *)
-and Vec3 : sig
-  type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
-
-  module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-  module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-  val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-  val y : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-  val z : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-
-  type obj = {
-    x : Rt.Float.t;
-    y : Rt.Float.t;
-    z : Rt.Float.t;
-  }
-
-  val default_obj : unit -> obj
-  val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-  val pack : obj -> t
-
-  (** Overwrite a field in place. *)
-  module Mutate : sig
-    val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-    val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-    val z : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-  end
-end = struct
+module Vec3' = struct
   type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
 
   module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__1 end)
@@ -168,55 +113,7 @@ end = struct
 end
 
 (* Table Root (//struct_vectors.fbs) *)
-and Root : sig
-  type t
-
-  module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-  module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-  val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-  val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-  val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-  val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-  val d : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-  val triples : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Triple.Vector.t) Rt.fbopt
-  val vecs : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.Vector.t) Rt.fbopt
-  val vecs64 : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.Vector64.t) Rt.fbopt
-
-  module Builder : sig
-    type t
-
-    val start : Rt.Builder.t -> t
-    val finish : t -> Root.t Rt.wip
-    val add_d : Rt.Double.t -> t -> t
-    val add_triples : Triple.Vector.t Rt.wip -> t -> t
-    val add_vecs : Vec3.Vector.t Rt.wip -> t -> t
-    val add_vecs64 : Vec3.Vector64.t Rt.wip -> t -> t
-  end
-
-  val create : ?d:Rt.Double.t -> ?triples:Triple.Vector.t Rt.wip -> ?vecs:Vec3.Vector.t Rt.wip -> ?vecs64:Vec3.Vector64.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-  type obj = {
-    d : Rt.Double.t;
-    triples : Triple.obj array;
-    vecs : Vec3.obj array;
-    vecs64 : Vec3.obj array;
-  }
-
-  val default_obj : unit -> obj
-  val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-  val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-  (** Overwrite a field in place, or return [false] if the table does not
-      store it. *)
-  module Mutate : sig
-    val d : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-  end
-end = struct
+module Root' = struct
   type t
 
   module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
@@ -231,8 +128,8 @@ end = struct
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
   let[@inline] d b o = Rt.Double.(read_table_default b o 4 ~default:(of_default 0.0))
   let[@inline] triples b o = Rt.Ref.read_table_opt b o 6
@@ -260,9 +157,9 @@ end = struct
 
   type obj = {
     d : Rt.Double.t;
-    triples : Triple.obj array;
-    vecs : Vec3.obj array;
-    vecs64 : Vec3.obj array;
+    triples : Triple'.obj array;
+    vecs : Vec3'.obj array;
+    vecs64 : Vec3'.obj array;
   }
 
   let default_obj () : obj = {
@@ -273,15 +170,15 @@ end = struct
   }
   let unpack b__ o__ : obj = {
     d = d b__ o__;
-    triples = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Triple.unpack b__ x) (Triple.Vector.to_array b__ v)) (triples b__ o__);
-    vecs = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Vec3.unpack b__ x) (Vec3.Vector.to_array b__ v)) (vecs b__ o__);
-    vecs64 = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Vec3.unpack b__ x) (Vec3.Vector64.to_array b__ v)) (vecs64 b__ o__);
+    triples = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Triple'.unpack b__ x) (Triple'.Vector.to_array b__ v)) (triples b__ o__);
+    vecs = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Vec3'.unpack b__ x) (Vec3'.Vector.to_array b__ v)) (vecs b__ o__);
+    vecs64 = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Vec3'.unpack b__ x) (Vec3'.Vector64.to_array b__ v)) (vecs64 b__ o__);
   }
 
   let pack b__ (obj : obj) =
-    let triples' = if Array.length obj.triples = 0 then None else Some (Triple.Vector.create_init b__ (Array.length obj.triples) (fun i -> Triple.pack obj.triples.(i))) in
-    let vecs' = if Array.length obj.vecs = 0 then None else Some (Vec3.Vector.create_init b__ (Array.length obj.vecs) (fun i -> Vec3.pack obj.vecs.(i))) in
-    let vecs64' = if Array.length obj.vecs64 = 0 then None else Some (Vec3.Vector64.create_init b__ (Array.length obj.vecs64) (fun i -> Vec3.pack obj.vecs64.(i))) in
+    let triples' = if Array.length obj.triples = 0 then None else Some (Triple'.Vector.create_init b__ (Array.length obj.triples) (fun i -> Triple'.pack obj.triples.(i))) in
+    let vecs' = if Array.length obj.vecs = 0 then None else Some (Vec3'.Vector.create_init b__ (Array.length obj.vecs) (fun i -> Vec3'.pack obj.vecs.(i))) in
+    let vecs64' = if Array.length obj.vecs64 = 0 then None else Some (Vec3'.Vector64.create_init b__ (Array.length obj.vecs64) (fun i -> Vec3'.pack obj.vecs64.(i))) in
     let t = Builder.start b__ in
     let t = Builder.add_d obj.d t in
     let t = match triples' with None -> t | Some off -> Builder.add_triples off t in
@@ -293,12 +190,11 @@ end = struct
     let[@inline] d m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 4 v
   end
 end
-end
 
 module Root = struct
-  include Gen__.Root
+  include Root'
   let extension = None
   let identifier = None
 end
-module Triple = Gen__.Triple
-module Vec3 = Gen__.Vec3
+module Triple = Triple'
+module Vec3 = Vec3'

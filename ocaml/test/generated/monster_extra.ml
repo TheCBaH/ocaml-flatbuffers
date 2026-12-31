@@ -27,293 +27,137 @@ module Verify = struct
          )
 end
 
-module Gen__ = struct
-module rec MyGame : sig
-  (* Table MyGame.MonsterExtra (//monster_extra.fbs) *)
-  module rec MonsterExtra : sig
-    type t
+(* Table MyGame.MonsterExtra (//monster_extra.fbs) *)
+module MyGame'MonsterExtra' = struct
+  type t
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
-    val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "MONE"
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"MONE" p b Verify.table_monster_extra__0
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ~identifier:"MONE" ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ~identifier:"MONE" ~size_prefixed b t
 
-    val d0 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val d1 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val d2 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val d3 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val f0 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val f1 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val f2 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val f3 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val dvec : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Double.Vector.t) Rt.fbopt
-    val fvec : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Float.Vector.t) Rt.fbopt
+  let[@inline] d0 b o = Rt.Double.(read_table_default b o 4 ~default:(of_default nan))
+  let[@inline] d1 b o = Rt.Double.(read_table_default b o 6 ~default:(of_default nan))
+  let[@inline] d2 b o = Rt.Double.(read_table_default b o 8 ~default:(of_default infinity))
+  let[@inline] d3 b o = Rt.Double.(read_table_default b o 10 ~default:(of_default neg_infinity))
+  let[@inline] f0 b o = Rt.Float.(read_table_default b o 12 ~default:(of_default nan))
+  let[@inline] f1 b o = Rt.Float.(read_table_default b o 14 ~default:(of_default nan))
+  let[@inline] f2 b o = Rt.Float.(read_table_default b o 16 ~default:(of_default infinity))
+  let[@inline] f3 b o = Rt.Float.(read_table_default b o 18 ~default:(of_default neg_infinity))
+  let[@inline] dvec b o = Rt.Ref.read_table_opt b o 20
+  let[@inline] fvec b o = Rt.Ref.read_table_opt b o 22
 
-    module Builder : sig
-      type t
+  module Builder = struct
+    type t = Rt.Builder.t
 
-      val start : Rt.Builder.t -> t
-      val finish : t -> MonsterExtra.t Rt.wip
-      val add_d0 : Rt.Double.t -> t -> t
-      val add_d1 : Rt.Double.t -> t -> t
-      val add_d2 : Rt.Double.t -> t -> t
-      val add_d3 : Rt.Double.t -> t -> t
-      val add_f0 : Rt.Float.t -> t -> t
-      val add_f1 : Rt.Float.t -> t -> t
-      val add_f2 : Rt.Float.t -> t -> t
-      val add_f3 : Rt.Float.t -> t -> t
-      val add_dvec : Rt.Double.Vector.t Rt.wip -> t -> t
-      val add_fvec : Rt.Float.Vector.t Rt.wip -> t -> t
-    end
-
-    val create : ?d0:Rt.Double.t -> ?d1:Rt.Double.t -> ?d2:Rt.Double.t -> ?d3:Rt.Double.t -> ?f0:Rt.Float.t -> ?f1:Rt.Float.t -> ?f2:Rt.Float.t -> ?f3:Rt.Float.t -> ?dvec:Rt.Double.Vector.t Rt.wip -> ?fvec:Rt.Float.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      d0 : Rt.Double.t;
-      d1 : Rt.Double.t;
-      d2 : Rt.Double.t;
-      d3 : Rt.Double.t;
-      f0 : Rt.Float.t;
-      f1 : Rt.Float.t;
-      f2 : Rt.Float.t;
-      f3 : Rt.Float.t;
-      dvec : Rt.Double.t array;
-      fvec : Rt.Float.t array;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val d0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val d1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val d2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val d3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val f0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
-      val f1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
-      val f2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
-      val f3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
-    end
+    let start b = Rt.Builder.start_table b ~n_fields:11
+    let finish b = Rt.Builder.end_table b
+    let add_d0 = Rt.Double.(push_slot_default 0 ~default:(of_default nan))
+    let add_d1 = Rt.Double.(push_slot_default 1 ~default:(of_default nan))
+    let add_d2 = Rt.Double.(push_slot_default 2 ~default:(of_default infinity))
+    let add_d3 = Rt.Double.(push_slot_default 3 ~default:(of_default neg_infinity))
+    let add_f0 = Rt.Float.(push_slot_default 4 ~default:(of_default nan))
+    let add_f1 = Rt.Float.(push_slot_default 5 ~default:(of_default nan))
+    let add_f2 = Rt.Float.(push_slot_default 6 ~default:(of_default infinity))
+    let add_f3 = Rt.Float.(push_slot_default 7 ~default:(of_default neg_infinity))
+    let add_dvec v__ t__ = Rt.Ref.push_slot 8 v__ t__
+    let add_fvec v__ t__ = Rt.Ref.push_slot 9 v__ t__
   end
-end = struct
-  (* Table MyGame.MonsterExtra (//monster_extra.fbs) *)
-  module rec MonsterExtra : sig
-    type t
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  let create ?(d0 = Rt.Double.of_default Stdlib.nan) ?(d1 = Rt.Double.of_default Stdlib.nan) ?(d2 = Rt.Double.of_default Stdlib.infinity) ?(d3 = Rt.Double.of_default Stdlib.neg_infinity) ?(f0 = Rt.Float.of_default Stdlib.nan) ?(f1 = Rt.Float.of_default Stdlib.nan) ?(f2 = Rt.Float.of_default Stdlib.infinity) ?(f3 = Rt.Float.of_default Stdlib.neg_infinity) ?dvec ?fvec b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_d0 d0 t__ in
+    let t__ = Builder.add_d1 d1 t__ in
+    let t__ = Builder.add_d2 d2 t__ in
+    let t__ = Builder.add_d3 d3 t__ in
+    let t__ = Builder.add_f0 f0 t__ in
+    let t__ = Builder.add_f1 f1 t__ in
+    let t__ = Builder.add_f2 f2 t__ in
+    let t__ = Builder.add_f3 f3 t__ in
+    let t__ = match dvec with None -> t__ | Some v__ -> Builder.add_dvec v__ t__ in
+    let t__ = match fvec with None -> t__ | Some v__ -> Builder.add_fvec v__ t__ in
+    Builder.finish t__
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  type obj = {
+    d0 : Rt.Double.t;
+    d1 : Rt.Double.t;
+    d2 : Rt.Double.t;
+    d3 : Rt.Double.t;
+    f0 : Rt.Float.t;
+    f1 : Rt.Float.t;
+    f2 : Rt.Float.t;
+    f3 : Rt.Float.t;
+    dvec : Rt.Double.t array;
+    fvec : Rt.Float.t array;
+  }
 
-    val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let default_obj () : obj = {
+    d0 = Rt.Double.of_default nan;
+    d1 = Rt.Double.of_default nan;
+    d2 = Rt.Double.of_default infinity;
+    d3 = Rt.Double.of_default neg_infinity;
+    f0 = Rt.Float.of_default nan;
+    f1 = Rt.Float.of_default nan;
+    f2 = Rt.Float.of_default infinity;
+    f3 = Rt.Float.of_default neg_infinity;
+    dvec = [||];
+    fvec = [||];
+  }
+  let unpack b__ o__ : obj = {
+    d0 = d0 b__ o__;
+    d1 = d1 b__ o__;
+    d2 = d2 b__ o__;
+    d3 = d3 b__ o__;
+    f0 = f0 b__ o__;
+    f1 = f1 b__ o__;
+    f2 = f2 b__ o__;
+    f3 = f3 b__ o__;
+    dvec = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Double.Vector.to_array b__ v) (dvec b__ o__);
+    fvec = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Float.Vector.to_array b__ v) (fvec b__ o__);
+  }
 
-    val d0 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val d1 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val d2 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val d3 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val f0 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val f1 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val f2 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val f3 : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val dvec : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Double.Vector.t) Rt.fbopt
-    val fvec : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Float.Vector.t) Rt.fbopt
+  let pack b__ (obj : obj) =
+    let dvec' = if Array.length obj.dvec = 0 then None else Some (Rt.Double.Vector.create b__ obj.dvec) in
+    let fvec' = if Array.length obj.fvec = 0 then None else Some (Rt.Float.Vector.create b__ obj.fvec) in
+    let t = Builder.start b__ in
+    let t = Builder.add_d0 obj.d0 t in
+    let t = Builder.add_d1 obj.d1 t in
+    let t = Builder.add_d2 obj.d2 t in
+    let t = Builder.add_d3 obj.d3 t in
+    let t = Builder.add_f0 obj.f0 t in
+    let t = Builder.add_f1 obj.f1 t in
+    let t = Builder.add_f2 obj.f2 t in
+    let t = Builder.add_f3 obj.f3 t in
+    let t = match dvec' with None -> t | Some off -> Builder.add_dvec off t in
+    let t = match fvec' with None -> t | Some off -> Builder.add_fvec off t in
+    Builder.finish t
 
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> MonsterExtra.t Rt.wip
-      val add_d0 : Rt.Double.t -> t -> t
-      val add_d1 : Rt.Double.t -> t -> t
-      val add_d2 : Rt.Double.t -> t -> t
-      val add_d3 : Rt.Double.t -> t -> t
-      val add_f0 : Rt.Float.t -> t -> t
-      val add_f1 : Rt.Float.t -> t -> t
-      val add_f2 : Rt.Float.t -> t -> t
-      val add_f3 : Rt.Float.t -> t -> t
-      val add_dvec : Rt.Double.Vector.t Rt.wip -> t -> t
-      val add_fvec : Rt.Float.Vector.t Rt.wip -> t -> t
-    end
-
-    val create : ?d0:Rt.Double.t -> ?d1:Rt.Double.t -> ?d2:Rt.Double.t -> ?d3:Rt.Double.t -> ?f0:Rt.Float.t -> ?f1:Rt.Float.t -> ?f2:Rt.Float.t -> ?f3:Rt.Float.t -> ?dvec:Rt.Double.Vector.t Rt.wip -> ?fvec:Rt.Float.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      d0 : Rt.Double.t;
-      d1 : Rt.Double.t;
-      d2 : Rt.Double.t;
-      d3 : Rt.Double.t;
-      f0 : Rt.Float.t;
-      f1 : Rt.Float.t;
-      f2 : Rt.Float.t;
-      f3 : Rt.Float.t;
-      dvec : Rt.Double.t array;
-      fvec : Rt.Float.t array;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val d0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val d1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val d2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val d3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val f0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
-      val f1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
-      val f2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
-      val f3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
-    end
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "MONE"
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"MONE" p b Verify.table_monster_extra__0
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ~identifier:"MONE" ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ~identifier:"MONE" ~size_prefixed
-
-    let[@inline] d0 b o = Rt.Double.(read_table_default b o 4 ~default:(of_default nan))
-    let[@inline] d1 b o = Rt.Double.(read_table_default b o 6 ~default:(of_default nan))
-    let[@inline] d2 b o = Rt.Double.(read_table_default b o 8 ~default:(of_default infinity))
-    let[@inline] d3 b o = Rt.Double.(read_table_default b o 10 ~default:(of_default neg_infinity))
-    let[@inline] f0 b o = Rt.Float.(read_table_default b o 12 ~default:(of_default nan))
-    let[@inline] f1 b o = Rt.Float.(read_table_default b o 14 ~default:(of_default nan))
-    let[@inline] f2 b o = Rt.Float.(read_table_default b o 16 ~default:(of_default infinity))
-    let[@inline] f3 b o = Rt.Float.(read_table_default b o 18 ~default:(of_default neg_infinity))
-    let[@inline] dvec b o = Rt.Ref.read_table_opt b o 20
-    let[@inline] fvec b o = Rt.Ref.read_table_opt b o 22
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:11
-      let finish b = Rt.Builder.end_table b
-      let add_d0 = Rt.Double.(push_slot_default 0 ~default:(of_default nan))
-      let add_d1 = Rt.Double.(push_slot_default 1 ~default:(of_default nan))
-      let add_d2 = Rt.Double.(push_slot_default 2 ~default:(of_default infinity))
-      let add_d3 = Rt.Double.(push_slot_default 3 ~default:(of_default neg_infinity))
-      let add_f0 = Rt.Float.(push_slot_default 4 ~default:(of_default nan))
-      let add_f1 = Rt.Float.(push_slot_default 5 ~default:(of_default nan))
-      let add_f2 = Rt.Float.(push_slot_default 6 ~default:(of_default infinity))
-      let add_f3 = Rt.Float.(push_slot_default 7 ~default:(of_default neg_infinity))
-      let add_dvec v__ t__ = Rt.Ref.push_slot 8 v__ t__
-      let add_fvec v__ t__ = Rt.Ref.push_slot 9 v__ t__
-    end
-
-    let create ?(d0 = Rt.Double.of_default Stdlib.nan) ?(d1 = Rt.Double.of_default Stdlib.nan) ?(d2 = Rt.Double.of_default Stdlib.infinity) ?(d3 = Rt.Double.of_default Stdlib.neg_infinity) ?(f0 = Rt.Float.of_default Stdlib.nan) ?(f1 = Rt.Float.of_default Stdlib.nan) ?(f2 = Rt.Float.of_default Stdlib.infinity) ?(f3 = Rt.Float.of_default Stdlib.neg_infinity) ?dvec ?fvec b__ =
-      let t__ = Builder.start b__ in
-      let t__ = Builder.add_d0 d0 t__ in
-      let t__ = Builder.add_d1 d1 t__ in
-      let t__ = Builder.add_d2 d2 t__ in
-      let t__ = Builder.add_d3 d3 t__ in
-      let t__ = Builder.add_f0 f0 t__ in
-      let t__ = Builder.add_f1 f1 t__ in
-      let t__ = Builder.add_f2 f2 t__ in
-      let t__ = Builder.add_f3 f3 t__ in
-      let t__ = match dvec with None -> t__ | Some v__ -> Builder.add_dvec v__ t__ in
-      let t__ = match fvec with None -> t__ | Some v__ -> Builder.add_fvec v__ t__ in
-      Builder.finish t__
-
-    type obj = {
-      d0 : Rt.Double.t;
-      d1 : Rt.Double.t;
-      d2 : Rt.Double.t;
-      d3 : Rt.Double.t;
-      f0 : Rt.Float.t;
-      f1 : Rt.Float.t;
-      f2 : Rt.Float.t;
-      f3 : Rt.Float.t;
-      dvec : Rt.Double.t array;
-      fvec : Rt.Float.t array;
-    }
-
-    let default_obj () : obj = {
-      d0 = Rt.Double.of_default nan;
-      d1 = Rt.Double.of_default nan;
-      d2 = Rt.Double.of_default infinity;
-      d3 = Rt.Double.of_default neg_infinity;
-      f0 = Rt.Float.of_default nan;
-      f1 = Rt.Float.of_default nan;
-      f2 = Rt.Float.of_default infinity;
-      f3 = Rt.Float.of_default neg_infinity;
-      dvec = [||];
-      fvec = [||];
-    }
-    let unpack b__ o__ : obj = {
-      d0 = d0 b__ o__;
-      d1 = d1 b__ o__;
-      d2 = d2 b__ o__;
-      d3 = d3 b__ o__;
-      f0 = f0 b__ o__;
-      f1 = f1 b__ o__;
-      f2 = f2 b__ o__;
-      f3 = f3 b__ o__;
-      dvec = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Double.Vector.to_array b__ v) (dvec b__ o__);
-      fvec = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Float.Vector.to_array b__ v) (fvec b__ o__);
-    }
-
-    let pack b__ (obj : obj) =
-      let dvec' = if Array.length obj.dvec = 0 then None else Some (Rt.Double.Vector.create b__ obj.dvec) in
-      let fvec' = if Array.length obj.fvec = 0 then None else Some (Rt.Float.Vector.create b__ obj.fvec) in
-      let t = Builder.start b__ in
-      let t = Builder.add_d0 obj.d0 t in
-      let t = Builder.add_d1 obj.d1 t in
-      let t = Builder.add_d2 obj.d2 t in
-      let t = Builder.add_d3 obj.d3 t in
-      let t = Builder.add_f0 obj.f0 t in
-      let t = Builder.add_f1 obj.f1 t in
-      let t = Builder.add_f2 obj.f2 t in
-      let t = Builder.add_f3 obj.f3 t in
-      let t = match dvec' with None -> t | Some off -> Builder.add_dvec off t in
-      let t = match fvec' with None -> t | Some off -> Builder.add_fvec off t in
-      Builder.finish t
-
-    module Mutate = struct
-      let[@inline] d0 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 4 v
-      let[@inline] d1 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 6 v
-      let[@inline] d2 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 8 v
-      let[@inline] d3 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 10 v
-      let[@inline] f0 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 12 v
-      let[@inline] f1 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 14 v
-      let[@inline] f2 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 16 v
-      let[@inline] f3 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 18 v
-    end
+  module Mutate = struct
+    let[@inline] d0 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 4 v
+    let[@inline] d1 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 6 v
+    let[@inline] d2 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 8 v
+    let[@inline] d3 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 10 v
+    let[@inline] f0 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 12 v
+    let[@inline] f1 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 14 v
+    let[@inline] f2 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 16 v
+    let[@inline] f3 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 18 v
   end
-end (* MyGame *)
 end
 
 module MyGame = struct
-  include Gen__.MyGame
   module MonsterExtra = struct
-    include Gen__.MyGame.MonsterExtra
+    include MyGame'MonsterExtra'
     let extension = Some "mon"
     let identifier = Some "MONE"
   end

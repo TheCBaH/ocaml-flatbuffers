@@ -27,328 +27,150 @@ module Verify = struct
          )
 end
 
-module Gen__ = struct
-module rec Beta : sig
-  (* Table Beta.Item (//beta.fbs) *)
-  module rec Item : sig
-    type t
+(* Table Beta.Item (//beta.fbs) *)
+module Beta'Item' = struct
+  type t
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_item__1
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
-    val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val count : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
+  let[@inline] name b o = Rt.Ref.read_table_opt b o 4
+  let[@inline] count b o = Rt.Int.(read_table_default b o 6 ~default:(of_default 0L))
 
-    module Builder : sig
-      type t
+  module Builder = struct
+    type t = Rt.Builder.t
 
-      val start : Rt.Builder.t -> t
-      val finish : t -> Item.t Rt.wip
-      val add_name : Rt.String.t Rt.wip -> t -> t
-      val add_count : Rt.Int.t -> t -> t
-    end
-
-    val create : ?name:Rt.String.t Rt.wip -> ?count:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      name : string option;
-      count : Rt.Int.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val count : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-    end
+    let start b = Rt.Builder.start_table b ~n_fields:2
+    let finish b = Rt.Builder.end_table b
+    let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
+    let add_count = Rt.Int.(push_slot_default 1 ~default:(of_default 0L))
   end
 
-  (* Table Beta.Envelope (//beta.fbs) *)
-  and Envelope : sig
-    type t
+  let create ?name ?(count = Rt.Int.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+    let t__ = Builder.add_count count t__ in
+    Builder.finish t__
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  type obj = {
+    name : string option;
+    count : Rt.Int.t;
+  }
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  let default_obj () : obj = {
+    name = None;
+    count = Rt.Int.of_default 0L;
+  }
+  let unpack b__ o__ : obj = {
+    name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
+    count = count b__ o__;
+  }
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let pack b__ (obj : obj) =
+    let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
+    let t = Builder.start b__ in
+    let t = match name' with None -> t | Some off -> Builder.add_name off t in
+    let t = Builder.add_count obj.count t in
+    Builder.finish t
 
-    val note : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val again : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val values : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Int.Vector.t) Rt.fbopt
-    val item : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Item.t) Rt.fbopt
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Envelope.t Rt.wip
-      val add_note : Rt.String.t Rt.wip -> t -> t
-      val add_again : Rt.String.t Rt.wip -> t -> t
-      val add_values : Rt.Int.Vector.t Rt.wip -> t -> t
-      val add_item : Item.t Rt.wip -> t -> t
-    end
-
-    val create : ?note:Rt.String.t Rt.wip -> ?again:Rt.String.t Rt.wip -> ?values:Rt.Int.Vector.t Rt.wip -> ?item:Item.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      note : string option;
-      again : string option;
-      values : Rt.Int.t array;
-      item : Item.obj option;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
+  module Mutate = struct
+    let[@inline] count m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 6 v
   end
-end = struct
-  (* Table Beta.Item (//beta.fbs) *)
-  module rec Item : sig
-    type t
+end
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+(* Table Beta.Envelope (//beta.fbs) *)
+module Beta'Envelope' = struct
+  type t
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
-    val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val count : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_envelope__0
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
-    module Builder : sig
-      type t
+  let[@inline] note b o = Rt.Ref.read_table_opt b o 4
+  let[@inline] again b o = Rt.Ref.read_table_opt b o 6
+  let[@inline] values b o = Rt.Ref.read_table_opt b o 8
+  let[@inline] item b o = Rt.Ref.read_table_opt b o 10
 
-      val start : Rt.Builder.t -> t
-      val finish : t -> Item.t Rt.wip
-      val add_name : Rt.String.t Rt.wip -> t -> t
-      val add_count : Rt.Int.t -> t -> t
-    end
+  module Builder = struct
+    type t = Rt.Builder.t
 
-    val create : ?name:Rt.String.t Rt.wip -> ?count:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      name : string option;
-      count : Rt.Int.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val count : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-    end
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_item__1
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-    let[@inline] name b o = Rt.Ref.read_table_opt b o 4
-    let[@inline] count b o = Rt.Int.(read_table_default b o 6 ~default:(of_default 0L))
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:2
-      let finish b = Rt.Builder.end_table b
-      let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
-      let add_count = Rt.Int.(push_slot_default 1 ~default:(of_default 0L))
-    end
-
-    let create ?name ?(count = Rt.Int.of_default 0L) b__ =
-      let t__ = Builder.start b__ in
-      let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
-      let t__ = Builder.add_count count t__ in
-      Builder.finish t__
-
-    type obj = {
-      name : string option;
-      count : Rt.Int.t;
-    }
-
-    let default_obj () : obj = {
-      name = None;
-      count = Rt.Int.of_default 0L;
-    }
-    let unpack b__ o__ : obj = {
-      name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
-      count = count b__ o__;
-    }
-
-    let pack b__ (obj : obj) =
-      let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
-      let t = Builder.start b__ in
-      let t = match name' with None -> t | Some off -> Builder.add_name off t in
-      let t = Builder.add_count obj.count t in
-      Builder.finish t
-
-    module Mutate = struct
-      let[@inline] count m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 6 v
-    end
+    let start b = Rt.Builder.start_table b ~n_fields:4
+    let finish b = Rt.Builder.end_table b
+    let add_note v__ t__ = Rt.Ref.push_slot 0 v__ t__
+    let add_again v__ t__ = Rt.Ref.push_slot 1 v__ t__
+    let add_values v__ t__ = Rt.Ref.push_slot 2 v__ t__
+    let add_item v__ t__ = Rt.Ref.push_slot 3 v__ t__
   end
 
-  (* Table Beta.Envelope (//beta.fbs) *)
-  and Envelope : sig
-    type t
+  let create ?note ?again ?values ?item b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match note with None -> t__ | Some v__ -> Builder.add_note v__ t__ in
+    let t__ = match again with None -> t__ | Some v__ -> Builder.add_again v__ t__ in
+    let t__ = match values with None -> t__ | Some v__ -> Builder.add_values v__ t__ in
+    let t__ = match item with None -> t__ | Some v__ -> Builder.add_item v__ t__ in
+    Builder.finish t__
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  type obj = {
+    note : string option;
+    again : string option;
+    values : Rt.Int.t array;
+    item : Beta'Item'.obj option;
+  }
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  let default_obj () : obj = {
+    note = None;
+    again = None;
+    values = [||];
+    item = None;
+  }
+  let unpack b__ o__ : obj = {
+    note = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (note b__ o__);
+    again = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (again b__ o__);
+    values = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Int.Vector.to_array b__ v) (values b__ o__);
+    item = Rt.Option.fold ~none:None ~some:(fun x -> Some (Beta'Item'.unpack b__ x)) (item b__ o__);
+  }
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val note : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val again : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val values : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Int.Vector.t) Rt.fbopt
-    val item : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Item.t) Rt.fbopt
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Envelope.t Rt.wip
-      val add_note : Rt.String.t Rt.wip -> t -> t
-      val add_again : Rt.String.t Rt.wip -> t -> t
-      val add_values : Rt.Int.Vector.t Rt.wip -> t -> t
-      val add_item : Item.t Rt.wip -> t -> t
-    end
-
-    val create : ?note:Rt.String.t Rt.wip -> ?again:Rt.String.t Rt.wip -> ?values:Rt.Int.Vector.t Rt.wip -> ?item:Item.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      note : string option;
-      again : string option;
-      values : Rt.Int.t array;
-      item : Item.obj option;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_envelope__0
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-    let[@inline] note b o = Rt.Ref.read_table_opt b o 4
-    let[@inline] again b o = Rt.Ref.read_table_opt b o 6
-    let[@inline] values b o = Rt.Ref.read_table_opt b o 8
-    let[@inline] item b o = Rt.Ref.read_table_opt b o 10
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:4
-      let finish b = Rt.Builder.end_table b
-      let add_note v__ t__ = Rt.Ref.push_slot 0 v__ t__
-      let add_again v__ t__ = Rt.Ref.push_slot 1 v__ t__
-      let add_values v__ t__ = Rt.Ref.push_slot 2 v__ t__
-      let add_item v__ t__ = Rt.Ref.push_slot 3 v__ t__
-    end
-
-    let create ?note ?again ?values ?item b__ =
-      let t__ = Builder.start b__ in
-      let t__ = match note with None -> t__ | Some v__ -> Builder.add_note v__ t__ in
-      let t__ = match again with None -> t__ | Some v__ -> Builder.add_again v__ t__ in
-      let t__ = match values with None -> t__ | Some v__ -> Builder.add_values v__ t__ in
-      let t__ = match item with None -> t__ | Some v__ -> Builder.add_item v__ t__ in
-      Builder.finish t__
-
-    type obj = {
-      note : string option;
-      again : string option;
-      values : Rt.Int.t array;
-      item : Item.obj option;
-    }
-
-    let default_obj () : obj = {
-      note = None;
-      again = None;
-      values = [||];
-      item = None;
-    }
-    let unpack b__ o__ : obj = {
-      note = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (note b__ o__);
-      again = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (again b__ o__);
-      values = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Int.Vector.to_array b__ v) (values b__ o__);
-      item = Rt.Option.fold ~none:None ~some:(fun x -> Some (Item.unpack b__ x)) (item b__ o__);
-    }
-
-    let pack b__ (obj : obj) =
-      let note' = Option.map (fun s -> Rt.String.create b__ s) obj.note in
-      let again' = Option.map (fun s -> Rt.String.create b__ s) obj.again in
-      let values' = if Array.length obj.values = 0 then None else Some (Rt.Int.Vector.create b__ obj.values) in
-      let item' = Option.map (fun x -> Item.pack b__ x) obj.item in
-      let t = Builder.start b__ in
-      let t = match note' with None -> t | Some off -> Builder.add_note off t in
-      let t = match again' with None -> t | Some off -> Builder.add_again off t in
-      let t = match values' with None -> t | Some off -> Builder.add_values off t in
-      let t = match item' with None -> t | Some off -> Builder.add_item off t in
-      Builder.finish t
-  end
-end (* Beta *)
+  let pack b__ (obj : obj) =
+    let note' = Option.map (fun s -> Rt.String.create b__ s) obj.note in
+    let again' = Option.map (fun s -> Rt.String.create b__ s) obj.again in
+    let values' = if Array.length obj.values = 0 then None else Some (Rt.Int.Vector.create b__ obj.values) in
+    let item' = Option.map (fun x -> Beta'Item'.pack b__ x) obj.item in
+    let t = Builder.start b__ in
+    let t = match note' with None -> t | Some off -> Builder.add_note off t in
+    let t = match again' with None -> t | Some off -> Builder.add_again off t in
+    let t = match values' with None -> t | Some off -> Builder.add_values off t in
+    let t = match item' with None -> t | Some off -> Builder.add_item off t in
+    Builder.finish t
 end
 
 module Beta = struct
-  include Gen__.Beta
   module Envelope = struct
-    include Gen__.Beta.Envelope
+    include Beta'Envelope'
     let extension = None
     let identifier = None
   end
+  module Item = Beta'Item'
 end

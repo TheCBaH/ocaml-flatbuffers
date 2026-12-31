@@ -67,765 +67,373 @@ module Verify = struct
     | _ -> V.union_unknown v tag slot
 end
 
-module Gen__ = struct
-module rec UnionVector : sig
-  (* Struct UnionVector.Point (//union_vector.fbs) *)
-  module rec Point : sig
-    type t = (Rt.Int.t * Rt.Int.t)
+(* Struct UnionVector.Point (//union_vector.fbs) *)
+module UnionVector'Point' = struct
+  type t = (Rt.Int.t * Rt.Int.t)
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
+  module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_point__0 end)
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
+  module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_point__0 end)
 
-    val create : Rt.Builder.t -> t -> t Rt.wip
+  let create b value = Rt.Builder.create_struct Struct.set_point__0 ~size:8 ~align:4 b value
 
-    val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-    val y : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
+  let[@inline] x b s = Rt.Int.read_offset b s 0
+  let[@inline] y b s = Rt.Int.read_offset b s 4
 
-    type obj = {
-      x : Rt.Int.t;
-      y : Rt.Int.t;
-    }
+  type obj = {
+    x : Rt.Int.t;
+    y : Rt.Int.t;
+  }
 
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : obj -> t
+  let default_obj () : obj = {
+    x = Rt.Int.of_default 0L;
+    y = Rt.Int.of_default 0L;
+  }
+  let unpack b__ s__ : obj = {
+    x = x b__ s__;
+    y = y b__ s__;
+  }
 
-    (** Overwrite a field in place. *)
-    module Mutate : sig
-      val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
-      val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
-    end
+  let pack (obj : obj) = (obj.x, obj.y)
+
+  module Mutate = struct
+    let[@inline] x m o v = Rt.set_struct_field Flatbuffers.Primitives.TInt m o 0 v
+    let[@inline] y m o v = Rt.set_struct_field Flatbuffers.Primitives.TInt m o 4 v
+  end
+end
+
+(* Table UnionVector.Spell (//union_vector.fbs) *)
+module UnionVector'Spell' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_spell__1
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] name b o = Rt.Ref.read_table_opt b o 4
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:1
+    let finish b = Rt.Builder.end_table b
+    let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
   end
 
-  (* Table UnionVector.Spell (//union_vector.fbs) *)
-  and Spell : sig
-    type t
+  let create ?name b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+    Builder.finish t__
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  type obj = {
+    name : string option;
+  }
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  let default_obj () : obj = {
+    name = None;
+  }
+  let unpack b__ o__ : obj = {
+    name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
+  }
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let pack b__ (obj : obj) =
+    let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
+    let t = Builder.start b__ in
+    let t = match name' with None -> t | Some off -> Builder.add_name off t in
+    Builder.finish t
+end
 
-    val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+(* Table UnionVector.Sword (//union_vector.fbs) *)
+module UnionVector'Sword' = struct
+  type t
 
-    module Builder : sig
-      type t
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      val start : Rt.Builder.t -> t
-      val finish : t -> Spell.t Rt.wip
-      val add_name : Rt.String.t Rt.wip -> t -> t
-    end
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
-    val create : ?name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_sword__2
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
-    type obj = {
-      name : string option;
-    }
+  let[@inline] damage b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
 
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:1
+    let finish b = Rt.Builder.end_table b
+    let add_damage = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
   end
 
-  (* Table UnionVector.Sword (//union_vector.fbs) *)
-  and Sword : sig
-    type t
+  let create ?(damage = Rt.Int.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_damage damage t__ in
+    Builder.finish t__
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  type obj = {
+    damage : Rt.Int.t;
+  }
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  let default_obj () : obj = {
+    damage = Rt.Int.of_default 0L;
+  }
+  let unpack b__ o__ : obj = {
+    damage = damage b__ o__;
+  }
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let pack b__ (obj : obj) =
+    let t = Builder.start b__ in
+    let t = Builder.add_damage obj.damage t in
+    Builder.finish t
 
-    val damage : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Sword.t Rt.wip
-      val add_damage : Rt.Int.t -> t -> t
-    end
-
-    val create : ?damage:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      damage : Rt.Int.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val damage : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-    end
+  module Mutate = struct
+    let[@inline] damage m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
   end
-
-  (* Union UnionVector.Item (//union_vector.fbs) *)
-  and Item : sig
-    type t = Rt.UType.t
-
-    val none : t
-    val sword : t
-    val spell : t
-    val label : t
-    val point : t
-
-    val of_underlying : Rt.UType.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    type obj = [
-      | `None_
-      | `Sword of Sword.obj
-      | `Spell of Spell.obj
-      | `Label of string
-      | `Point of Point.obj
-      | `Unknown of int
-    ]
-
-    type wip = [
-      | `None_
-      | `Sword of Sword.t Rt.wip
-      | `Spell of Spell.t Rt.wip
-      | `Label of Rt.String.t Rt.wip
-      | `Point of Point.t Rt.wip
-    ]
-  end
-
-  (* Table UnionVector.Inventory (//union_vector.fbs) *)
-  and Inventory : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val items_length : 'b Rt.buf -> ('b, t) Rt.fb -> int
-    val items : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> int -> 'a
-    val items_iter : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> ('a -> unit) -> unit
-    val items_to_list : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a list
-    val items_to_array : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a array
-    val required_items_length : 'b Rt.buf -> ('b, t) Rt.fb -> int
-    val required_items : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> int -> 'a
-    val required_items_iter : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> ('a -> unit) -> unit
-    val required_items_to_list : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a list
-    val required_items_to_array : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a array
-    val featured_type : 'b Rt.buf -> ('b, t) Rt.fb -> Item.t
-    val featured : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Inventory.t Rt.wip
-      type items_prepared
-      val create_items : Rt.Builder.t -> Item.wip array -> items_prepared
-      val add_items : items_prepared -> t -> t
-      type required_items_prepared
-      val create_required_items : Rt.Builder.t -> Item.wip array -> required_items_prepared
-      val add_required_items : required_items_prepared -> t -> t
-      val add_featured_sword : Sword.t Rt.wip -> t -> t
-      val add_featured_spell : Spell.t Rt.wip -> t -> t
-      val add_featured_label : Rt.String.t Rt.wip -> t -> t
-      val add_featured_point : Point.t Rt.wip -> t -> t
-    end
-
-    val create : ?items:Builder.items_prepared -> required_items:Builder.required_items_prepared -> ?featured:Item.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      items : Item.obj array;
-      required_items : Item.obj array;
-      featured : Item.obj;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-  end
-end = struct
-  (* Struct UnionVector.Point (//union_vector.fbs) *)
-  module rec Point : sig
-    type t = (Rt.Int.t * Rt.Int.t)
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-    val create : Rt.Builder.t -> t -> t Rt.wip
-
-    val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-    val y : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-    type obj = {
-      x : Rt.Int.t;
-      y : Rt.Int.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : obj -> t
-
-    (** Overwrite a field in place. *)
-    module Mutate : sig
-      val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
-      val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
-    end
-  end = struct
-    type t = (Rt.Int.t * Rt.Int.t)
-
-    module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_point__0 end)
-
-    module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_point__0 end)
-
-    let create b value = Rt.Builder.create_struct Struct.set_point__0 ~size:8 ~align:4 b value
-
-    let[@inline] x b s = Rt.Int.read_offset b s 0
-    let[@inline] y b s = Rt.Int.read_offset b s 4
-
-    type obj = {
-      x : Rt.Int.t;
-      y : Rt.Int.t;
-    }
-
-    let default_obj () : obj = {
-      x = Rt.Int.of_default 0L;
-      y = Rt.Int.of_default 0L;
-    }
-    let unpack b__ s__ : obj = {
-      x = x b__ s__;
-      y = y b__ s__;
-    }
-
-    let pack (obj : obj) = (obj.x, obj.y)
-
-    module Mutate = struct
-      let[@inline] x m o v = Rt.set_struct_field Flatbuffers.Primitives.TInt m o 0 v
-      let[@inline] y m o v = Rt.set_struct_field Flatbuffers.Primitives.TInt m o 4 v
-    end
-  end
-
-  (* Table UnionVector.Spell (//union_vector.fbs) *)
-  and Spell : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Spell.t Rt.wip
-      val add_name : Rt.String.t Rt.wip -> t -> t
-    end
-
-    val create : ?name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      name : string option;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_spell__1
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-    let[@inline] name b o = Rt.Ref.read_table_opt b o 4
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:1
-      let finish b = Rt.Builder.end_table b
-      let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
-    end
-
-    let create ?name b__ =
-      let t__ = Builder.start b__ in
-      let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
-      Builder.finish t__
-
-    type obj = {
-      name : string option;
-    }
-
-    let default_obj () : obj = {
-      name = None;
-    }
-    let unpack b__ o__ : obj = {
-      name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
-    }
-
-    let pack b__ (obj : obj) =
-      let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
-      let t = Builder.start b__ in
-      let t = match name' with None -> t | Some off -> Builder.add_name off t in
-      Builder.finish t
-  end
-
-  (* Table UnionVector.Sword (//union_vector.fbs) *)
-  and Sword : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val damage : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Sword.t Rt.wip
-      val add_damage : Rt.Int.t -> t -> t
-    end
-
-    val create : ?damage:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      damage : Rt.Int.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val damage : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-    end
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_sword__2
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-    let[@inline] damage b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:1
-      let finish b = Rt.Builder.end_table b
-      let add_damage = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
-    end
-
-    let create ?(damage = Rt.Int.of_default 0L) b__ =
-      let t__ = Builder.start b__ in
-      let t__ = Builder.add_damage damage t__ in
-      Builder.finish t__
-
-    type obj = {
-      damage : Rt.Int.t;
-    }
-
-    let default_obj () : obj = {
-      damage = Rt.Int.of_default 0L;
-    }
-    let unpack b__ o__ : obj = {
-      damage = damage b__ o__;
-    }
-
-    let pack b__ (obj : obj) =
-      let t = Builder.start b__ in
-      let t = Builder.add_damage obj.damage t in
-      Builder.finish t
-
-    module Mutate = struct
-      let[@inline] damage m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
-    end
-  end
-
-  (* Union UnionVector.Item (//union_vector.fbs) *)
-  and Item : sig
-    type t = Rt.UType.t
-
-    val none : t
-    val sword : t
-    val spell : t
-    val label : t
-    val point : t
-
-    val of_underlying : Rt.UType.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    type obj = [
-      | `None_
-      | `Sword of Sword.obj
-      | `Spell of Spell.obj
-      | `Label of string
-      | `Point of Point.obj
-      | `Unknown of int
-    ]
-
-    type wip = [
-      | `None_
-      | `Sword of Sword.t Rt.wip
-      | `Spell of Spell.t Rt.wip
-      | `Label of Rt.String.t Rt.wip
-      | `Point of Point.t Rt.wip
-    ]
-  end = struct
-    type t = Rt.UType.t
-
-    let none = Rt.UType.of_default 0L
-    let sword = Rt.UType.of_default 1L
-    let spell = Rt.UType.of_default 2L
-    let label = Rt.UType.of_default 3L
-    let point = Rt.UType.of_default 4L
-
-    let of_underlying x = x
-
-    let to_string e =
-      match Rt.UType.to_default e with
-      | 0L -> "none"
-      | 1L -> "sword"
-      | 2L -> "spell"
-      | 3L -> "label"
-      | 4L -> "point"
-      | x -> "<UnionVector.Item: " ^ (Int64.to_string x) ^ ">"
-
-    let all = [ none; sword; spell; label; point ]
-
-    let of_string = function
-      | "none" -> Some none
-      | "sword" -> Some sword
-      | "spell" -> Some spell
-      | "label" -> Some label
-      | "point" -> Some point
-      | _ -> None
-
-    type obj = [
-      | `None_
-      | `Sword of Sword.obj
-      | `Spell of Spell.obj
-      | `Label of string
-      | `Point of Point.obj
-      | `Unknown of int
-    ]
-
-    type wip = [
-      | `None_
-      | `Sword of Sword.t Rt.wip
-      | `Spell of Spell.t Rt.wip
-      | `Label of Rt.String.t Rt.wip
-      | `Point of Point.t Rt.wip
-    ]
-  end
-
-  (* Table UnionVector.Inventory (//union_vector.fbs) *)
-  and Inventory : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val items_length : 'b Rt.buf -> ('b, t) Rt.fb -> int
-    val items : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> int -> 'a
-    val items_iter : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> ('a -> unit) -> unit
-    val items_to_list : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a list
-    val items_to_array : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a array
-    val required_items_length : 'b Rt.buf -> ('b, t) Rt.fb -> int
-    val required_items : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> int -> 'a
-    val required_items_iter : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> ('a -> unit) -> unit
-    val required_items_to_list : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a list
-    val required_items_to_array : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a array
-    val featured_type : 'b Rt.buf -> ('b, t) Rt.fb -> Item.t
-    val featured : ?none:'a -> ?sword:(('b, Sword.t) Rt.fb -> 'a) -> ?spell:(('b, Spell.t) Rt.fb -> 'a) -> ?label:(('b, Rt.String.t) Rt.fb -> 'a) -> ?point:(('b, Point.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Inventory.t Rt.wip
-      type items_prepared
-      val create_items : Rt.Builder.t -> Item.wip array -> items_prepared
-      val add_items : items_prepared -> t -> t
-      type required_items_prepared
-      val create_required_items : Rt.Builder.t -> Item.wip array -> required_items_prepared
-      val add_required_items : required_items_prepared -> t -> t
-      val add_featured_sword : Sword.t Rt.wip -> t -> t
-      val add_featured_spell : Spell.t Rt.wip -> t -> t
-      val add_featured_label : Rt.String.t Rt.wip -> t -> t
-      val add_featured_point : Point.t Rt.wip -> t -> t
-    end
-
-    val create : ?items:Builder.items_prepared -> required_items:Builder.required_items_prepared -> ?featured:Item.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      items : Item.obj array;
-      required_items : Item.obj array;
-      featured : Item.obj;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "UVEC"
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"UVEC" p b Verify.table_inventory__0
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ~identifier:"UVEC" ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ~identifier:"UVEC" ~size_prefixed
-
-    let[@inline] items_length b__ o__ =
-      Rt.Option.fold ~none:0 ~some:(Rt.Ref.Vector.length b__) (Rt.Ref.read_table_opt b__ o__ 4)
-    let[@inline] items ?none ?sword ?spell ?label ?point ~default b__ o__ i__ =
-      Union.read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b__ (Rt.Ref.read_table b__ o__ 4) (Rt.Ref.read_table b__ o__ 6) i__
-    let items_iter ?none ?sword ?spell ?label ?point ~default b__ o__ f__ =
-      for i__ = 0 to items_length b__ o__ - 1 do
-        f__ (items ?none ?sword ?spell ?label ?point ~default b__ o__ i__)
-      done
-    let items_to_list ?none ?sword ?spell ?label ?point ~default b__ o__ =
-      List.init (items_length b__ o__) (items ?none ?sword ?spell ?label ?point ~default b__ o__)
-    let items_to_array ?none ?sword ?spell ?label ?point ~default b__ o__ =
-      Array.init (items_length b__ o__) (items ?none ?sword ?spell ?label ?point ~default b__ o__)
-    let[@inline] required_items_length b__ o__ =
-      Rt.Ref.Vector.length b__ (Rt.Ref.read_table b__ o__ 8)
-    let[@inline] required_items ?none ?sword ?spell ?label ?point ~default b__ o__ i__ =
-      Union.read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b__ (Rt.Ref.read_table b__ o__ 8) (Rt.Ref.read_table b__ o__ 10) i__
-    let required_items_iter ?none ?sword ?spell ?label ?point ~default b__ o__ f__ =
-      for i__ = 0 to required_items_length b__ o__ - 1 do
-        f__ (required_items ?none ?sword ?spell ?label ?point ~default b__ o__ i__)
-      done
-    let required_items_to_list ?none ?sword ?spell ?label ?point ~default b__ o__ =
-      List.init (required_items_length b__ o__) (required_items ?none ?sword ?spell ?label ?point ~default b__ o__)
-    let required_items_to_array ?none ?sword ?spell ?label ?point ~default b__ o__ =
-      Array.init (required_items_length b__ o__) (required_items ?none ?sword ?spell ?label ?point ~default b__ o__)
-    let[@inline] featured_type b o = Rt.UType.(read_table_default b o 12 ~default:(of_default 0L))
-    let[@inline] featured ?none ?sword ?spell ?label ?point ~default b__ o__ = Union.read_table_item__1 b__ 14 (featured_type b__ o__) ?none ?sword ?spell ?label ?point ~default o__
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:6
-      let finish b =
-        Rt.Builder.require_slot b 3 "UnionVector.Inventory.required_items";
-        Rt.Builder.end_table b
-      type items_prepared = unit Rt.wip * unit Rt.wip
-      let create_items b values =
-        let tags = Array.map (function
-          | `None_ -> Item.none
-          | `Sword _ -> Item.sword
-          | `Spell _ -> Item.spell
-          | `Label _ -> Item.label
-          | `Point _ -> Item.point
-        ) values in
-        let offsets = Array.map (function
-          | `None_ -> None
-          | `Sword offset -> Some (Rt.Builder.erase offset)
-          | `Spell offset -> Some (Rt.Builder.erase offset)
-          | `Label offset -> Some (Rt.Builder.erase offset)
-          | `Point offset -> Some (Rt.Builder.erase offset)
-        ) values in
-        Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
-      let add_items (tags, values) t =
-        let t = Rt.Ref.push_slot 0 tags t in
-        Rt.Ref.push_slot 1 values t
-      type required_items_prepared = unit Rt.wip * unit Rt.wip
-      let create_required_items b values =
-        let tags = Array.map (function
-          | `None_ -> Item.none
-          | `Sword _ -> Item.sword
-          | `Spell _ -> Item.spell
-          | `Label _ -> Item.label
-          | `Point _ -> Item.point
-        ) values in
-        let offsets = Array.map (function
-          | `None_ -> None
-          | `Sword offset -> Some (Rt.Builder.erase offset)
-          | `Spell offset -> Some (Rt.Builder.erase offset)
-          | `Label offset -> Some (Rt.Builder.erase offset)
-          | `Point offset -> Some (Rt.Builder.erase offset)
-        ) values in
-        Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
-      let add_required_items (tags, values) t =
-        let t = Rt.Ref.push_slot 2 tags t in
-        Rt.Ref.push_slot 3 values t
-      let add_featured_sword v__ t__ = Rt.Ref.push_union 4 5 Item.sword v__ t__
-      let add_featured_spell v__ t__ = Rt.Ref.push_union 4 5 Item.spell v__ t__
-      let add_featured_label v__ t__ = Rt.Ref.push_union 4 5 Item.label v__ t__
-      let add_featured_point v__ t__ = Rt.Ref.push_union 4 5 Item.point v__ t__
-    end
-
-    let create ?items ~required_items ?featured b__ =
-      let t__ = Builder.start b__ in
-      let t__ = match items with None -> t__ | Some v__ -> Builder.add_items v__ t__ in
-      let t__ = Builder.add_required_items required_items t__ in
-      let t__ = match featured with None -> t__ | Some v__ -> (match v__ with
-        | `None_ -> t__
-        | `Sword v__ -> Builder.add_featured_sword v__ t__
-        | `Spell v__ -> Builder.add_featured_spell v__ t__
-        | `Label v__ -> Builder.add_featured_label v__ t__
-        | `Point v__ -> Builder.add_featured_point v__ t__
-        ) in
-      Builder.finish t__
-
-    type obj = {
-      items : Item.obj array;
-      required_items : Item.obj array;
-      featured : Item.obj;
-    }
-
-    let default_obj () : obj = {
-      items = [||];
-      required_items = [||];
-      featured = `None_;
-    }
-    let unpack b__ o__ : obj = {
-      items = Array.init (items_length b__ o__) (fun i -> items ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
-      required_items = Array.init (required_items_length b__ o__) (fun i -> required_items ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
-      featured = featured ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
-    }
-
-    let pack b__ (obj : obj) =
-      let items' = if Array.length obj.items = 0 then None else Some (Builder.create_items b__ (Array.map (function
-        | `None_ -> `None_
-        | `Sword x -> `Sword (Sword.pack b__ x)
-        | `Spell x -> `Spell (Spell.pack b__ x)
-        | `Label x -> `Label (Rt.String.create b__ x)
-        | `Point x -> `Point (Point.create b__ (Point.pack x))
-        | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
-      ) obj.items)) in
-      let required_items' = Builder.create_required_items b__ (Array.map (function
-        | `None_ -> `None_
-        | `Sword x -> `Sword (Sword.pack b__ x)
-        | `Spell x -> `Spell (Spell.pack b__ x)
-        | `Label x -> `Label (Rt.String.create b__ x)
-        | `Point x -> `Point (Point.create b__ (Point.pack x))
-        | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
-      ) obj.required_items) in
-      let featured' = match obj.featured with
+end
+
+(* Union UnionVector.Item (//union_vector.fbs) *)
+module UnionVector'Item' = struct
+  type t = Rt.UType.t
+
+  let none = Rt.UType.of_default 0L
+  let sword = Rt.UType.of_default 1L
+  let spell = Rt.UType.of_default 2L
+  let label = Rt.UType.of_default 3L
+  let point = Rt.UType.of_default 4L
+
+  let of_underlying x = x
+
+  let to_string e =
+    match Rt.UType.to_default e with
+    | 0L -> "none"
+    | 1L -> "sword"
+    | 2L -> "spell"
+    | 3L -> "label"
+    | 4L -> "point"
+    | x -> "<UnionVector.Item: " ^ (Int64.to_string x) ^ ">"
+
+  let all = [ none; sword; spell; label; point ]
+
+  let of_string = function
+    | "none" -> Some none
+    | "sword" -> Some sword
+    | "spell" -> Some spell
+    | "label" -> Some label
+    | "point" -> Some point
+    | _ -> None
+
+  type obj = [
+    | `None_
+    | `Sword of UnionVector'Sword'.obj
+    | `Spell of UnionVector'Spell'.obj
+    | `Label of string
+    | `Point of UnionVector'Point'.obj
+    | `Unknown of int
+  ]
+
+  type wip = [
+    | `None_
+    | `Sword of UnionVector'Sword'.t Rt.wip
+    | `Spell of UnionVector'Spell'.t Rt.wip
+    | `Label of Rt.String.t Rt.wip
+    | `Point of UnionVector'Point'.t Rt.wip
+  ]
+end
+
+(* Table UnionVector.Inventory (//union_vector.fbs) *)
+module UnionVector'Inventory' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "UVEC"
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"UVEC" p b Verify.table_inventory__0
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ~identifier:"UVEC" ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ~identifier:"UVEC" ~size_prefixed b t
+
+  let[@inline] items_length b__ o__ =
+    Rt.Option.fold ~none:0 ~some:(Rt.Ref.Vector.length b__) (Rt.Ref.read_table_opt b__ o__ 4)
+  let[@inline] items ?none ?sword ?spell ?label ?point ~default b__ o__ i__ =
+    Union.read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b__ (Rt.Ref.read_table b__ o__ 4) (Rt.Ref.read_table b__ o__ 6) i__
+  let items_iter ?none ?sword ?spell ?label ?point ~default b__ o__ f__ =
+    for i__ = 0 to items_length b__ o__ - 1 do
+      f__ (items ?none ?sword ?spell ?label ?point ~default b__ o__ i__)
+    done
+  let items_to_list ?none ?sword ?spell ?label ?point ~default b__ o__ =
+    List.init (items_length b__ o__) (items ?none ?sword ?spell ?label ?point ~default b__ o__)
+  let items_to_array ?none ?sword ?spell ?label ?point ~default b__ o__ =
+    Array.init (items_length b__ o__) (items ?none ?sword ?spell ?label ?point ~default b__ o__)
+  let[@inline] required_items_length b__ o__ =
+    Rt.Ref.Vector.length b__ (Rt.Ref.read_table b__ o__ 8)
+  let[@inline] required_items ?none ?sword ?spell ?label ?point ~default b__ o__ i__ =
+    Union.read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b__ (Rt.Ref.read_table b__ o__ 8) (Rt.Ref.read_table b__ o__ 10) i__
+  let required_items_iter ?none ?sword ?spell ?label ?point ~default b__ o__ f__ =
+    for i__ = 0 to required_items_length b__ o__ - 1 do
+      f__ (required_items ?none ?sword ?spell ?label ?point ~default b__ o__ i__)
+    done
+  let required_items_to_list ?none ?sword ?spell ?label ?point ~default b__ o__ =
+    List.init (required_items_length b__ o__) (required_items ?none ?sword ?spell ?label ?point ~default b__ o__)
+  let required_items_to_array ?none ?sword ?spell ?label ?point ~default b__ o__ =
+    Array.init (required_items_length b__ o__) (required_items ?none ?sword ?spell ?label ?point ~default b__ o__)
+  let[@inline] featured_type b o = Rt.UType.(read_table_default b o 12 ~default:(of_default 0L))
+  let[@inline] featured ?none ?sword ?spell ?label ?point ~default b__ o__ = Union.read_table_item__1 b__ 14 (featured_type b__ o__) ?none ?sword ?spell ?label ?point ~default o__
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:6
+    let finish b =
+      Rt.Builder.require_slot b 3 "UnionVector.Inventory.required_items";
+      Rt.Builder.end_table b
+    type items_prepared = unit Rt.wip * unit Rt.wip
+    let create_items b values =
+      let tags = Array.map (function
+        | `None_ -> UnionVector'Item'.none
+        | `Sword _ -> UnionVector'Item'.sword
+        | `Spell _ -> UnionVector'Item'.spell
+        | `Label _ -> UnionVector'Item'.label
+        | `Point _ -> UnionVector'Item'.point
+      ) values in
+      let offsets = Array.map (function
         | `None_ -> None
-        | `Sword x -> Some (`Sword (Sword.pack b__ x))
-        | `Spell x -> Some (`Spell (Spell.pack b__ x))
-        | `Label x -> Some (`Label (Rt.String.create b__ x))
-        | `Point x -> Some (`Point (Point.create b__ (Point.pack x)))
-        | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
-      in
-      let t = Builder.start b__ in
-      let t = match items' with None -> t | Some off -> Builder.add_items off t in
-      let t = Builder.add_required_items required_items' t in
-      let t = match featured' with
-        | None -> t
-        | Some (`Sword off) -> Builder.add_featured_sword off t
-        | Some (`Spell off) -> Builder.add_featured_spell off t
-        | Some (`Label off) -> Builder.add_featured_label off t
-        | Some (`Point off) -> Builder.add_featured_point off t
-      in
-      Builder.finish t
+        | `Sword offset -> Some (Rt.Builder.erase offset)
+        | `Spell offset -> Some (Rt.Builder.erase offset)
+        | `Label offset -> Some (Rt.Builder.erase offset)
+        | `Point offset -> Some (Rt.Builder.erase offset)
+      ) values in
+      Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
+    let add_items (tags, values) t =
+      let t = Rt.Ref.push_slot 0 tags t in
+      Rt.Ref.push_slot 1 values t
+    type required_items_prepared = unit Rt.wip * unit Rt.wip
+    let create_required_items b values =
+      let tags = Array.map (function
+        | `None_ -> UnionVector'Item'.none
+        | `Sword _ -> UnionVector'Item'.sword
+        | `Spell _ -> UnionVector'Item'.spell
+        | `Label _ -> UnionVector'Item'.label
+        | `Point _ -> UnionVector'Item'.point
+      ) values in
+      let offsets = Array.map (function
+        | `None_ -> None
+        | `Sword offset -> Some (Rt.Builder.erase offset)
+        | `Spell offset -> Some (Rt.Builder.erase offset)
+        | `Label offset -> Some (Rt.Builder.erase offset)
+        | `Point offset -> Some (Rt.Builder.erase offset)
+      ) values in
+      Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
+    let add_required_items (tags, values) t =
+      let t = Rt.Ref.push_slot 2 tags t in
+      Rt.Ref.push_slot 3 values t
+    let add_featured_sword v__ t__ = Rt.Ref.push_union 4 5 UnionVector'Item'.sword v__ t__
+    let add_featured_spell v__ t__ = Rt.Ref.push_union 4 5 UnionVector'Item'.spell v__ t__
+    let add_featured_label v__ t__ = Rt.Ref.push_union 4 5 UnionVector'Item'.label v__ t__
+    let add_featured_point v__ t__ = Rt.Ref.push_union 4 5 UnionVector'Item'.point v__ t__
   end
-end (* UnionVector *)
+
+  let create ?items ~required_items ?featured b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match items with None -> t__ | Some v__ -> Builder.add_items v__ t__ in
+    let t__ = Builder.add_required_items required_items t__ in
+    let t__ = match featured with None -> t__ | Some v__ -> (match v__ with
+      | `None_ -> t__
+      | `Sword v__ -> Builder.add_featured_sword v__ t__
+      | `Spell v__ -> Builder.add_featured_spell v__ t__
+      | `Label v__ -> Builder.add_featured_label v__ t__
+      | `Point v__ -> Builder.add_featured_point v__ t__
+      ) in
+    Builder.finish t__
+
+  type obj = {
+    items : UnionVector'Item'.obj array;
+    required_items : UnionVector'Item'.obj array;
+    featured : UnionVector'Item'.obj;
+  }
+
+  let default_obj () : obj = {
+    items = [||];
+    required_items = [||];
+    featured = `None_;
+  }
+  let unpack b__ o__ : obj = {
+    items = Array.init (items_length b__ o__) (fun i -> items ~none:`None_ ~sword:(fun x -> `Sword (UnionVector'Sword'.unpack b__ x)) ~spell:(fun x -> `Spell (UnionVector'Spell'.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (UnionVector'Point'.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
+    required_items = Array.init (required_items_length b__ o__) (fun i -> required_items ~none:`None_ ~sword:(fun x -> `Sword (UnionVector'Sword'.unpack b__ x)) ~spell:(fun x -> `Spell (UnionVector'Spell'.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (UnionVector'Point'.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
+    featured = featured ~none:`None_ ~sword:(fun x -> `Sword (UnionVector'Sword'.unpack b__ x)) ~spell:(fun x -> `Spell (UnionVector'Spell'.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (UnionVector'Point'.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
+  }
+
+  let pack b__ (obj : obj) =
+    let items' = if Array.length obj.items = 0 then None else Some (Builder.create_items b__ (Array.map (function
+      | `None_ -> `None_
+      | `Sword x -> `Sword (UnionVector'Sword'.pack b__ x)
+      | `Spell x -> `Spell (UnionVector'Spell'.pack b__ x)
+      | `Label x -> `Label (Rt.String.create b__ x)
+      | `Point x -> `Point (UnionVector'Point'.create b__ (UnionVector'Point'.pack x))
+      | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
+    ) obj.items)) in
+    let required_items' = Builder.create_required_items b__ (Array.map (function
+      | `None_ -> `None_
+      | `Sword x -> `Sword (UnionVector'Sword'.pack b__ x)
+      | `Spell x -> `Spell (UnionVector'Spell'.pack b__ x)
+      | `Label x -> `Label (Rt.String.create b__ x)
+      | `Point x -> `Point (UnionVector'Point'.create b__ (UnionVector'Point'.pack x))
+      | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
+    ) obj.required_items) in
+    let featured' = match obj.featured with
+      | `None_ -> None
+      | `Sword x -> Some (`Sword (UnionVector'Sword'.pack b__ x))
+      | `Spell x -> Some (`Spell (UnionVector'Spell'.pack b__ x))
+      | `Label x -> Some (`Label (Rt.String.create b__ x))
+      | `Point x -> Some (`Point (UnionVector'Point'.create b__ (UnionVector'Point'.pack x)))
+      | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
+    in
+    let t = Builder.start b__ in
+    let t = match items' with None -> t | Some off -> Builder.add_items off t in
+    let t = Builder.add_required_items required_items' t in
+    let t = match featured' with
+      | None -> t
+      | Some (`Sword off) -> Builder.add_featured_sword off t
+      | Some (`Spell off) -> Builder.add_featured_spell off t
+      | Some (`Label off) -> Builder.add_featured_label off t
+      | Some (`Point off) -> Builder.add_featured_point off t
+    in
+    Builder.finish t
 end
 
 module UnionVector = struct
-  include Gen__.UnionVector
   module Inventory = struct
-    include Gen__.UnionVector.Inventory
+    include UnionVector'Inventory'
     let extension = None
     let identifier = Some "UVEC"
   end
+  module Point = UnionVector'Point'
+  module Spell = UnionVector'Spell'
+  module Sword = UnionVector'Sword'
+  module Item = UnionVector'Item'
 end

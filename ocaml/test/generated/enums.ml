@@ -45,737 +45,329 @@ module Verify = struct
     | _ -> V.union_unknown v tag slot
 end
 
-module Gen__ = struct
-module rec Enums : sig
-  (* Table Enums.Thing (//enums.fbs) *)
-  module rec Thing : sig
-    type t
+(* Enum Enums.Flags (//enums.fbs) *)
+module Enums'Flags' = struct
+  type t = Rt.UInt.t
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  let low = Rt.UInt.of_default 1L
+  let mid = Rt.UInt.of_default 16L
+  let high = Rt.UInt.of_default 2147483648L
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  let of_underlying x = x
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let to_string e =
+    match Rt.UInt.to_default e with
+    | 1L -> "low"
+    | 16L -> "mid"
+    | (-2147483648L) -> "high"
+    | x -> "<Enums.Flags: " ^ (Int64.to_string x) ^ ">"
+
+  let all = [ low; mid; high ]
+
+  let of_string = function
+    | "low" -> Some low
+    | "mid" -> Some mid
+    | "high" -> Some high
+    | _ -> None
+
+  let empty = Rt.UInt.of_default 0L
+
+  let union a b =
+    Rt.UInt.of_default (Int64.logor (Rt.UInt.to_default a) (Rt.UInt.to_default b))
+
+  let mem flags x =
+    let bits = Rt.UInt.to_default flags in
+    Int64.equal (Int64.logand (Rt.UInt.to_default x) bits) bits
+
+  let to_list x = List.filter (fun flag -> mem flag x) all
+  let of_list flags = List.fold_left union empty flags
+
+  module Vector = Rt.UInt.Vector
+  module Vector64 = Rt.UInt.Vector64
+end
+
+(* Table Enums.Thing (//enums.fbs) *)
+module Enums'Thing' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_thing__1
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
 
-    module Builder : sig
-      type t
+  module Builder = struct
+    type t = Rt.Builder.t
 
-      val start : Rt.Builder.t -> t
-      val finish : t -> Thing.t Rt.wip
-    end
-
-    val create : Rt.Builder.t -> t Rt.wip
-
-    type obj = unit
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
+    let start b = Rt.Builder.start_table b ~n_fields:0
+    let finish b = Rt.Builder.end_table b
   end
 
-  (* Enum Enums.Flags (//enums.fbs) *)
-  and Flags : sig
-    type t = Rt.UInt.t
-
-    val low : t
-    val mid : t
-    val high : t
-
-    val of_underlying : Rt.UInt.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    (** No flag set. *)
-    val empty : t
-
-    val union : t -> t -> t
-
-    (** [mem flags x] is true when [x] has every bit of [flags]. *)
-    val mem : t -> t -> bool
-
-    (** The flags of [all] set in a value. *)
-    val to_list : t -> t list
-
-    val of_list : t list -> t
-
-    module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-  end
-
-  (* Union Enums.Item (//enums.fbs) *)
-  and Item : sig
-    type t = Rt.UType.t
-
-    val none : t
-    val all_ : t
-
-    val of_underlying : Rt.UType.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    type obj = [
-      | `None_
-      | `All of Thing.obj
-      | `Unknown of int
-    ]
-
-    type wip = [
-      | `None_
-      | `All of Thing.t Rt.wip
-    ]
-  end
-
-  (* Enum Enums.Perm (//enums.fbs) *)
-  and Perm : sig
-    type t = Rt.UByte.t
-
-    val empty_ : t
-    val union_ : t
-    val mem_ : t
-    val to_list_ : t
-    val of_list_ : t
-
-    val of_underlying : Rt.UByte.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    (** No flag set. *)
-    val empty : t
-
-    val union : t -> t -> t
-
-    (** [mem flags x] is true when [x] has every bit of [flags]. *)
-    val mem : t -> t -> bool
-
-    (** The flags of [all] set in a value. *)
-    val to_list : t -> t list
-
-    val of_list : t list -> t
-
-    module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-  end
-
-  (* Enum Enums.Scope (//enums.fbs) *)
-  and Scope : sig
-    type t = Rt.Byte.t
-
-    val all_ : t
-    val of_string_ : t
-
-    val of_underlying : Rt.Byte.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-  end
-
-  (* Table Enums.Holder (//enums.fbs) *)
-  and Holder : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val flags : 'b Rt.buf -> ('b, t) Rt.fb -> Flags.t
-    val scope : 'b Rt.buf -> ('b, t) Rt.fb -> Scope.t
-    val perm : 'b Rt.buf -> ('b, t) Rt.fb -> Perm.t
-    val item_type : 'b Rt.buf -> ('b, t) Rt.fb -> Item.t
-    val item : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
-    val items_length : 'b Rt.buf -> ('b, t) Rt.fb -> int
-    val items : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> int -> 'a
-    val items_iter : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> ('a -> unit) -> unit
-    val items_to_list : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a list
-    val items_to_array : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a array
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Holder.t Rt.wip
-      val add_flags : Flags.t -> t -> t
-      val add_scope : Scope.t -> t -> t
-      val add_perm : Perm.t -> t -> t
-      val add_item_all : Thing.t Rt.wip -> t -> t
-      type items_prepared
-      val create_items : Rt.Builder.t -> Item.wip array -> items_prepared
-      val add_items : items_prepared -> t -> t
-    end
-
-    val create : ?flags:Flags.t -> ?scope:Scope.t -> ?perm:Perm.t -> ?item:Item.wip -> ?items:Builder.items_prepared -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      flags : Flags.t;
-      scope : Scope.t;
-      perm : Perm.t;
-      item : Item.obj;
-      items : Item.obj array;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val flags : 'b Rt.mut -> ('b, t) Rt.fb -> Flags.t -> bool
-      val scope : 'b Rt.mut -> ('b, t) Rt.fb -> Scope.t -> bool
-      val perm : 'b Rt.mut -> ('b, t) Rt.fb -> Perm.t -> bool
-    end
-  end
-end = struct
-  (* Table Enums.Thing (//enums.fbs) *)
-  module rec Thing : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Thing.t Rt.wip
-    end
-
-    val create : Rt.Builder.t -> t Rt.wip
-
-    type obj = unit
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_thing__1
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:0
-      let finish b = Rt.Builder.end_table b
-    end
-
-    let create b__ =
-      let t__ = Builder.start b__ in
-      Builder.finish t__
-
-    type obj = unit
-
-    let default_obj () : obj = ()
-    let unpack _b _o = ()
-    let pack b () =
-      let t = Builder.start b in
-      Builder.finish t
-  end
-
-  (* Enum Enums.Flags (//enums.fbs) *)
-  and Flags : sig
-    type t = Rt.UInt.t
-
-    val low : t
-    val mid : t
-    val high : t
-
-    val of_underlying : Rt.UInt.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    (** No flag set. *)
-    val empty : t
-
-    val union : t -> t -> t
-
-    (** [mem flags x] is true when [x] has every bit of [flags]. *)
-    val mem : t -> t -> bool
-
-    (** The flags of [all] set in a value. *)
-    val to_list : t -> t list
-
-    val of_list : t list -> t
-
-    module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-  end = struct
-    type t = Rt.UInt.t
-
-    let low = Rt.UInt.of_default 1L
-    let mid = Rt.UInt.of_default 16L
-    let high = Rt.UInt.of_default 2147483648L
-
-    let of_underlying x = x
-
-    let to_string e =
-      match Rt.UInt.to_default e with
-      | 1L -> "low"
-      | 16L -> "mid"
-      | (-2147483648L) -> "high"
-      | x -> "<Enums.Flags: " ^ (Int64.to_string x) ^ ">"
-
-    let all = [ low; mid; high ]
-
-    let of_string = function
-      | "low" -> Some low
-      | "mid" -> Some mid
-      | "high" -> Some high
-      | _ -> None
-
-    let empty = Rt.UInt.of_default 0L
-
-    let union a b =
-      Rt.UInt.of_default (Int64.logor (Rt.UInt.to_default a) (Rt.UInt.to_default b))
-
-    let mem flags x =
-      let bits = Rt.UInt.to_default flags in
-      Int64.equal (Int64.logand (Rt.UInt.to_default x) bits) bits
-
-    let to_list x = List.filter (fun flag -> mem flag x) all
-    let of_list flags = List.fold_left union empty flags
-
-    module Vector = Rt.UInt.Vector
-    module Vector64 = Rt.UInt.Vector64
-  end
-
-  (* Union Enums.Item (//enums.fbs) *)
-  and Item : sig
-    type t = Rt.UType.t
-
-    val none : t
-    val all_ : t
-
-    val of_underlying : Rt.UType.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    type obj = [
-      | `None_
-      | `All of Thing.obj
-      | `Unknown of int
-    ]
-
-    type wip = [
-      | `None_
-      | `All of Thing.t Rt.wip
-    ]
-  end = struct
-    type t = Rt.UType.t
-
-    let none = Rt.UType.of_default 0L
-    let all_ = Rt.UType.of_default 1L
-
-    let of_underlying x = x
-
-    let to_string e =
-      match Rt.UType.to_default e with
-      | 0L -> "none"
-      | 1L -> "all"
-      | x -> "<Enums.Item: " ^ (Int64.to_string x) ^ ">"
-
-    let all = [ none; all_ ]
-
-    let of_string = function
-      | "none" -> Some none
-      | "all" -> Some all_
-      | _ -> None
-
-    type obj = [
-      | `None_
-      | `All of Thing.obj
-      | `Unknown of int
-    ]
-
-    type wip = [
-      | `None_
-      | `All of Thing.t Rt.wip
-    ]
-  end
-
-  (* Enum Enums.Perm (//enums.fbs) *)
-  and Perm : sig
-    type t = Rt.UByte.t
-
-    val empty_ : t
-    val union_ : t
-    val mem_ : t
-    val to_list_ : t
-    val of_list_ : t
-
-    val of_underlying : Rt.UByte.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    (** No flag set. *)
-    val empty : t
-
-    val union : t -> t -> t
-
-    (** [mem flags x] is true when [x] has every bit of [flags]. *)
-    val mem : t -> t -> bool
-
-    (** The flags of [all] set in a value. *)
-    val to_list : t -> t list
-
-    val of_list : t list -> t
-
-    module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-  end = struct
-    type t = Rt.UByte.t
-
-    let empty_ = Rt.UByte.of_default 1L
-    let union_ = Rt.UByte.of_default 2L
-    let mem_ = Rt.UByte.of_default 4L
-    let to_list_ = Rt.UByte.of_default 8L
-    let of_list_ = Rt.UByte.of_default 16L
-
-    let of_underlying x = x
-
-    let to_string e =
-      match Rt.UByte.to_default e with
-      | 1L -> "empty"
-      | 2L -> "union"
-      | 4L -> "mem"
-      | 8L -> "to_list"
-      | 16L -> "of_list"
-      | x -> "<Enums.Perm: " ^ (Int64.to_string x) ^ ">"
-
-    let all = [ empty_; union_; mem_; to_list_; of_list_ ]
-
-    let of_string = function
-      | "empty" -> Some empty_
-      | "union" -> Some union_
-      | "mem" -> Some mem_
-      | "to_list" -> Some to_list_
-      | "of_list" -> Some of_list_
-      | _ -> None
-
-    let empty = Rt.UByte.of_default 0L
-
-    let union a b =
-      Rt.UByte.of_default (Int64.logor (Rt.UByte.to_default a) (Rt.UByte.to_default b))
-
-    let mem flags x =
-      let bits = Rt.UByte.to_default flags in
-      Int64.equal (Int64.logand (Rt.UByte.to_default x) bits) bits
-
-    let to_list x = List.filter (fun flag -> mem flag x) all
-    let of_list flags = List.fold_left union empty flags
-
-    module Vector = Rt.UByte.Vector
-    module Vector64 = Rt.UByte.Vector64
-  end
-
-  (* Enum Enums.Scope (//enums.fbs) *)
-  and Scope : sig
-    type t = Rt.Byte.t
-
-    val all_ : t
-    val of_string_ : t
-
-    val of_underlying : Rt.Byte.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-  end = struct
-    type t = Rt.Byte.t
-
-    let all_ = Rt.Byte.of_default 0L
-    let of_string_ = Rt.Byte.of_default 1L
-
-    let of_underlying x = x
-
-    let to_string e =
-      match Rt.Byte.to_default e with
-      | 0L -> "all"
-      | 1L -> "of_string"
-      | x -> "<Enums.Scope: " ^ (Int64.to_string x) ^ ">"
-
-    let all = [ all_; of_string_ ]
-
-    let of_string = function
-      | "all" -> Some all_
-      | "of_string" -> Some of_string_
-      | _ -> None
-
-    module Vector = Rt.Byte.Vector
-    module Vector64 = Rt.Byte.Vector64
-  end
-
-  (* Table Enums.Holder (//enums.fbs) *)
-  and Holder : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val flags : 'b Rt.buf -> ('b, t) Rt.fb -> Flags.t
-    val scope : 'b Rt.buf -> ('b, t) Rt.fb -> Scope.t
-    val perm : 'b Rt.buf -> ('b, t) Rt.fb -> Perm.t
-    val item_type : 'b Rt.buf -> ('b, t) Rt.fb -> Item.t
-    val item : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
-    val items_length : 'b Rt.buf -> ('b, t) Rt.fb -> int
-    val items : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> int -> 'a
-    val items_iter : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> ('a -> unit) -> unit
-    val items_to_list : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a list
-    val items_to_array : ?none:'a -> ?all:(('b, Thing.t) Rt.fb -> 'a) -> default:(Item.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a array
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Holder.t Rt.wip
-      val add_flags : Flags.t -> t -> t
-      val add_scope : Scope.t -> t -> t
-      val add_perm : Perm.t -> t -> t
-      val add_item_all : Thing.t Rt.wip -> t -> t
-      type items_prepared
-      val create_items : Rt.Builder.t -> Item.wip array -> items_prepared
-      val add_items : items_prepared -> t -> t
-    end
-
-    val create : ?flags:Flags.t -> ?scope:Scope.t -> ?perm:Perm.t -> ?item:Item.wip -> ?items:Builder.items_prepared -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      flags : Flags.t;
-      scope : Scope.t;
-      perm : Perm.t;
-      item : Item.obj;
-      items : Item.obj array;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val flags : 'b Rt.mut -> ('b, t) Rt.fb -> Flags.t -> bool
-      val scope : 'b Rt.mut -> ('b, t) Rt.fb -> Scope.t -> bool
-      val perm : 'b Rt.mut -> ('b, t) Rt.fb -> Perm.t -> bool
-    end
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_holder__0
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-    let[@inline] flags b o = Rt.UInt.(read_table_default b o 4 ~default:(of_default 0L))
-    let[@inline] scope b o = Rt.Byte.(read_table_default b o 6 ~default:(of_default 0L))
-    let[@inline] perm b o = Rt.UByte.(read_table_default b o 8 ~default:(of_default 0L))
-    let[@inline] item_type b o = Rt.UType.(read_table_default b o 10 ~default:(of_default 0L))
-    let[@inline] item ?none ?all ~default b__ o__ = Union.read_table_item__0 b__ 12 (item_type b__ o__) ?none ?all ~default o__
-    let[@inline] items_length b__ o__ =
-      Rt.Option.fold ~none:0 ~some:(Rt.Ref.Vector.length b__) (Rt.Ref.read_table_opt b__ o__ 14)
-    let[@inline] items ?none ?all ~default b__ o__ i__ =
-      Union.read_vector_item__1 ?none ?all ~default b__ (Rt.Ref.read_table b__ o__ 14) (Rt.Ref.read_table b__ o__ 16) i__
-    let items_iter ?none ?all ~default b__ o__ f__ =
-      for i__ = 0 to items_length b__ o__ - 1 do
-        f__ (items ?none ?all ~default b__ o__ i__)
-      done
-    let items_to_list ?none ?all ~default b__ o__ =
-      List.init (items_length b__ o__) (items ?none ?all ~default b__ o__)
-    let items_to_array ?none ?all ~default b__ o__ =
-      Array.init (items_length b__ o__) (items ?none ?all ~default b__ o__)
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:7
-      let finish b = Rt.Builder.end_table b
-      let add_flags = Rt.UInt.(push_slot_default 0 ~default:(of_default 0L))
-      let add_scope = Rt.Byte.(push_slot_default 1 ~default:(of_default 0L))
-      let add_perm = Rt.UByte.(push_slot_default 2 ~default:(of_default 0L))
-      let add_item_all v__ t__ = Rt.Ref.push_union 3 4 Item.all_ v__ t__
-      type items_prepared = unit Rt.wip * unit Rt.wip
-      let create_items b values =
-        let tags = Array.map (function
-          | `None_ -> Item.none
-          | `All _ -> Item.all_
-        ) values in
-        let offsets = Array.map (function
-          | `None_ -> None
-          | `All offset -> Some (Rt.Builder.erase offset)
-        ) values in
-        Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
-      let add_items (tags, values) t =
-        let t = Rt.Ref.push_slot 5 tags t in
-        Rt.Ref.push_slot 6 values t
-    end
-
-    let create ?(flags = Rt.UInt.of_default 0L) ?(scope = Rt.Byte.of_default 0L) ?(perm = Rt.UByte.of_default 0L) ?item ?items b__ =
-      let t__ = Builder.start b__ in
-      let t__ = Builder.add_flags flags t__ in
-      let t__ = Builder.add_scope scope t__ in
-      let t__ = Builder.add_perm perm t__ in
-      let t__ = match item with None -> t__ | Some v__ -> (match v__ with
-        | `None_ -> t__
-        | `All v__ -> Builder.add_item_all v__ t__
-        ) in
-      let t__ = match items with None -> t__ | Some v__ -> Builder.add_items v__ t__ in
-      Builder.finish t__
-
-    type obj = {
-      flags : Flags.t;
-      scope : Scope.t;
-      perm : Perm.t;
-      item : Item.obj;
-      items : Item.obj array;
-    }
-
-    let default_obj () : obj = {
-      flags = Rt.UInt.of_default 0L;
-      scope = Rt.Byte.of_default 0L;
-      perm = Rt.UByte.of_default 0L;
-      item = `None_;
-      items = [||];
-    }
-    let unpack b__ o__ : obj = {
-      flags = flags b__ o__;
-      scope = scope b__ o__;
-      perm = perm b__ o__;
-      item = item ~none:`None_ ~all:(fun x -> `All (Thing.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
-      items = Array.init (items_length b__ o__) (fun i -> items ~none:`None_ ~all:(fun x -> `All (Thing.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
-    }
-
-    let pack b__ (obj : obj) =
-      let item' = match obj.item with
+  let create b__ =
+    let t__ = Builder.start b__ in
+    Builder.finish t__
+
+  type obj = unit
+
+  let default_obj () : obj = ()
+  let unpack _b _o = ()
+  let pack b () =
+    let t = Builder.start b in
+    Builder.finish t
+end
+
+(* Union Enums.Item (//enums.fbs) *)
+module Enums'Item' = struct
+  type t = Rt.UType.t
+
+  let none = Rt.UType.of_default 0L
+  let all_ = Rt.UType.of_default 1L
+
+  let of_underlying x = x
+
+  let to_string e =
+    match Rt.UType.to_default e with
+    | 0L -> "none"
+    | 1L -> "all"
+    | x -> "<Enums.Item: " ^ (Int64.to_string x) ^ ">"
+
+  let all = [ none; all_ ]
+
+  let of_string = function
+    | "none" -> Some none
+    | "all" -> Some all_
+    | _ -> None
+
+  type obj = [
+    | `None_
+    | `All of Enums'Thing'.obj
+    | `Unknown of int
+  ]
+
+  type wip = [
+    | `None_
+    | `All of Enums'Thing'.t Rt.wip
+  ]
+end
+
+(* Enum Enums.Perm (//enums.fbs) *)
+module Enums'Perm' = struct
+  type t = Rt.UByte.t
+
+  let empty_ = Rt.UByte.of_default 1L
+  let union_ = Rt.UByte.of_default 2L
+  let mem_ = Rt.UByte.of_default 4L
+  let to_list_ = Rt.UByte.of_default 8L
+  let of_list_ = Rt.UByte.of_default 16L
+
+  let of_underlying x = x
+
+  let to_string e =
+    match Rt.UByte.to_default e with
+    | 1L -> "empty"
+    | 2L -> "union"
+    | 4L -> "mem"
+    | 8L -> "to_list"
+    | 16L -> "of_list"
+    | x -> "<Enums.Perm: " ^ (Int64.to_string x) ^ ">"
+
+  let all = [ empty_; union_; mem_; to_list_; of_list_ ]
+
+  let of_string = function
+    | "empty" -> Some empty_
+    | "union" -> Some union_
+    | "mem" -> Some mem_
+    | "to_list" -> Some to_list_
+    | "of_list" -> Some of_list_
+    | _ -> None
+
+  let empty = Rt.UByte.of_default 0L
+
+  let union a b =
+    Rt.UByte.of_default (Int64.logor (Rt.UByte.to_default a) (Rt.UByte.to_default b))
+
+  let mem flags x =
+    let bits = Rt.UByte.to_default flags in
+    Int64.equal (Int64.logand (Rt.UByte.to_default x) bits) bits
+
+  let to_list x = List.filter (fun flag -> mem flag x) all
+  let of_list flags = List.fold_left union empty flags
+
+  module Vector = Rt.UByte.Vector
+  module Vector64 = Rt.UByte.Vector64
+end
+
+(* Enum Enums.Scope (//enums.fbs) *)
+module Enums'Scope' = struct
+  type t = Rt.Byte.t
+
+  let all_ = Rt.Byte.of_default 0L
+  let of_string_ = Rt.Byte.of_default 1L
+
+  let of_underlying x = x
+
+  let to_string e =
+    match Rt.Byte.to_default e with
+    | 0L -> "all"
+    | 1L -> "of_string"
+    | x -> "<Enums.Scope: " ^ (Int64.to_string x) ^ ">"
+
+  let all = [ all_; of_string_ ]
+
+  let of_string = function
+    | "all" -> Some all_
+    | "of_string" -> Some of_string_
+    | _ -> None
+
+  module Vector = Rt.Byte.Vector
+  module Vector64 = Rt.Byte.Vector64
+end
+
+(* Table Enums.Holder (//enums.fbs) *)
+module Enums'Holder' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_holder__0
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] flags b o = Rt.UInt.(read_table_default b o 4 ~default:(of_default 0L))
+  let[@inline] scope b o = Rt.Byte.(read_table_default b o 6 ~default:(of_default 0L))
+  let[@inline] perm b o = Rt.UByte.(read_table_default b o 8 ~default:(of_default 0L))
+  let[@inline] item_type b o = Rt.UType.(read_table_default b o 10 ~default:(of_default 0L))
+  let[@inline] item ?none ?all ~default b__ o__ = Union.read_table_item__0 b__ 12 (item_type b__ o__) ?none ?all ~default o__
+  let[@inline] items_length b__ o__ =
+    Rt.Option.fold ~none:0 ~some:(Rt.Ref.Vector.length b__) (Rt.Ref.read_table_opt b__ o__ 14)
+  let[@inline] items ?none ?all ~default b__ o__ i__ =
+    Union.read_vector_item__1 ?none ?all ~default b__ (Rt.Ref.read_table b__ o__ 14) (Rt.Ref.read_table b__ o__ 16) i__
+  let items_iter ?none ?all ~default b__ o__ f__ =
+    for i__ = 0 to items_length b__ o__ - 1 do
+      f__ (items ?none ?all ~default b__ o__ i__)
+    done
+  let items_to_list ?none ?all ~default b__ o__ =
+    List.init (items_length b__ o__) (items ?none ?all ~default b__ o__)
+  let items_to_array ?none ?all ~default b__ o__ =
+    Array.init (items_length b__ o__) (items ?none ?all ~default b__ o__)
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:7
+    let finish b = Rt.Builder.end_table b
+    let add_flags = Rt.UInt.(push_slot_default 0 ~default:(of_default 0L))
+    let add_scope = Rt.Byte.(push_slot_default 1 ~default:(of_default 0L))
+    let add_perm = Rt.UByte.(push_slot_default 2 ~default:(of_default 0L))
+    let add_item_all v__ t__ = Rt.Ref.push_union 3 4 Enums'Item'.all_ v__ t__
+    type items_prepared = unit Rt.wip * unit Rt.wip
+    let create_items b values =
+      let tags = Array.map (function
+        | `None_ -> Enums'Item'.none
+        | `All _ -> Enums'Item'.all_
+      ) values in
+      let offsets = Array.map (function
         | `None_ -> None
-        | `All x -> Some (`All (Thing.pack b__ x))
-        | `Unknown tag__ -> invalid_arg ("Enums.Item: cannot pack unknown union tag " ^ string_of_int tag__)
-      in
-      let items' = if Array.length obj.items = 0 then None else Some (Builder.create_items b__ (Array.map (function
-        | `None_ -> `None_
-        | `All x -> `All (Thing.pack b__ x)
-        | `Unknown tag__ -> invalid_arg ("Enums.Item: cannot pack unknown union tag " ^ string_of_int tag__)
-      ) obj.items)) in
-      let t = Builder.start b__ in
-      let t = Builder.add_flags obj.flags t in
-      let t = Builder.add_scope obj.scope t in
-      let t = Builder.add_perm obj.perm t in
-      let t = match item' with
-        | None -> t
-        | Some (`All off) -> Builder.add_item_all off t
-      in
-      let t = match items' with None -> t | Some off -> Builder.add_items off t in
-      Builder.finish t
-
-    module Mutate = struct
-      let[@inline] flags m o v = Rt.set_table_field Flatbuffers.Primitives.TUInt m o 4 v
-      let[@inline] scope m o v = Rt.set_table_field Flatbuffers.Primitives.TByte m o 6 v
-      let[@inline] perm m o v = Rt.set_table_field Flatbuffers.Primitives.TUByte m o 8 v
-    end
+        | `All offset -> Some (Rt.Builder.erase offset)
+      ) values in
+      Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
+    let add_items (tags, values) t =
+      let t = Rt.Ref.push_slot 5 tags t in
+      Rt.Ref.push_slot 6 values t
   end
-end (* Enums *)
+
+  let create ?(flags = Rt.UInt.of_default 0L) ?(scope = Rt.Byte.of_default 0L) ?(perm = Rt.UByte.of_default 0L) ?item ?items b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_flags flags t__ in
+    let t__ = Builder.add_scope scope t__ in
+    let t__ = Builder.add_perm perm t__ in
+    let t__ = match item with None -> t__ | Some v__ -> (match v__ with
+      | `None_ -> t__
+      | `All v__ -> Builder.add_item_all v__ t__
+      ) in
+    let t__ = match items with None -> t__ | Some v__ -> Builder.add_items v__ t__ in
+    Builder.finish t__
+
+  type obj = {
+    flags : Enums'Flags'.t;
+    scope : Enums'Scope'.t;
+    perm : Enums'Perm'.t;
+    item : Enums'Item'.obj;
+    items : Enums'Item'.obj array;
+  }
+
+  let default_obj () : obj = {
+    flags = Rt.UInt.of_default 0L;
+    scope = Rt.Byte.of_default 0L;
+    perm = Rt.UByte.of_default 0L;
+    item = `None_;
+    items = [||];
+  }
+  let unpack b__ o__ : obj = {
+    flags = flags b__ o__;
+    scope = scope b__ o__;
+    perm = perm b__ o__;
+    item = item ~none:`None_ ~all:(fun x -> `All (Enums'Thing'.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
+    items = Array.init (items_length b__ o__) (fun i -> items ~none:`None_ ~all:(fun x -> `All (Enums'Thing'.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
+  }
+
+  let pack b__ (obj : obj) =
+    let item' = match obj.item with
+      | `None_ -> None
+      | `All x -> Some (`All (Enums'Thing'.pack b__ x))
+      | `Unknown tag__ -> invalid_arg ("Enums.Item: cannot pack unknown union tag " ^ string_of_int tag__)
+    in
+    let items' = if Array.length obj.items = 0 then None else Some (Builder.create_items b__ (Array.map (function
+      | `None_ -> `None_
+      | `All x -> `All (Enums'Thing'.pack b__ x)
+      | `Unknown tag__ -> invalid_arg ("Enums.Item: cannot pack unknown union tag " ^ string_of_int tag__)
+    ) obj.items)) in
+    let t = Builder.start b__ in
+    let t = Builder.add_flags obj.flags t in
+    let t = Builder.add_scope obj.scope t in
+    let t = Builder.add_perm obj.perm t in
+    let t = match item' with
+      | None -> t
+      | Some (`All off) -> Builder.add_item_all off t
+    in
+    let t = match items' with None -> t | Some off -> Builder.add_items off t in
+    Builder.finish t
+
+  module Mutate = struct
+    let[@inline] flags m o v = Rt.set_table_field Flatbuffers.Primitives.TUInt m o 4 v
+    let[@inline] scope m o v = Rt.set_table_field Flatbuffers.Primitives.TByte m o 6 v
+    let[@inline] perm m o v = Rt.set_table_field Flatbuffers.Primitives.TUByte m o 8 v
+  end
 end
 
 module Enums = struct
-  include Gen__.Enums
   module Holder = struct
-    include Gen__.Enums.Holder
+    include Enums'Holder'
     let extension = None
     let identifier = None
   end
+  module Thing = Enums'Thing'
+  module Flags = Enums'Flags'
+  module Item = Enums'Item'
+  module Perm = Enums'Perm'
+  module Scope = Enums'Scope'
 end

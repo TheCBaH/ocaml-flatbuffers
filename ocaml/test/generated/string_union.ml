@@ -38,42 +38,8 @@ module Verify = struct
     | _ -> V.union_unknown v tag slot
 end
 
-module Gen__ = struct
 (* Table Greeting (//string_union.fbs) *)
-module rec Greeting : sig
-  type t
-
-  module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-  module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-  val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-  val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-  val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-  val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-  val message : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-
-  module Builder : sig
-    type t
-
-    val start : Rt.Builder.t -> t
-    val finish : t -> Greeting.t Rt.wip
-    val add_message : Rt.String.t Rt.wip -> t -> t
-  end
-
-  val create : ?message:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-  type obj = {
-    message : string option;
-  }
-
-  val default_obj : unit -> obj
-  val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-  val pack : Rt.Builder.t -> obj -> t Rt.wip
-end = struct
+module Greeting' = struct
   type t
 
   module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
@@ -88,8 +54,8 @@ end = struct
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
   let[@inline] message b o = Rt.Ref.read_table_opt b o 4
 
@@ -125,35 +91,7 @@ end = struct
 end
 
 (* Union Content (//string_union.fbs) *)
-and Content : sig
-  type t = Rt.UType.t
-
-  val none : t
-  val greeting : t
-  val name : t
-
-  val of_underlying : Rt.UType.t -> t
-  val to_string : t -> string
-
-  (** Every value, as declared. *)
-  val all : t list
-
-  (** The inverse of [to_string] on [all]. *)
-  val of_string : string -> t option
-
-  type obj = [
-    | `None_
-    | `Greeting of Greeting.obj
-    | `Name of string
-    | `Unknown of int
-  ]
-
-  type wip = [
-    | `None_
-    | `Greeting of Greeting.t Rt.wip
-    | `Name of Rt.String.t Rt.wip
-  ]
-end = struct
+module Content' = struct
   type t = Rt.UType.t
 
   let none = Rt.UType.of_default 0L
@@ -179,55 +117,20 @@ end = struct
 
   type obj = [
     | `None_
-    | `Greeting of Greeting.obj
+    | `Greeting of Greeting'.obj
     | `Name of string
     | `Unknown of int
   ]
 
   type wip = [
     | `None_
-    | `Greeting of Greeting.t Rt.wip
+    | `Greeting of Greeting'.t Rt.wip
     | `Name of Rt.String.t Rt.wip
   ]
 end
 
 (* Table Envelope (//string_union.fbs) *)
-and Envelope : sig
-  type t
-
-  module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-  module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-  val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-  val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-  val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-  val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-  val content_type : 'b Rt.buf -> ('b, t) Rt.fb -> Content.t
-  val content : ?none:'a -> ?greeting:(('b, Greeting.t) Rt.fb -> 'a) -> ?name:(('b, Rt.String.t) Rt.fb -> 'a) -> default:(Content.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
-
-  module Builder : sig
-    type t
-
-    val start : Rt.Builder.t -> t
-    val finish : t -> Envelope.t Rt.wip
-    val add_content_greeting : Greeting.t Rt.wip -> t -> t
-    val add_content_name : Rt.String.t Rt.wip -> t -> t
-  end
-
-  val create : ?content:Content.wip -> Rt.Builder.t -> t Rt.wip
-
-  type obj = {
-    content : Content.obj;
-  }
-
-  val default_obj : unit -> obj
-  val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-  val pack : Rt.Builder.t -> obj -> t Rt.wip
-end = struct
+module Envelope' = struct
   type t
 
   module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
@@ -242,8 +145,8 @@ end = struct
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
   let[@inline] content_type b o = Rt.UType.(read_table_default b o 4 ~default:(of_default 0L))
   let[@inline] content ?none ?greeting ?name ~default b__ o__ = Union.read_table_content__0 b__ 6 (content_type b__ o__) ?none ?greeting ?name ~default o__
@@ -253,8 +156,8 @@ end = struct
 
     let start b = Rt.Builder.start_table b ~n_fields:2
     let finish b = Rt.Builder.end_table b
-    let add_content_greeting v__ t__ = Rt.Ref.push_union 0 1 Content.greeting v__ t__
-    let add_content_name v__ t__ = Rt.Ref.push_union 0 1 Content.name v__ t__
+    let add_content_greeting v__ t__ = Rt.Ref.push_union 0 1 Content'.greeting v__ t__
+    let add_content_name v__ t__ = Rt.Ref.push_union 0 1 Content'.name v__ t__
   end
 
   let create ?content b__ =
@@ -267,20 +170,20 @@ end = struct
     Builder.finish t__
 
   type obj = {
-    content : Content.obj;
+    content : Content'.obj;
   }
 
   let default_obj () : obj = {
     content = `None_;
   }
   let unpack b__ o__ : obj = {
-    content = content ~none:`None_ ~greeting:(fun x -> `Greeting (Greeting.unpack b__ x)) ~name:(fun x -> `Name (Rt.String.to_string b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
+    content = content ~none:`None_ ~greeting:(fun x -> `Greeting (Greeting'.unpack b__ x)) ~name:(fun x -> `Name (Rt.String.to_string b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
   }
 
   let pack b__ (obj : obj) =
     let content' = match obj.content with
       | `None_ -> None
-      | `Greeting x -> Some (`Greeting (Greeting.pack b__ x))
+      | `Greeting x -> Some (`Greeting (Greeting'.pack b__ x))
       | `Name x -> Some (`Name (Rt.String.create b__ x))
       | `Unknown tag__ -> invalid_arg ("Content: cannot pack unknown union tag " ^ string_of_int tag__)
     in
@@ -292,12 +195,11 @@ end = struct
     in
     Builder.finish t
 end
-end
 
 module Envelope = struct
-  include Gen__.Envelope
+  include Envelope'
   let extension = None
   let identifier = None
 end
-module Greeting = Gen__.Greeting
-module Content = Gen__.Content
+module Greeting = Greeting'
+module Content = Content'

@@ -20,178 +20,80 @@ module Verify = struct
          )
 end
 
-module Gen__ = struct
-module rec Alpha : sig
-  (* Table Alpha.Msg (//alpha.fbs) *)
-  module rec Msg : sig
-    type t
+(* Table Alpha.Msg (//alpha.fbs) *)
+module Alpha'Msg' = struct
+  type t
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_msg__0
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
-    val title : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val values : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Int.Vector.t) Rt.fbopt
-    val count : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
+  let[@inline] title b o = Rt.Ref.read_table_opt b o 4
+  let[@inline] values b o = Rt.Ref.read_table_opt b o 6
+  let[@inline] count b o = Rt.Int.(read_table_default b o 8 ~default:(of_default 0L))
 
-    module Builder : sig
-      type t
+  module Builder = struct
+    type t = Rt.Builder.t
 
-      val start : Rt.Builder.t -> t
-      val finish : t -> Msg.t Rt.wip
-      val add_title : Rt.String.t Rt.wip -> t -> t
-      val add_values : Rt.Int.Vector.t Rt.wip -> t -> t
-      val add_count : Rt.Int.t -> t -> t
-    end
-
-    val create : ?title:Rt.String.t Rt.wip -> ?values:Rt.Int.Vector.t Rt.wip -> ?count:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      title : string option;
-      values : Rt.Int.t array;
-      count : Rt.Int.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val count : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-    end
+    let start b = Rt.Builder.start_table b ~n_fields:3
+    let finish b = Rt.Builder.end_table b
+    let add_title v__ t__ = Rt.Ref.push_slot 0 v__ t__
+    let add_values v__ t__ = Rt.Ref.push_slot 1 v__ t__
+    let add_count = Rt.Int.(push_slot_default 2 ~default:(of_default 0L))
   end
-end = struct
-  (* Table Alpha.Msg (//alpha.fbs) *)
-  module rec Msg : sig
-    type t
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  let create ?title ?values ?(count = Rt.Int.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match title with None -> t__ | Some v__ -> Builder.add_title v__ t__ in
+    let t__ = match values with None -> t__ | Some v__ -> Builder.add_values v__ t__ in
+    let t__ = Builder.add_count count t__ in
+    Builder.finish t__
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  type obj = {
+    title : string option;
+    values : Rt.Int.t array;
+    count : Rt.Int.t;
+  }
 
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+  let default_obj () : obj = {
+    title = None;
+    values = [||];
+    count = Rt.Int.of_default 0L;
+  }
+  let unpack b__ o__ : obj = {
+    title = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (title b__ o__);
+    values = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Int.Vector.to_array b__ v) (values b__ o__);
+    count = count b__ o__;
+  }
 
-    val title : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val values : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Int.Vector.t) Rt.fbopt
-    val count : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
+  let pack b__ (obj : obj) =
+    let title' = Option.map (fun s -> Rt.String.create b__ s) obj.title in
+    let values' = if Array.length obj.values = 0 then None else Some (Rt.Int.Vector.create b__ obj.values) in
+    let t = Builder.start b__ in
+    let t = match title' with None -> t | Some off -> Builder.add_title off t in
+    let t = match values' with None -> t | Some off -> Builder.add_values off t in
+    let t = Builder.add_count obj.count t in
+    Builder.finish t
 
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> Msg.t Rt.wip
-      val add_title : Rt.String.t Rt.wip -> t -> t
-      val add_values : Rt.Int.Vector.t Rt.wip -> t -> t
-      val add_count : Rt.Int.t -> t -> t
-    end
-
-    val create : ?title:Rt.String.t Rt.wip -> ?values:Rt.Int.Vector.t Rt.wip -> ?count:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      title : string option;
-      values : Rt.Int.t array;
-      count : Rt.Int.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val count : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-    end
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
-
-    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_msg__0
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-    let[@inline] title b o = Rt.Ref.read_table_opt b o 4
-    let[@inline] values b o = Rt.Ref.read_table_opt b o 6
-    let[@inline] count b o = Rt.Int.(read_table_default b o 8 ~default:(of_default 0L))
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:3
-      let finish b = Rt.Builder.end_table b
-      let add_title v__ t__ = Rt.Ref.push_slot 0 v__ t__
-      let add_values v__ t__ = Rt.Ref.push_slot 1 v__ t__
-      let add_count = Rt.Int.(push_slot_default 2 ~default:(of_default 0L))
-    end
-
-    let create ?title ?values ?(count = Rt.Int.of_default 0L) b__ =
-      let t__ = Builder.start b__ in
-      let t__ = match title with None -> t__ | Some v__ -> Builder.add_title v__ t__ in
-      let t__ = match values with None -> t__ | Some v__ -> Builder.add_values v__ t__ in
-      let t__ = Builder.add_count count t__ in
-      Builder.finish t__
-
-    type obj = {
-      title : string option;
-      values : Rt.Int.t array;
-      count : Rt.Int.t;
-    }
-
-    let default_obj () : obj = {
-      title = None;
-      values = [||];
-      count = Rt.Int.of_default 0L;
-    }
-    let unpack b__ o__ : obj = {
-      title = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (title b__ o__);
-      values = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Int.Vector.to_array b__ v) (values b__ o__);
-      count = count b__ o__;
-    }
-
-    let pack b__ (obj : obj) =
-      let title' = Option.map (fun s -> Rt.String.create b__ s) obj.title in
-      let values' = if Array.length obj.values = 0 then None else Some (Rt.Int.Vector.create b__ obj.values) in
-      let t = Builder.start b__ in
-      let t = match title' with None -> t | Some off -> Builder.add_title off t in
-      let t = match values' with None -> t | Some off -> Builder.add_values off t in
-      let t = Builder.add_count obj.count t in
-      Builder.finish t
-
-    module Mutate = struct
-      let[@inline] count m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 8 v
-    end
+  module Mutate = struct
+    let[@inline] count m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 8 v
   end
-end (* Alpha *)
 end
 
 module Alpha = struct
-  include Gen__.Alpha
   module Msg = struct
-    include Gen__.Alpha.Msg
+    include Alpha'Msg'
     let extension = None
     let identifier = None
   end
