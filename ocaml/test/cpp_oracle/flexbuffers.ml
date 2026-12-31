@@ -12,6 +12,8 @@ let () =
   write "document" F.document;
   write "shared" ~share_strings:true F.shared;
   write "empty" F.empty;
+  (* Lengths and offsets past 16 bits. *)
+  write "large" (F.Vector [| F.String (String.make 70000 'x'); F.Int 1L |]);
   write
     "empty_typed"
     (F.Vector

@@ -947,13 +947,13 @@ module Builder = struct
     Hashtbl.reset b.strings
   ;;
 
-  (* [lsr 32] is undefined where [int] has 32 bits. *)
+  (* [lsr 32] is undefined where [int] has 32 bits; [lsr] associates right. *)
   let size_width n =
     if n < 0x100
     then 1
     else if n < 0x10000
     then 2
-    else if n lsr 16 lsr 16 = 0
+    else if (n lsr 16) lsr 16 = 0
     then 4
     else 8
   ;;
