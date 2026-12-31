@@ -1,0 +1,3 @@
+(executable
+ (name interop)
+ (libraries random_objects))

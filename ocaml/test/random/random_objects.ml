@@ -212,8 +212,8 @@ let struct_vectors st : Sv.Root.obj =
   let vec3 st : Sv.Vec3.obj = { x = float32 st; y = float32 st; z = float32 st } in
   { d = double st
   ; triples = array st ~max:4 triple
-  ; vecs = array st ~max:4 vec3
-  ; vecs64 = array st ~max:4 vec3
+  ; vecs = array st ~max:4 vec3 (* flatc cannot print vector64 fields. *)
+  ; vecs64 = (if st.json then [||] else array st ~max:4 vec3)
   }
 ;;
 
@@ -304,6 +304,44 @@ let required_of_bytes ?size_prefixed buf =
   verified (Rq.Root.verify ?size_prefixed P.Bytes buf);
   let (Required.Rt.Root (buf, r)) = Rq.Root.root ?size_prefixed P.Bytes buf in
   Rq.Root.unpack buf r
+;;
+
+(* Nested buffers may be laid out differently and hold the same object. *)
+let rec canonical_monster (m : M.Monster.obj) : M.Monster.obj =
+  let nested bytes =
+    if Array.length bytes = 0
+    then bytes
+    else (
+      (* The outer [verify] covered this buffer; flatc omits its identifier. *)
+      let buf = Bytes.init (Array.length bytes) (Array.get bytes) in
+      let (Monster_test.Rt.Root (buf, m)) = M.Monster.root P.Bytes buf in
+      let obj = M.Monster.unpack buf m in
+      let b = Monster_test.Rt.Builder.create () in
+      buffer_of_bytes (monster_to_bytes b (canonical_monster obj)))
+  in
+  let union = function
+    | `Monster m -> `Monster (canonical_monster m)
+    | u -> u
+  in
+  let unique = function
+    | `M m -> `M (canonical_monster m)
+    | u -> u
+  in
+  let ambiguous = function
+    | `M1 m -> `M1 (canonical_monster m)
+    | `M2 m -> `M2 (canonical_monster m)
+    | `M3 m -> `M3 (canonical_monster m)
+    | u -> u
+  in
+  { m with
+    test = union m.test
+  ; testarrayoftables = Array.map canonical_monster m.testarrayoftables
+  ; enemy = Option.map canonical_monster m.enemy
+  ; any_unique = unique m.any_unique
+  ; any_ambiguous = ambiguous m.any_ambiguous
+  ; testnestedflatbuffer = nested m.testnestedflatbuffer
+  ; testrequirednestedflatbuffer = nested m.testrequirednestedflatbuffer
+  }
 ;;
 
 let count = 200

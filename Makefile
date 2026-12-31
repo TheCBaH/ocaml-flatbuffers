@@ -55,6 +55,7 @@ test: flatc
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
 	./ocaml/test/rejected/test.sh ./$(FLATC)
 	./ocaml/test/cpp_oracle/test.sh ./$(FLATC)
+	./ocaml/test/interop/test.sh ./$(FLATC)
 
 test-generator-output: flatc
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
