@@ -1,0 +1,2 @@
+table T { foo_bar:int; fooBar:int; }
+root_type T;

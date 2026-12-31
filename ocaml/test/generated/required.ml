@@ -16,18 +16,18 @@ module Struct = struct
 end
 
 module Union = struct
-  let read_table_any__1 ?none ?item ~default b i t o =
-    match Rt.UType.to_default t with
+  let read_table_any__1 ?none ?item ~default b__ i__ t__ o__ =
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some item -> Option.get item (Rt.Ref.read_table b o i)
-    | _ -> default t
+    | 1L when Option.is_some item -> Option.get item (Rt.Ref.read_table b__ o__ i__)
+    | _ -> default t__
 
-  let read_vector_any__2 ?none ?item ~default b tags values i =
-    let t = Rt.UType.Vector.get b tags i in
-    match Rt.UType.to_default t with
+  let read_vector_any__2 ?none ?item ~default b__ tags__ values__ i__ =
+    let t__ = Rt.UType.Vector.get b__ tags__ i__ in
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some item -> Option.get item (Rt.Ref.Vector.get b values i)
-    | _ -> default t
+    | 1L when Option.is_some item -> Option.get item (Rt.Ref.Vector.get b__ values__ i__)
+    | _ -> default t__
 end
 
 module Verify = struct
@@ -394,19 +394,19 @@ end = struct
     let[@inline] pos b o = Rt.Struct.read_table b o 8
     let[@inline] nums b o = Rt.Ref.read_table b o 10
     let[@inline] any_type b o = Rt.UType.(read_table_default b o 12 ~default:(of_default 0L))
-    let[@inline] any ?none ?item ~default b o = Union.read_table_any__1 b 14 (any_type b o) ?none ?item ~default o
-    let[@inline] many_length b o =
-      Rt.Ref.Vector.length b (Rt.Ref.read_table b o 16)
-    let[@inline] many ?none ?item ~default b o i =
-      Union.read_vector_any__2 ?none ?item ~default b (Rt.Ref.read_table b o 16) (Rt.Ref.read_table b o 18) i
-    let many_iter ?none ?item ~default b o f =
-      for i = 0 to many_length b o - 1 do
-        f (many ?none ?item ~default b o i)
+    let[@inline] any ?none ?item ~default b__ o__ = Union.read_table_any__1 b__ 14 (any_type b__ o__) ?none ?item ~default o__
+    let[@inline] many_length b__ o__ =
+      Rt.Ref.Vector.length b__ (Rt.Ref.read_table b__ o__ 16)
+    let[@inline] many ?none ?item ~default b__ o__ i__ =
+      Union.read_vector_any__2 ?none ?item ~default b__ (Rt.Ref.read_table b__ o__ 16) (Rt.Ref.read_table b__ o__ 18) i__
+    let many_iter ?none ?item ~default b__ o__ f__ =
+      for i__ = 0 to many_length b__ o__ - 1 do
+        f__ (many ?none ?item ~default b__ o__ i__)
       done
-    let many_to_list ?none ?item ~default b o =
-      List.init (many_length b o) (many ?none ?item ~default b o)
-    let many_to_array ?none ?item ~default b o =
-      Array.init (many_length b o) (many ?none ?item ~default b o)
+    let many_to_list ?none ?item ~default b__ o__ =
+      List.init (many_length b__ o__) (many ?none ?item ~default b__ o__)
+    let many_to_array ?none ?item ~default b__ o__ =
+      Array.init (many_length b__ o__) (many ?none ?item ~default b__ o__)
     let[@inline] note b o = Rt.Ref.read_table_opt b o 20
 
     module Builder = struct

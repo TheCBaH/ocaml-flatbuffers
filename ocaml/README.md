@@ -47,6 +47,10 @@ field, and the verification entry points described below.
 String defaults other than `""` are rejected, because the binary schema the
 generator reads does not carry them.
 
+Generation also fails when two schema names map to the same OCaml name, for
+example `foo_bar` and `fooBar`. Types named like a module the generated code
+uses (`String`, `Option`, `Array` and so on) get a `_` suffix.
+
 ### Custom builders
 
 `Flatbuffers.Builder` exposes complete constructors for tables, vectors, and

@@ -17,24 +17,24 @@ module Struct = struct
 end
 
 module Union = struct
-  let read_table_item__1 ?none ?sword ?spell ?label ?point ~default b i t o =
-    match Rt.UType.to_default t with
+  let read_table_item__1 ?none ?sword ?spell ?label ?point ~default b__ i__ t__ o__ =
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some sword -> Option.get sword (Rt.Ref.read_table b o i)
-    | 2L when Option.is_some spell -> Option.get spell (Rt.Ref.read_table b o i)
-    | 3L when Option.is_some label -> Option.get label (Rt.Ref.read_table b o i)
-    | 4L when Option.is_some point -> Option.get point (Rt.Struct.read_union b o i)
-    | _ -> default t
+    | 1L when Option.is_some sword -> Option.get sword (Rt.Ref.read_table b__ o__ i__)
+    | 2L when Option.is_some spell -> Option.get spell (Rt.Ref.read_table b__ o__ i__)
+    | 3L when Option.is_some label -> Option.get label (Rt.Ref.read_table b__ o__ i__)
+    | 4L when Option.is_some point -> Option.get point (Rt.Struct.read_union b__ o__ i__)
+    | _ -> default t__
 
-  let read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b tags values i =
-    let t = Rt.UType.Vector.get b tags i in
-    match Rt.UType.to_default t with
+  let read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b__ tags__ values__ i__ =
+    let t__ = Rt.UType.Vector.get b__ tags__ i__ in
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some sword -> Option.get sword (Rt.Ref.Vector.get b values i)
-    | 2L when Option.is_some spell -> Option.get spell (Rt.Ref.Vector.get b values i)
-    | 3L when Option.is_some label -> Option.get label (Rt.Ref.Vector.get b values i)
-    | 4L when Option.is_some point -> Option.get point (Rt.Ref.Vector.get b values i)
-    | _ -> default t
+    | 1L when Option.is_some sword -> Option.get sword (Rt.Ref.Vector.get b__ values__ i__)
+    | 2L when Option.is_some spell -> Option.get spell (Rt.Ref.Vector.get b__ values__ i__)
+    | 3L when Option.is_some label -> Option.get label (Rt.Ref.Vector.get b__ values__ i__)
+    | 4L when Option.is_some point -> Option.get point (Rt.Ref.Vector.get b__ values__ i__)
+    | _ -> default t__
 end
 
 module Verify = struct
@@ -522,32 +522,32 @@ end = struct
       | Error e -> Error e
     let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
 
-    let[@inline] items_length b o =
-      Rt.Option.fold ~none:0 ~some:(Rt.Ref.Vector.length b) (Rt.Ref.read_table_opt b o 4)
-    let[@inline] items ?none ?sword ?spell ?label ?point ~default b o i =
-      Union.read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b (Rt.Ref.read_table b o 4) (Rt.Ref.read_table b o 6) i
-    let items_iter ?none ?sword ?spell ?label ?point ~default b o f =
-      for i = 0 to items_length b o - 1 do
-        f (items ?none ?sword ?spell ?label ?point ~default b o i)
+    let[@inline] items_length b__ o__ =
+      Rt.Option.fold ~none:0 ~some:(Rt.Ref.Vector.length b__) (Rt.Ref.read_table_opt b__ o__ 4)
+    let[@inline] items ?none ?sword ?spell ?label ?point ~default b__ o__ i__ =
+      Union.read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b__ (Rt.Ref.read_table b__ o__ 4) (Rt.Ref.read_table b__ o__ 6) i__
+    let items_iter ?none ?sword ?spell ?label ?point ~default b__ o__ f__ =
+      for i__ = 0 to items_length b__ o__ - 1 do
+        f__ (items ?none ?sword ?spell ?label ?point ~default b__ o__ i__)
       done
-    let items_to_list ?none ?sword ?spell ?label ?point ~default b o =
-      List.init (items_length b o) (items ?none ?sword ?spell ?label ?point ~default b o)
-    let items_to_array ?none ?sword ?spell ?label ?point ~default b o =
-      Array.init (items_length b o) (items ?none ?sword ?spell ?label ?point ~default b o)
-    let[@inline] required_items_length b o =
-      Rt.Ref.Vector.length b (Rt.Ref.read_table b o 8)
-    let[@inline] required_items ?none ?sword ?spell ?label ?point ~default b o i =
-      Union.read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b (Rt.Ref.read_table b o 8) (Rt.Ref.read_table b o 10) i
-    let required_items_iter ?none ?sword ?spell ?label ?point ~default b o f =
-      for i = 0 to required_items_length b o - 1 do
-        f (required_items ?none ?sword ?spell ?label ?point ~default b o i)
+    let items_to_list ?none ?sword ?spell ?label ?point ~default b__ o__ =
+      List.init (items_length b__ o__) (items ?none ?sword ?spell ?label ?point ~default b__ o__)
+    let items_to_array ?none ?sword ?spell ?label ?point ~default b__ o__ =
+      Array.init (items_length b__ o__) (items ?none ?sword ?spell ?label ?point ~default b__ o__)
+    let[@inline] required_items_length b__ o__ =
+      Rt.Ref.Vector.length b__ (Rt.Ref.read_table b__ o__ 8)
+    let[@inline] required_items ?none ?sword ?spell ?label ?point ~default b__ o__ i__ =
+      Union.read_vector_item__2 ?none ?sword ?spell ?label ?point ~default b__ (Rt.Ref.read_table b__ o__ 8) (Rt.Ref.read_table b__ o__ 10) i__
+    let required_items_iter ?none ?sword ?spell ?label ?point ~default b__ o__ f__ =
+      for i__ = 0 to required_items_length b__ o__ - 1 do
+        f__ (required_items ?none ?sword ?spell ?label ?point ~default b__ o__ i__)
       done
-    let required_items_to_list ?none ?sword ?spell ?label ?point ~default b o =
-      List.init (required_items_length b o) (required_items ?none ?sword ?spell ?label ?point ~default b o)
-    let required_items_to_array ?none ?sword ?spell ?label ?point ~default b o =
-      Array.init (required_items_length b o) (required_items ?none ?sword ?spell ?label ?point ~default b o)
+    let required_items_to_list ?none ?sword ?spell ?label ?point ~default b__ o__ =
+      List.init (required_items_length b__ o__) (required_items ?none ?sword ?spell ?label ?point ~default b__ o__)
+    let required_items_to_array ?none ?sword ?spell ?label ?point ~default b__ o__ =
+      Array.init (required_items_length b__ o__) (required_items ?none ?sword ?spell ?label ?point ~default b__ o__)
     let[@inline] featured_type b o = Rt.UType.(read_table_default b o 12 ~default:(of_default 0L))
-    let[@inline] featured ?none ?sword ?spell ?label ?point ~default b o = Union.read_table_item__1 b 14 (featured_type b o) ?none ?sword ?spell ?label ?point ~default o
+    let[@inline] featured ?none ?sword ?spell ?label ?point ~default b__ o__ = Union.read_table_item__1 b__ 14 (featured_type b__ o__) ?none ?sword ?spell ?label ?point ~default o__
 
     module Builder = struct
       type t = Rt.Builder.t

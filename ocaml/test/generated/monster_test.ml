@@ -49,29 +49,29 @@ module Struct = struct
 end
 
 module Union = struct
-  let read_table_any__10 ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default b i t o =
-    match Rt.UType.to_default t with
+  let read_table_any__10 ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default b__ i__ t__ o__ =
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some monster -> Option.get monster (Rt.Ref.read_table b o i)
-    | 2L when Option.is_some test_simple_table_with_enum -> Option.get test_simple_table_with_enum (Rt.Ref.read_table b o i)
-    | 3L when Option.is_some my_game_example2_monster -> Option.get my_game_example2_monster (Rt.Ref.read_table b o i)
-    | _ -> default t
+    | 1L when Option.is_some monster -> Option.get monster (Rt.Ref.read_table b__ o__ i__)
+    | 2L when Option.is_some test_simple_table_with_enum -> Option.get test_simple_table_with_enum (Rt.Ref.read_table b__ o__ i__)
+    | 3L when Option.is_some my_game_example2_monster -> Option.get my_game_example2_monster (Rt.Ref.read_table b__ o__ i__)
+    | _ -> default t__
 
-  let read_table_any_ambiguous_aliases__11 ?none ?m1 ?m2 ?m3 ~default b i t o =
-    match Rt.UType.to_default t with
+  let read_table_any_ambiguous_aliases__11 ?none ?m1 ?m2 ?m3 ~default b__ i__ t__ o__ =
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some m1 -> Option.get m1 (Rt.Ref.read_table b o i)
-    | 2L when Option.is_some m2 -> Option.get m2 (Rt.Ref.read_table b o i)
-    | 3L when Option.is_some m3 -> Option.get m3 (Rt.Ref.read_table b o i)
-    | _ -> default t
+    | 1L when Option.is_some m1 -> Option.get m1 (Rt.Ref.read_table b__ o__ i__)
+    | 2L when Option.is_some m2 -> Option.get m2 (Rt.Ref.read_table b__ o__ i__)
+    | 3L when Option.is_some m3 -> Option.get m3 (Rt.Ref.read_table b__ o__ i__)
+    | _ -> default t__
 
-  let read_table_any_unique_aliases__12 ?none ?m ?ts ?m2 ~default b i t o =
-    match Rt.UType.to_default t with
+  let read_table_any_unique_aliases__12 ?none ?m ?ts ?m2 ~default b__ i__ t__ o__ =
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some m -> Option.get m (Rt.Ref.read_table b o i)
-    | 2L when Option.is_some ts -> Option.get ts (Rt.Ref.read_table b o i)
-    | 3L when Option.is_some m2 -> Option.get m2 (Rt.Ref.read_table b o i)
-    | _ -> default t
+    | 1L when Option.is_some m -> Option.get m (Rt.Ref.read_table b__ o__ i__)
+    | 2L when Option.is_some ts -> Option.get ts (Rt.Ref.read_table b__ o__ i__)
+    | 3L when Option.is_some m2 -> Option.get m2 (Rt.Ref.read_table b__ o__ i__)
+    | _ -> default t__
 end
 
 module Verify = struct
@@ -2869,7 +2869,7 @@ end = struct
       let[@inline] inventory b o = Rt.Ref.read_table_opt b o 14
       let[@inline] color b o = Rt.UByte.(read_table_default b o 16 ~default:(of_default 8L))
       let[@inline] test_type b o = Rt.UType.(read_table_default b o 18 ~default:(of_default 0L))
-      let[@inline] test ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default b o = Union.read_table_any__10 b 20 (test_type b o) ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default o
+      let[@inline] test ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default b__ o__ = Union.read_table_any__10 b__ 20 (test_type b__ o__) ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default o__
       let[@inline] test4 b o = Rt.Ref.read_table_opt b o 22
       let[@inline] testarrayofstring b o = Rt.Ref.read_table_opt b o 24
       let[@inline] testarrayoftables b o = Rt.Ref.read_table_opt b o 26
@@ -2907,9 +2907,9 @@ end = struct
       let[@inline] non_owning_reference b o = Rt.ULong.(read_table_default b o 86 ~default:(of_default 0L))
       let[@inline] vector_of_non_owning_references b o = Rt.Ref.read_table_opt b o 88
       let[@inline] any_unique_type b o = Rt.UType.(read_table_default b o 90 ~default:(of_default 0L))
-      let[@inline] any_unique ?none ?m ?ts ?m2 ~default b o = Union.read_table_any_unique_aliases__12 b 92 (any_unique_type b o) ?none ?m ?ts ?m2 ~default o
+      let[@inline] any_unique ?none ?m ?ts ?m2 ~default b__ o__ = Union.read_table_any_unique_aliases__12 b__ 92 (any_unique_type b__ o__) ?none ?m ?ts ?m2 ~default o__
       let[@inline] any_ambiguous_type b o = Rt.UType.(read_table_default b o 94 ~default:(of_default 0L))
-      let[@inline] any_ambiguous ?none ?m1 ?m2 ?m3 ~default b o = Union.read_table_any_ambiguous_aliases__11 b 96 (any_ambiguous_type b o) ?none ?m1 ?m2 ?m3 ~default o
+      let[@inline] any_ambiguous ?none ?m1 ?m2 ?m3 ~default b__ o__ = Union.read_table_any_ambiguous_aliases__11 b__ 96 (any_ambiguous_type b__ o__) ?none ?m1 ?m2 ?m3 ~default o__
       let[@inline] vector_of_enums b o = Rt.Ref.read_table_opt b o 98
       let[@inline] signed_enum b o = Rt.Byte.(read_table_default b o 100 ~default:(of_default (-1L)))
       let[@inline] testrequirednestedflatbuffer b o = Rt.Ref.read_table_opt b o 102

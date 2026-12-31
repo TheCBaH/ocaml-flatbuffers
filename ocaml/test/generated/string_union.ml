@@ -9,12 +9,12 @@
 module Rt = Flatbuffers.Runtime
 
 module Union = struct
-  let read_table_content__0 ?none ?greeting ?name ~default b i t o =
-    match Rt.UType.to_default t with
+  let read_table_content__0 ?none ?greeting ?name ~default b__ i__ t__ o__ =
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some greeting -> Option.get greeting (Rt.Ref.read_table b o i)
-    | 2L when Option.is_some name -> Option.get name (Rt.Ref.read_table b o i)
-    | _ -> default t
+    | 1L when Option.is_some greeting -> Option.get greeting (Rt.Ref.read_table b__ o__ i__)
+    | 2L when Option.is_some name -> Option.get name (Rt.Ref.read_table b__ o__ i__)
+    | _ -> default t__
 end
 
 module Verify = struct
@@ -185,7 +185,7 @@ end = struct
   let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
 
   let[@inline] content_type b o = Rt.UType.(read_table_default b o 4 ~default:(of_default 0L))
-  let[@inline] content ?none ?greeting ?name ~default b o = Union.read_table_content__0 b 6 (content_type b o) ?none ?greeting ?name ~default o
+  let[@inline] content ?none ?greeting ?name ~default b__ o__ = Union.read_table_content__0 b__ 6 (content_type b__ o__) ?none ?greeting ?name ~default o__
 
   module Builder = struct
     type t = Rt.Builder.t

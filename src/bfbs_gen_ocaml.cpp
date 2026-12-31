@@ -19,6 +19,7 @@
 #include "bfbs_gen_ocaml.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -48,6 +49,108 @@ namespace {
 // To reduce typing
 namespace r = ::reflection;
 
+// Schema text made safe to place in an OCaml comment, where string literals,
+// quoted strings and nested comments are still lexed.
+std::string CommentText(std::string text) {
+  if (std::count(text.begin(), text.end(), '"') % 2 != 0 ||
+      text.find('\\') != std::string::npos ||
+      text.find("'\"'") != std::string::npos) {
+    std::replace(text.begin(), text.end(), '"', '\'');
+  }
+  auto opens_quoted_string = [&](size_t i) {
+    bool extension = false;
+    while (i < text.size() && text[i] == '%') { extension = true; ++i; }
+    while (i < text.size() &&
+           (std::isalnum(static_cast<unsigned char>(text[i])) ||
+            text[i] == '_' || text[i] == '.' || (extension && text[i] == ' '))) {
+      ++i;
+    }
+    return i < text.size() && text[i] == '|';
+  };
+  std::string result;
+  for (size_t i = 0; i < text.size(); ++i) {
+    const char c = text[i];
+    const char prev = result.empty() ? '\0' : result.back();
+    if ((prev == '(' && c == '*') || (prev == '*' && c == ')')) result += ' ';
+    result += c;
+    if (c == '{' && opens_quoted_string(i + 1)) result += ' ';
+  }
+  return result;
+}
+
+std::string StringLiteral(const std::string &value) {
+  std::string result = "\"";
+  for (const char c : value) {
+    const auto byte = static_cast<unsigned char>(c);
+    if (c == '"' || c == '\\') {
+      result += '\\';
+      result += c;
+    } else if (byte < 32 || byte >= 127) {
+      char escape[5];
+      snprintf(escape, sizeof(escape), "\\%03u", static_cast<unsigned>(byte));
+      result += escape;
+    } else {
+      result += c;
+    }
+  }
+  return result + "\"";
+}
+
+// The first name declared twice within one signature of the interface. OCaml
+// rejects most of these, but silently lets a value shadow an earlier one.
+std::string FindCollision(const std::string &intf) {
+  std::vector<std::set<std::string>> scopes(1);
+  std::set<std::string> variants;
+  size_t begin = 0;
+  int comment_depth = 0;
+  while (begin < intf.size()) {
+    size_t end = intf.find('\n', begin);
+    if (end == std::string::npos) end = intf.size();
+    const std::string line = intf.substr(begin, end - begin);
+    begin = end + 1;
+
+    const bool in_comment = comment_depth > 0;
+    for (size_t i = 0; i + 1 < line.size(); ++i) {
+      if (line[i] == '(' && line[i + 1] == '*') ++comment_depth, ++i;
+      else if (line[i] == '*' && line[i + 1] == ')') --comment_depth, ++i;
+    }
+    if (in_comment) continue;
+
+    std::vector<std::string> words;
+    size_t at = 0;
+    while ((at = line.find_first_not_of(' ', at)) != std::string::npos) {
+      const size_t stop = line.find(' ', at);
+      words.push_back(line.substr(at, stop - at));
+      if (stop == std::string::npos) break;
+      at = stop;
+    }
+    if (words.empty()) continue;
+    if (words[0] == "end") {
+      if (scopes.size() > 1) scopes.pop_back();
+      continue;
+    }
+    if (words.size() < 2) continue;
+
+    std::string kind = words[0];
+    std::string name = words[1];
+    if (kind == "|") {
+      if (!variants.insert(name).second) return name;
+      continue;
+    }
+    if (kind == "type") variants.clear();
+    if (kind == "and") kind = "module";
+    if (kind == "module" && name == "rec" && words.size() > 2) name = words[2];
+    if (kind != "val" && kind != "type" && kind != "module") continue;
+    if (!scopes.back().insert(kind + " " + name).second) return name;
+    if (words.back() == "sig" ||
+        (words.size() > 2 && words[words.size() - 2] == "(*" &&
+         line.find(": sig") != std::string::npos)) {
+      scopes.emplace_back();
+    }
+  }
+  return "";
+}
+
 std::set<std::string> OCamlKeywords() {
   return { // OCaml reserved words
            "and",     "as",         "assert",    "asr",         "begin",
@@ -66,6 +169,8 @@ std::set<std::string> OCamlKeywords() {
            "obj", "unpack", "pack", "to_string", "extension", "identifier",
            "root", "finish_buf", "has_identifier", "lookup_by_key",
            "verify", "root_verified",
+           // Modules the generated code refers to
+           "Array", "Flatbuffers", "Int64", "List", "Option", "String",
            // Generator-synthesized identifiers (UpperCamel — modules)
            "Rt", "Builder", "Vector", "Vector64", "Verify", "Verifier",
            "Struct", "Union" };
@@ -131,6 +236,14 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
     // generate user-facing modules
     EmitCode(intf, impl);
+
+    std::string collision = FindCollision(intf);
+    if (collision.empty()) collision = FindUnionMemberCollision();
+    if (!collision.empty()) {
+      status_detail = ": OCaml name collision: " + collision;
+      root_node_ = {};
+      return ERROR;
+    }
 
     WriteFiles(intf, impl);
     return OK;
@@ -298,8 +411,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       const std::string reader_name = UnionReadIdent(enum_def);
 
       const std::string args = GenerateUnionArgs(enum_def->underlying_type());
-      impl += "\n" + indent + "let " + reader_name + args + " b i t o =\n";
-      impl += indent + "  match " + ns + ".to_default t with\n";
+      impl += "\n" + indent + "let " + reader_name + args +
+              " b__ i__ t__ o__ =\n";
+      impl += indent + "  match " + ns + ".to_default t__ with\n";
       ForAllEnumValues(enum_def, [&](const reflection::EnumVal *e) {
         auto arg = namer_.Variable(e->name()->str());
         impl += indent + "  | " + Int64ToString(e->value()) +
@@ -309,20 +423,21 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           impl += "\n";
         } else if (e->union_type()->base_type() == r::Obj &&
                    GetObject(e->union_type())->is_struct()) {
-          impl += " (Rt.Struct.read_union b o i)\n";
+          impl += " (Rt.Struct.read_union b__ o__ i__)\n";
         } else {
-          impl +=
-              " (" + GenerateImplNs(e->union_type()) + ".read_table b o i)\n";
+          impl += " (" + GenerateImplNs(e->union_type()) +
+                  ".read_table b__ o__ i__)\n";
         }
       });
-      impl += indent + "  | _ -> default t\n";
+      impl += indent + "  | _ -> default t__\n";
 
       if (IsUnionVectorEnum(enum_def)) {
         const std::string vector_reader_name = UnionVectorReadIdent(enum_def);
         impl += "\n" + indent + "let " + vector_reader_name + args +
-                " b tags values i =\n";
-        impl += indent + "  let t = " + ns + ".Vector.get b tags i in\n";
-        impl += indent + "  match " + ns + ".to_default t with\n";
+                " b__ tags__ values__ i__ =\n";
+        impl += indent + "  let t__ = " + ns +
+                ".Vector.get b__ tags__ i__ in\n";
+        impl += indent + "  match " + ns + ".to_default t__ with\n";
         ForAllEnumValues(enum_def, [&](const reflection::EnumVal *e) {
           auto arg = namer_.Variable(e->name()->str());
           impl += indent + "  | " + Int64ToString(e->value()) +
@@ -331,13 +446,39 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           if (e->union_type()->base_type() == r::None) {
             impl += "\n";
           } else {
-            impl += " (Rt.Ref.Vector.get b values i)\n";
+            impl += " (Rt.Ref.Vector.get b__ values__ i__)\n";
           }
         });
-        impl += indent + "  | _ -> default t\n";
+        impl += indent + "  | _ -> default t__\n";
       }
     }
     impl += "end\n\n";
+  }
+
+  // Union readers take one optional argument per member beside `~default`, and
+  // the vector forms call each other by name inside that scope.
+  std::string FindUnionMemberCollision() {
+    std::string collision;
+    ForAllEnums(schema_->enums(), [&](const r::Enum *enum_def) {
+      if (!enum_def->is_union()) return;
+      ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
+        const auto member = namer_.Variable(e->name()->str());
+        if (member == "default") collision = member;
+      });
+    });
+    ForAllObjects(schema_->objects(), [&](const r::Object *object) {
+      ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
+        if (field->deprecated() || !IsUnionVectorField(field)) return;
+        const auto fn = namer_.Function(namer_.Field(*field));
+        ForAllEnumValues(
+            GetEnum(field->type(), /*element_type=*/true),
+            [&](const r::EnumVal *e) {
+              const auto member = namer_.Variable(e->name()->str());
+              if (member == fn || member == fn + "_length") collision = member;
+            });
+      });
+    });
+    return collision;
   }
 
   void GenerateStructSetFns(std::string &impl) {
@@ -861,12 +1002,12 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       intf += indent + "val extension : string option\n";
       auto ext = schema_->file_ext()->str();
       impl += indent + "let extension = " +
-              (ext.empty() ? "None" : "Some \"" + ext + "\"") + "\n";
+              (ext.empty() ? "None" : "Some " + StringLiteral(ext)) + "\n";
 
       intf += indent + "val identifier : string option\n";
       auto ident = schema_->file_ident()->str();
       impl += indent + "let identifier = " +
-              (ident.empty() ? "None" : "Some \"" + ident + "\"") + "\n";
+              (ident.empty() ? "None" : "Some " + StringLiteral(ident)) + "\n";
 
       if (!ident.empty()) {
         intf += indent +
@@ -1020,32 +1161,32 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           auto enum_def = GetEnum(field->type(), /*element_type=*/true);
           const std::string fn = namer_.Function(field_name);
           const std::string args = GenerateUnionArgs(field->type(), true);
-          const std::string call_args = args + " b o";
-          impl += indent + "let[@inline] " + fn + "_length b o =\n";
+          const std::string call_args = args + " b__ o__";
+          impl += indent + "let[@inline] " + fn + "_length b__ o__ =\n";
           if (field->required()) {
-            impl += indent + "  Rt.Ref.Vector.length b (Rt.Ref.read_table b o " +
+            impl += indent + "  Rt.Ref.Vector.length b__ (Rt.Ref.read_table b__ o__ " +
                     NumToString(type_field->offset()) + ")\n";
           } else {
             impl += indent + "  Rt.Option.fold ~none:0";
-            impl += " ~some:(Rt.Ref.Vector.length b)";
-            impl += " (Rt.Ref.read_table_opt b o " +
+            impl += " ~some:(Rt.Ref.Vector.length b__)";
+            impl += " (Rt.Ref.read_table_opt b__ o__ " +
                     NumToString(type_field->offset()) + ")\n";
           }
-          impl += indent + "let[@inline] " + fn + args + " b o i =\n";
+          impl += indent + "let[@inline] " + fn + args + " b__ o__ i__ =\n";
           impl += indent + "  Union." + UnionVectorReadIdent(enum_def) + args +
-                  " b (Rt.Ref.read_table b o " +
+                  " b__ (Rt.Ref.read_table b__ o__ " +
                   NumToString(type_field->offset()) +
-                  ") (Rt.Ref.read_table b o " + NumToString(field->offset()) +
-                  ") i\n";
-          impl += indent + "let " + fn + "_iter" + args + " b o f =\n";
-          impl += indent + "  for i = 0 to " + fn + "_length b o - 1 do\n";
-          impl += indent + "    f (" + fn + call_args + " i)\n";
+                  ") (Rt.Ref.read_table b__ o__ " + NumToString(field->offset()) +
+                  ") i__\n";
+          impl += indent + "let " + fn + "_iter" + args + " b__ o__ f__ =\n";
+          impl += indent + "  for i__ = 0 to " + fn + "_length b__ o__ - 1 do\n";
+          impl += indent + "    f__ (" + fn + call_args + " i__)\n";
           impl += indent + "  done\n";
-          impl += indent + "let " + fn + "_to_list" + args + " b o =\n";
-          impl += indent + "  List.init (" + fn + "_length b o) (" + fn +
+          impl += indent + "let " + fn + "_to_list" + args + " b__ o__ =\n";
+          impl += indent + "  List.init (" + fn + "_length b__ o__) (" + fn +
                   call_args + ")\n";
-          impl += indent + "let " + fn + "_to_array" + args + " b o =\n";
-          impl += indent + "  Array.init (" + fn + "_length b o) (" + fn +
+          impl += indent + "let " + fn + "_to_array" + args + " b__ o__ =\n";
+          impl += indent + "  Array.init (" + fn + "_length b__ o__) (" + fn +
                   call_args + ")\n";
         } else if (field_type == r::Union) {
           auto ns = GenerateIntfNs(field->type(), obj_name);
@@ -1054,10 +1195,10 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           // (None). The union reader's match handles this: if ~none is provided
           // it fires; otherwise the catch-all ~default receives the None tag.
           impl += indent + "let[@inline] " + namer_.Function(field_name) +
-                  args + " b o = Union." +
-                  UnionReadIdent(GetEnum(field->type())) + " b " +
+                  args + " b__ o__ = Union." +
+                  UnionReadIdent(GetEnum(field->type())) + " b__ " +
                   NumToString(field->offset()) + " (" + field_name +
-                  UnionTypeFieldSuffix() + " b o)" + args + " o\n";
+                  UnionTypeFieldSuffix() + " b__ o__)" + args + " o__\n";
         } else {
           std::string getter_fn, default_arg;
           bool is_offset64 = field->offset64();
@@ -2293,15 +2434,15 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     if (!docs) return res;
 
     std::string body_indent = indent + "    ";
-    bool first = true;
-    res += indent + "(** ";
+    std::string text;
     flatbuffers::ForAllDocumentation(
         docs, [&](const flatbuffers::String *str) {
-          if (!first) res += body_indent;
-          res += str->str() + "\n";
-          first = false;
+          if (!text.empty()) text += body_indent;
+          text += str->str() + "\n";
         });
-    if (!extra.empty()) res += "\n" + body_indent + extra + "\n";
+    res += indent + "(** " + CommentText(text);
+    if (!extra.empty())
+      res += "\n" + body_indent + CommentText(extra) + "\n";
     res += indent + "*)\n";
     return res;
   }
@@ -2377,7 +2518,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     if (root_table != nullptr) {
       std::string root_type = root_table->name()->str();
       std::string root_file = root_table->declaration_file()->str();
-      header += "    root type: " + root_type + " (" + root_file + ")\n";
+      header += "    root type: " +
+                CommentText(root_type + " (" + root_file + ")") + "\n";
     }
     header += "    flatc version: " + flatc_version_ + "\n*)\n\n";
 
@@ -2509,7 +2651,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     }
 
     if (doc.empty() && !header.empty())
-      doc = Indent(node.level) + "(* " + header + " *)\n";
+      doc = Indent(node.level) + "(* " + CommentText(header) + " *)\n";
 
     return doc;
   }

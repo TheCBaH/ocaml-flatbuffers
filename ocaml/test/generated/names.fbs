@@ -1,0 +1,34 @@
+// Comments and names that must not leak into the generated OCaml.
+namespace Names;
+
+/// Ends a comment *) then opens one (* and both (*) in one line.
+/// An unbalanced " quote, a '"' character and a {| quoted string.
+table String {
+  /// *) " (* {id|
+  value:int;
+}
+
+table Flatbuffers { value:int; }
+
+/// Member names that are also parameters of the generated union readers.
+union Any { B: String, I: String, O: String, T: String }
+
+table Keyed { name:string (key); }
+
+/// *)
+enum Color:byte {
+  /// "
+  Red
+}
+
+table Root {
+  any:Any;
+  many:[Any];
+  keys:[Keyed];
+  other:Flatbuffers;
+  color:Color;
+}
+
+root_type Root;
+file_identifier "a\"\\b";
+file_extension "x\"y\\";

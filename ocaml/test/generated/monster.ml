@@ -18,11 +18,11 @@ module Struct = struct
 end
 
 module Union = struct
-  let read_table_equipment__1 ?none ?weapon ~default b i t o =
-    match Rt.UType.to_default t with
+  let read_table_equipment__1 ?none ?weapon ~default b__ i__ t__ o__ =
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some weapon -> Option.get weapon (Rt.Ref.read_table b o i)
-    | _ -> default t
+    | 1L when Option.is_some weapon -> Option.get weapon (Rt.Ref.read_table b__ o__ i__)
+    | _ -> default t__
 end
 
 module Verify = struct
@@ -597,7 +597,7 @@ end = struct
       let[@inline] color b o = Rt.Byte.(read_table_default b o 16 ~default:(of_default 2L))
       let[@inline] weapons b o = Rt.Ref.read_table_opt b o 18
       let[@inline] equipped_type b o = Rt.UType.(read_table_default b o 20 ~default:(of_default 0L))
-      let[@inline] equipped ?none ?weapon ~default b o = Union.read_table_equipment__1 b 22 (equipped_type b o) ?none ?weapon ~default o
+      let[@inline] equipped ?none ?weapon ~default b__ o__ = Union.read_table_equipment__1 b__ 22 (equipped_type b__ o__) ?none ?weapon ~default o__
       let[@inline] path b o = Rt.Ref.read_table_opt b o 24
 
       module Builder = struct

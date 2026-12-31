@@ -82,3 +82,10 @@
  (targets required.ml required.mli)
  (mode promote)
  (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-names)
+ (deps (:schema names.fbs))
+ (targets names.ml names.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
