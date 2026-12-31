@@ -1,4 +1,4 @@
-// Float and double defaults that must survive code generation exactly.
+// Float, double and string defaults that must survive code generation exactly.
 table Defaults {
   f_zero: float = 0;
   f_integral: float = -3;
@@ -18,6 +18,13 @@ table Defaults {
   d_nan: double = nan;
   d_inf: double = inf;
   d_neg_inf: double = -inf;
+  s_word: string = "some";
+  s_escapes: string = "q\"uo\\te\n\t\u00e9\x41 (* *)";
+  s_null: string = "null";
+  // Upstream's C++ reader takes "0" for no default.
+  s_zero: string = "0";
+  s_empty: string = "";
+  s_none: string;
 }
 
 root_type Defaults;

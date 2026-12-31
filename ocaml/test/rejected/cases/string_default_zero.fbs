@@ -1,5 +1,0 @@
-table Root {
-  zero: string = "0";
-}
-
-root_type Root;

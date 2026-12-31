@@ -1,0 +1,6 @@
+table Root {
+  a: string = "x";
+  a_or_default: int;
+}
+
+root_type Root;

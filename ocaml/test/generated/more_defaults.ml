@@ -89,7 +89,15 @@ and MoreDefaults : sig
   val ints : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Int.Vector.t) Rt.fbopt
   val floats : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Float.Vector.t) Rt.fbopt
   val empty_string : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [empty_string], or the schema's default when absent. *)
+  val empty_string_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
   val some_string : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [some_string], or the schema's default when absent. *)
+  val some_string_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
   val abcs : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Abc.Vector.t) Rt.fbopt
   val bools : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Bool.Vector.t) Rt.fbopt
 
@@ -141,7 +149,11 @@ end = struct
   let[@inline] ints b o = Rt.Ref.read_table_opt b o 4
   let[@inline] floats b o = Rt.Ref.read_table_opt b o 6
   let[@inline] empty_string b o = Rt.Ref.read_table_opt b o 8
+  let[@inline] empty_string_or_default b__ o__ =
+    Rt.Option.fold ~none:"" ~some:(fun v__ -> Rt.String.to_string b__ v__) (empty_string b__ o__)
   let[@inline] some_string b o = Rt.Ref.read_table_opt b o 10
+  let[@inline] some_string_or_default b__ o__ =
+    Rt.Option.fold ~none:"some" ~some:(fun v__ -> Rt.String.to_string b__ v__) (some_string b__ o__)
   let[@inline] abcs b o = Rt.Ref.read_table_opt b o 12
   let[@inline] bools b o = Rt.Ref.read_table_opt b o 14
 
@@ -181,7 +193,7 @@ end = struct
     ints = [||];
     floats = [||];
     empty_string = "";
-    some_string = "";
+    some_string = "some";
     abcs = [||];
     bools = [||];
   }
@@ -189,7 +201,7 @@ end = struct
     ints = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Int.Vector.to_array b__ v) (ints b__ o__);
     floats = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Float.Vector.to_array b__ v) (floats b__ o__);
     empty_string = Rt.Option.fold ~none:"" ~some:(fun s -> Rt.String.to_string b__ s) (empty_string b__ o__);
-    some_string = Rt.Option.fold ~none:"" ~some:(fun s -> Rt.String.to_string b__ s) (some_string b__ o__);
+    some_string = Rt.Option.fold ~none:"some" ~some:(fun s -> Rt.String.to_string b__ s) (some_string b__ o__);
     abcs = Rt.Option.fold ~none:[||] ~some:(fun v -> Abc.Vector.to_array b__ v) (abcs b__ o__);
     bools = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Bool.Vector.to_array b__ v) (bools b__ o__);
   }
@@ -198,7 +210,7 @@ end = struct
     let ints' = if Array.length obj.ints = 0 then None else Some (Rt.Int.Vector.create b__ obj.ints) in
     let floats' = if Array.length obj.floats = 0 then None else Some (Rt.Float.Vector.create b__ obj.floats) in
     let empty_string' = if obj.empty_string = "" then None else Some (Rt.String.create b__ obj.empty_string) in
-    let some_string' = if obj.some_string = "" then None else Some (Rt.String.create b__ obj.some_string) in
+    let some_string' = if obj.some_string = "some" then None else Some (Rt.String.create b__ obj.some_string) in
     let abcs' = if Array.length obj.abcs = 0 then None else Some (Abc.Vector.create b__ obj.abcs) in
     let bools' = if Array.length obj.bools = 0 then None else Some (Rt.Bool.Vector.create b__ obj.bools) in
     let t = Builder.start b__ in

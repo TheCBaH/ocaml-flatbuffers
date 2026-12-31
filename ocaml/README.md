@@ -45,8 +45,10 @@ the zero-copy accessors it emits a builder, an allocating object API
 (`unpack`/`pack`), `lookup_by_key` for tables and structs carrying a `key`
 field, and the verification entry points described below.
 
-String defaults other than `""` are rejected, because the binary schema the
-generator reads does not carry them.
+A string default is not stored in the buffer, so the accessor of such a field
+still returns an option; `<field>_or_default` (also for `= ""`), `unpack` and
+`default_obj` give the default, and `pack` omits a string equal to it. Unlike upstream's C++
+reader, `"0"` counts as a default.
 
 Generation also fails when two schema names map to the same OCaml name, for
 example `foo_bar` and `fooBar`. Types named like a module the generated code

@@ -129,22 +129,38 @@ index ce9b8c4a..f75a7289 100644
    flatbuffers::FlatCOptions options =
        flatc.ParseFromCommandLineArguments(argc, argv);
 diff --git a/src/idl_parser.cpp b/src/idl_parser.cpp
-index b1bdffa0..d94a7404 100644
+index b1bdffa0..d34bae8f 100644
 --- a/src/idl_parser.cpp
 +++ b/src/idl_parser.cpp
-@@ -1004,6 +1004,11 @@ CheckedError Parser::ParseField(StructDef& struct_def) {
+@@ -1004,6 +1004,15 @@ CheckedError Parser::ParseField(StructDef& struct_def) {
  
    if (token_ == '=') {
      NEXT();
-+    // The binary schema carries no string defaults for the generator to see.
++    // The binary schema has no string defaults: hand them to the OCaml
++    // generator as an attribute.
 +    if (IsString(type) && (opts.lang_to_generate & IDLOptions::kOCaml) &&
 +        token_ == kTokenStringConstant && !attribute_.empty()) {
-+      return Error("OCaml does not support non-empty string defaults: " + name);
++      auto value = new Value();
++      value->constant = attribute_;
++      known_attributes_["ocaml_string_default"] = false;
++      field->attributes.Add("ocaml_string_default", value);
 +    }
      ECHECK(ParseSingleValue(&field->name, field->value, true));
      if (IsStruct(type) || (struct_def.fixed && field->value.constant != "0"))
        return Error(
-@@ -2797,7 +2802,7 @@ bool Parser::SupportsOptionalScalars(const flatbuffers::IDLOptions& opts) {
+@@ -1141,8 +1150,10 @@ CheckedError Parser::ParseField(StructDef& struct_def) {
+     // Nonscalars are kOptional unless required;
+     const bool required = field->attributes.Lookup("required") != nullptr ||
+                           (IsString(type) && field->key);
++    // "0" is the parser's mark for no default, but may also be a string's.
+     const bool default_str_or_vec =
+-        ((IsString(type) || IsVector(type)) && field->value.constant != "0");
++        ((IsString(type) || IsVector(type)) && field->value.constant != "0") ||
++        field->attributes.Lookup("ocaml_string_default") != nullptr;
+     const bool optional = IsScalar(type.base_type)
+                               ? (field->value.constant == "null")
+                               : !(required || default_str_or_vec);
+@@ -2797,7 +2808,7 @@ bool Parser::SupportsOptionalScalars(const flatbuffers::IDLOptions& opts) {
        IDLOptions::kKotlin | IDLOptions::kKotlinKmp | IDLOptions::kCpp |
        IDLOptions::kJava | IDLOptions::kCSharp | IDLOptions::kTs |
        IDLOptions::kBinary | IDLOptions::kGo | IDLOptions::kPython |
@@ -153,7 +169,7 @@ index b1bdffa0..d94a7404 100644
    unsigned long langs = opts.lang_to_generate;
    return (langs > 0 && langs < IDLOptions::kMAX) && !(langs & ~supported_langs);
  }
-@@ -2810,7 +2815,7 @@ bool Parser::SupportsDefaultVectorsAndStrings() const {
+@@ -2810,7 +2821,7 @@ bool Parser::SupportsDefaultVectorsAndStrings() const {
    static FLATBUFFERS_CONSTEXPR unsigned long supported_langs =
        IDLOptions::kRust | IDLOptions::kSwift | IDLOptions::kNim |
        IDLOptions::kCpp | IDLOptions::kBinary | IDLOptions::kJson |
@@ -162,7 +178,7 @@ index b1bdffa0..d94a7404 100644
    return !(opts.lang_to_generate & ~supported_langs);
  }
  
-@@ -2819,7 +2824,7 @@ bool Parser::SupportsAdvancedUnionFeatures() const {
+@@ -2819,7 +2830,7 @@ bool Parser::SupportsAdvancedUnionFeatures() const {
            ~(IDLOptions::kCpp | IDLOptions::kTs | IDLOptions::kPhp |
              IDLOptions::kJava | IDLOptions::kCSharp | IDLOptions::kKotlin |
              IDLOptions::kBinary | IDLOptions::kSwift | IDLOptions::kNim |
@@ -171,7 +187,7 @@ index b1bdffa0..d94a7404 100644
  }
  
  bool Parser::SupportsAdvancedArrayFeatures() const {
-@@ -2827,12 +2832,13 @@ bool Parser::SupportsAdvancedArrayFeatures() const {
+@@ -2827,12 +2838,13 @@ bool Parser::SupportsAdvancedArrayFeatures() const {
            ~(IDLOptions::kCpp | IDLOptions::kPython | IDLOptions::kJava |
              IDLOptions::kCSharp | IDLOptions::kJsonSchema | IDLOptions::kJson |
              IDLOptions::kBinary | IDLOptions::kRust | IDLOptions::kTs |

@@ -1330,6 +1330,20 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         }
       }
 
+      // A string neither optional nor required has a default.
+      if (field_type == r::String && !object->is_struct() &&
+          !field->optional() && !field->required()) {
+        const std::string fn = namer_.Function(field_name);
+        intf += "\n" + indent + "(** [" + fn +
+                "], or the schema's default when absent. *)\n" + indent +
+                "val " + fn + "_or_default : 'b " + RuntimeNS +
+                ".buf -> ('b, t) " + RuntimeNS + ".fb -> string\n\n";
+        impl += indent + "let[@inline] " + fn + "_or_default b__ o__ =\n" +
+                indent + "  " + RuntimeNS + ".Option.fold ~none:" +
+                StringDefault(field) + " ~some:(fun v__ -> " + RuntimeNS +
+                ".String.to_string b__ v__) (" + fn + " b__ o__)\n";
+      }
+
       // generate nested flatbuffer accessor if applicable
       if (!object->is_struct()) {
         auto nested_type = GetNestedFlatbuffer(field);
@@ -1803,7 +1817,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       if (absent) return "None";
       return GenerateImplNs(field->type()) + "." + GenerateDefault(field);
     }
-    if (bt == r::String) return absent ? "None" : "\"\"";
+    if (bt == r::String) return absent ? "None" : StringDefault(field);
     if (bt == r::Obj) {
       if (!is_struct && !field->required()) return "None";
       return child(GetObject(field->type()));
@@ -2189,8 +2203,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       } else if (field->required()) {
         return RuntimeNS + ".String.to_string b__ (" + fname + " b__ o__)";
       } else {
-        // DefaultVectorsAndStrings: fold with empty string default
-        return RuntimeNS + ".Option.fold ~none:\"\" ~some:(fun s -> " +
+        // DefaultVectorsAndStrings: absent reads as the default
+        return RuntimeNS + ".Option.fold ~none:" + StringDefault(field) +
+               " ~some:(fun s -> " +
                RuntimeNS + ".String.to_string b__ s) (" + fname + " b__ o__)";
       }
     }
@@ -2321,9 +2336,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         impl += ind + "let " + fname + "' = Option.map (fun s -> " +
                 RuntimeNS + ".String.create b__ s) obj." + fname + " in\n";
       } else if (!field->required()) {
-        // Absent reads as the empty default.
-        impl += ind + "let " + fname + "' = if obj." + fname +
-                " = \"\" then None else Some (" + RuntimeNS +
+        // Absent reads as the default.
+        impl += ind + "let " + fname + "' = if obj." + fname + " = " +
+                StringDefault(field) + " then None else Some (" + RuntimeNS +
                 ".String.create b__ obj." + fname + ") in\n";
       } else {
         impl += ind + "let " + fname + "' = " + RuntimeNS +
@@ -2606,6 +2621,14 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   std::string ScalarTypeConstructor(const r::Type *type) const {
     return "Flatbuffers.Primitives.T" +
            std::string(r::EnumNameBaseType(type->base_type()));
+  }
+
+  // A string field's default as an OCaml literal. The parser patch records
+  // non-empty ones in an attribute, as the binary schema has no place for them.
+  static std::string StringDefault(const r::Field *field) {
+    auto attrs = field->attributes();
+    auto kv = attrs ? attrs->LookupByKey("ocaml_string_default") : nullptr;
+    return StringLiteral(kv && kv->value() ? kv->value()->str() : "");
   }
 
   // Get the nested_flatbuffer attribute value from a field, or empty string

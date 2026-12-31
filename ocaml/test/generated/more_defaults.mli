@@ -47,7 +47,15 @@ and MoreDefaults : sig
   val ints : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Int.Vector.t) Rt.fbopt
   val floats : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Float.Vector.t) Rt.fbopt
   val empty_string : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [empty_string], or the schema's default when absent. *)
+  val empty_string_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
   val some_string : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [some_string], or the schema's default when absent. *)
+  val some_string_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
   val abcs : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Abc.Vector.t) Rt.fbopt
   val bools : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Bool.Vector.t) Rt.fbopt
 
