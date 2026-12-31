@@ -331,7 +331,9 @@ let[@inline] get_root ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (
 
 let get_identifier ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (b: 'b) =
   let ident_start = off + 4 + if size_prefixed then 4 else 0 in
-  Primitives.get_string t b ~off:ident_start ~len:4
+  if ident_start > Primitives.length t b - 4
+  then ""
+  else Primitives.get_string t b ~off:ident_start ~len:4
 ;;
 
 let[@inline] get_nested_root (type b) (Buf (vt, b) : b buf) (vec_off : Read.offset) : 'a root =

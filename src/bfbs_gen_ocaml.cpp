@@ -859,14 +859,14 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     // root table
     if (schema_->root_table() == object) {
       intf += indent + "val extension : string option\n";
-      auto ident = schema_->file_ext()->str();
+      auto ext = schema_->file_ext()->str();
       impl += indent + "let extension = " +
-              (ident.empty() ? "None" : "Some \"" + ident + "\"") + "\n";
+              (ext.empty() ? "None" : "Some \"" + ext + "\"") + "\n";
 
       intf += indent + "val identifier : string option\n";
-      auto ext = schema_->file_ident()->str();
+      auto ident = schema_->file_ident()->str();
       impl += indent + "let identifier = " +
-              (ext.empty() ? "None" : "Some \"" + ext + "\"") + "\n";
+              (ident.empty() ? "None" : "Some \"" + ident + "\"") + "\n";
 
       if (!ident.empty()) {
         intf += indent +

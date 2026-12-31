@@ -1,0 +1,5 @@
+// A file extension without a file identifier: no has_identifier.
+table Root { x: int; }
+
+root_type Root;
+file_extension "ext";

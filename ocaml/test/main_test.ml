@@ -17,5 +17,6 @@ let () =
     ; "Util_test", Util_test.test_cases
     ; "Struct_vector_test", Struct_vector_test.test_cases
     ; "Defaults_test", Defaults_test.test_cases
+    ; "Identifier_test", Identifier_test.test_cases
     ]
 ;;
