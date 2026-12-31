@@ -7,4 +7,6 @@
  (public_name flatbuffers-melange)
  (name flatbuffers_melange)
  (wrapped false)
- (modes melange))
+ (modes melange)
+ (preprocess
+  (pps melange.ppx)))

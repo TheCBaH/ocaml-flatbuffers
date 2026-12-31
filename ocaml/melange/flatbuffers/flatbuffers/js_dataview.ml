@@ -23,12 +23,37 @@ let get_int64_le (dv : t) i =
 let get_float32_le (dv : t) i = Js.Typed_array.DataView.getFloat32LittleEndian i dv
 let get_float64_le (dv : t) i = Js.Typed_array.DataView.getFloat64LittleEndian i dv
 
+external from_char_codes
+  :  (_[@mel.as {json|null|json}])
+  -> Js.Typed_array.Uint8Array.t
+  -> string
+  = "apply"
+[@@mel.scope "String", "fromCharCode"]
+
+(* The argument count of a JavaScript call is limited. *)
+let chunk = 8192
+
 let substring (dv : t) ~off ~len =
-  let b = Bytes.create len in
-  for j = 0 to len - 1 do
-    Bytes.set b j (Char.chr (Js.Typed_array.DataView.getUint8 (off + j) dv))
-  done;
-  Bytes.unsafe_to_string b
+  if off < 0 || len < 0 || off > length dv - len then invalid_arg "index out of bounds";
+  let u8 =
+    Js.Typed_array.Uint8Array.fromBuffer
+      (Js.Typed_array.DataView.buffer dv)
+      ~off:(Js.Typed_array.DataView.byteOffset dv + off)
+      ~len
+      ()
+  in
+  if len <= chunk
+  then from_char_codes u8
+  else (
+    let rec loop pos acc =
+      if pos >= len
+      then acc
+      else (
+        let end_ = Stdlib.min len (pos + chunk) in
+        let part = Js.Typed_array.Uint8Array.subarray ~start:pos ~end_ u8 in
+        loop end_ (acc ^ from_char_codes part))
+    in
+    loop 0 "")
 ;;
 
 let of_bytes (src : bytes) ~off ~len =

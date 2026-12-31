@@ -106,6 +106,36 @@ let test_dataview_floats () =
     ]
 ;;
 
+(* Every byte value, at offsets and lengths around the copy chunk size. *)
+let test_dataview_bytes () =
+  let bytes = Bytes.init 20000 (fun i -> Char.chr (i mod 256)) in
+  let dv = to_dv bytes in
+  let part = Js_dataview.of_bytes bytes ~off:3 ~len:19990 in
+  check_eq "part length" ~expected:19990 (Js_dataview.length part);
+  List.iter
+    (fun (off, len) ->
+       let name = Printf.sprintf "%d+%d" off len in
+       check_eq
+         ("substring " ^ name)
+         ~expected:(Bytes.sub_string bytes off len)
+         (Js_dataview.substring dv ~off ~len);
+       check_eq
+         ("copied slice " ^ name)
+         ~expected:(Bytes.sub_string bytes (off + 3) len)
+         (Js_dataview.substring part ~off ~len))
+    [ 0, 0; 0, 256; 1, 8191; 1, 8192; 1, 8193; 7, 16385; 0, 19990 ];
+  List.iter
+    (fun (off, len) ->
+       check
+         (Printf.sprintf "out of bounds %d+%d" off len)
+         (try
+            ignore (Js_dataview.substring part ~off ~len);
+            false
+          with
+          | Invalid_argument _ -> true))
+    [ -1, 1; 0, 19991; 19990, 1 ]
+;;
+
 let test_little_endian_primitives () =
   let buf = Bytes.make 14 '\000' in
   Primitives.set_int16_le buf 0 0x1234;
@@ -1389,6 +1419,7 @@ let () =
   run "little-endian primitives" test_little_endian_primitives;
   run "unsigned uoffset boundaries" test_unsigned_uoffset_boundaries;
   run "DataView floats" test_dataview_floats;
+  run "DataView byte copies" test_dataview_bytes;
   Printf.printf "Melange: Monster sample\n%!";
   run "sample build+read" test_monster_sample;
   Printf.printf "Melange: Monster test\n%!";
