@@ -525,3 +525,26 @@ let nested_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
    check "vector64" (T.RootTable.a nested_buf inner_root = 7l));
   List.rev !failed
 ;;
+
+(* [finish_view] leaves the message of [finish_buf] in the builder. *)
+let finish_view_failures (p : P.view P.t) =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("finish_view: " ^ what) :: !failed in
+  let b = Rt.Builder.create ~init_capacity:16 () in
+  List.iter
+    (fun size_prefixed ->
+       let build () =
+         let name = Rt.String.create b "viewed" in
+         M.Monster.Builder.(start b |> add_name name |> add_hp 7 |> finish)
+       in
+       let copy = M.Monster.finish_buf ~size_prefixed P.Bytes b (build ()) in
+       let view, off, len = M.Monster.finish_view ~size_prefixed b (build ()) in
+       check "length" (len = Bytes.length copy);
+       check "bytes" (P.get_string p view ~off ~len = Bytes.to_string copy);
+       check "verify" (Result.is_ok (M.Monster.verify ~size_prefixed ~off p view));
+       let (Rt.Root (buf, m)) = M.Monster.root ~size_prefixed ~off p view in
+       check "read" (M.Monster.hp buf m = 7))
+    [ false; true ];
+  List.rev !failed
+;;

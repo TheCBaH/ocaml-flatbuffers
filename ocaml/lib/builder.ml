@@ -814,7 +814,10 @@ let end_table b =
   completed_offset b table_offset
 ;;
 
-let finish ?identifier ?(size_prefixed = false) prim b o =
+type view = Primitives.view
+
+(* Writes the root header in front of the message. *)
+let seal ?identifier ~size_prefixed b o =
   require_idle "finish" b;
   validate_offset "finish" b o;
   Option.iter
@@ -832,8 +835,19 @@ let finish ?identifier ?(size_prefixed = false) prim b o =
    | Some s -> set_string b (prefix_length + offset_length) s);
   set_uoffset b prefix_length o;
   if size_prefixed
-  then Store.set_int32_le !(b.buf) (current b) (Int32.of_int (b.length - prefix_length));
+  then Store.set_int32_le !(b.buf) (current b) (Int32.of_int (b.length - prefix_length))
+;;
+
+let finish ?identifier ?(size_prefixed = false) prim b o =
+  seal ?identifier ~size_prefixed b o;
   let res = Store.to_buf prim !(b.buf) ~off:(current b) ~len:b.length in
+  reset_unchecked b;
+  res
+;;
+
+let finish_view ?identifier ?(size_prefixed = false) b o =
+  seal ?identifier ~size_prefixed b o;
+  let res = Store.view !(b.buf), current b, b.length in
   reset_unchecked b;
   res
 ;;

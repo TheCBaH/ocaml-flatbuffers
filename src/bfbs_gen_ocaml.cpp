@@ -1068,10 +1068,17 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         intf +=
             indent +
             "val finish_buf : ?size_prefixed:bool -> 'a "
-            "Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a\n\n";
+            "Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a\n";
         impl += indent +
                 "let finish_buf ?(size_prefixed = false) = " + RuntimeNS +
-                ".Builder.finish ?identifier ~size_prefixed\n\n";
+                ".Builder.finish ?identifier ~size_prefixed\n";
+
+        intf += indent +
+                "val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t "
+                "Rt.wip -> Rt.Builder.view * int * int\n\n";
+        impl += indent +
+                "let finish_view ?(size_prefixed = false) = " + RuntimeNS +
+                ".Builder.finish_view ?identifier ~size_prefixed\n\n";
       }
     }
 

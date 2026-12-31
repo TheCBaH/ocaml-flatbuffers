@@ -149,6 +149,7 @@ and Envelope : sig
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
   val content_type : 'b Rt.buf -> ('b, t) Rt.fb -> Content.t
   val content : ?none:'a -> ?greeting:(('b, Greeting.t) Rt.fb -> 'a) -> ?name:(('b, Rt.String.t) Rt.fb -> 'a) -> default:(Content.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
@@ -185,6 +186,7 @@ end = struct
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
   let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
 
   let[@inline] content_type b o = Rt.UType.(read_table_default b o 4 ~default:(of_default 0L))
   let[@inline] content ?none ?greeting ?name ~default b__ o__ = Union.read_table_content__0 b__ 6 (content_type b__ o__) ?none ?greeting ?name ~default o__

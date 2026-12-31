@@ -59,6 +59,20 @@ val finish
   -> offset
   -> 'a
 
+(** The builder's own storage: [bytes], or a [DataView] under Melange. *)
+type view = Primitives.view
+
+(** [finish_view b root] is {!finish} without the copy: it returns the
+    builder's storage with the offset and length of the message in it. The
+    contents are only valid until [b] is next used to build, and must not be
+    modified. *)
+val finish_view
+  :  ?identifier:string
+  -> ?size_prefixed:bool
+  -> t
+  -> offset
+  -> view * int * int
+
 (** Add scalar, reference, union, and inline-struct fields to the open table.
     Field IDs must be within the count passed to {!start_table}. References must
     identify objects already built by the same builder. A scalar equal to its

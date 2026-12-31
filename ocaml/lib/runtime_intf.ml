@@ -11,6 +11,9 @@ module type Intf = sig
   module Builder : sig
     type t
 
+    (** See {!Builder.finish_view}. *)
+    type view = Primitives.view
+
     val create : ?init_capacity:int -> unit -> t
     val reset : t -> unit
     val capacity : t -> int

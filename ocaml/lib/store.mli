@@ -3,7 +3,7 @@
 type t
 
 (** What [prim] reads; shares the storage of a [t]. *)
-type view
+type view = Primitives.view
 
 val prim : view Primitives.t
 val view : t -> view

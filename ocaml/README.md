@@ -113,6 +113,17 @@ specialized generators. They expose the backwards-growing buffer model and
 can corrupt output if indices escape the reserved region, so application code
 should prefer the complete constructors.
 
+`finish_buf` copies the message out of the builder. `finish_view` skips the
+copy and returns the builder's storage, an offset and a length, valid until the
+builder is next used:
+
+```ocaml
+let view, off, len = Monster.finish_view builder root in
+Out_channel.output oc view off len
+```
+
+The view is `bytes`, or a `DataView` under Melange.
+
 Builders retain their largest backing buffer across `finish` and `reset`,
 which avoids allocation for steady-size reuse. After an exceptional one-off
 large message, call `Builder.trim builder` to return to the capacity requested

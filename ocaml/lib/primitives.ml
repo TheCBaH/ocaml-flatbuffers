@@ -16,6 +16,13 @@ module T = struct
   type double = Float.t
 end
 
+(** What {!Builder.finish_view} returns. *)
+#ifdef MELANGE
+type view = Js_dataview.t
+#else
+type view = bytes
+#endif
+
 type _ t =
   | Bytes : bytes t
   | String : string t

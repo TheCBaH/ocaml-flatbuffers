@@ -90,6 +90,7 @@ let () =
   List.iter
     (fun m -> check m (fun () -> false))
     (Random_objects.failures ()
+     @ Random_objects.finish_view_failures P.Bytes
      @ Random_objects.nested_failures "bytes" P.Bytes Fun.id
      @ Random_objects.nested_failures "string" P.String Bytes.to_string
      @ Random_objects.nested_failures "bigstring" P.Bigstring (fun b ->

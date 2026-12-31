@@ -6,6 +6,7 @@ let check () =
     "no failures"
     []
     (Random_objects.failures ()
+     @ Random_objects.finish_view_failures Flatbuffers.Primitives.Bytes
      @ Random_objects.nested_failures "bytes" Flatbuffers.Primitives.Bytes Fun.id
      @ Random_objects.nested_failures
          "string"
