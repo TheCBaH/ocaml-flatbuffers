@@ -30,6 +30,16 @@ The repository is named `ocaml-flatbuffers` and provides these opam packages:
 The runtime packages do not depend on `flatbuffers-tools`; install it to
 generate bindings.
 
+With Melange, depend on `flatbuffers-melange` instead of `flatbuffers`. Its
+top-level module is also `Flatbuffers`, so the same generated code works with
+either:
+
+```dune
+(melange.emit
+ (target output)
+ (libraries flatbuffers-melange))
+```
+
 ## Requirements
 
 - OCaml 4.13 or newer

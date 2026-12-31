@@ -1,0 +1,5 @@
+(melange.emit
+ (target output)
+ (alias default)
+ (module_systems commonjs)
+ (libraries flatbuffers-melange))

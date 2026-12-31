@@ -3,6 +3,8 @@
 
 (* Comprehensive Melange test: exercises all schema variants with Bytes and JsDataView *)
 
+open Flatbuffers
+
 let to_dv buf = Js_dataview.of_bytes buf ~off:0 ~len:(Bytes.length buf)
 let tests_run = ref 0
 let tests_failed = ref 0

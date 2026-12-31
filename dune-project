@@ -53,7 +53,6 @@
  (synopsis "Melange runtime for FlatBuffers serialization")
  (description
   "The OCaml FlatBuffers runtime for Melange, with buffers backed by a JavaScript DataView.")
- (allow_empty)
  (depends
   (ocaml (>= 4.13))
   (melange (and (<> :arch x86_32) (<> :arch arm32)))

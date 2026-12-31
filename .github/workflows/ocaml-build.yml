@@ -104,7 +104,7 @@ jobs:
       # Melange requires OCaml 4.14+ and does not support 32-bit x86 or ARM.
       if: matrix.ocaml_version != '4.13.1' && matrix.platform != 'linux/i386' && matrix.platform != 'linux/arm/v7'
       run: |
-        ${{ env.EXEC }} make test-melange
+        ${{ env.EXEC }} make test-melange test-consumer-melange
     - name: benchmark
       run: |
         ${{ env.EXEC }} make bench

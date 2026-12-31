@@ -74,6 +74,14 @@ jobs:
       - name: install flatbuffers-jsoo
         run: opam install flatbuffers-jsoo -y
 
+      - name: install flatbuffers-melange
+        if: matrix.ocaml-compiler != '4.13.1'
+        run: |
+          opam pin add flatbuffers-melange \
+            "git+https://github.com/${{ steps.ref.outputs.repo }}.git#${{ steps.ref.outputs.sha }}" \
+            --no-action -y
+          opam install flatbuffers-melange -y
+
       - name: verify installed license and attribution
         run: |
           for package in flatbuffers flatbuffers-jsoo flatbuffers-tools; do
