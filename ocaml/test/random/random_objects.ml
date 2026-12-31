@@ -347,6 +347,243 @@ let rec canonical_monster (m : M.Monster.obj) : M.Monster.obj =
 let count = 200
 let seed = 0x5EED
 
+(* FlexBuffers values, built by [Flexbuffers.Builder] and read back. *)
+module Flex = struct
+  module F = Flatbuffers.Flexbuffers
+  module B = F.Builder
+
+  type value =
+    | Null
+    | Bool of bool
+    | Int of int64
+    | Uint of int64
+    | Float of float
+    | Indirect_int of int64
+    | Indirect_uint of int64
+    | Indirect_float of float
+    | String of string
+    | Blob of string
+    | Vector of value array
+    | Map of (string * value) array (* in any order, keys distinct *)
+    | Ints of bool * int64 array (* [fixed] *)
+    | Uints of bool * int64 array
+    | Floats of bool * float array
+    | Bools of bool array
+    | Keys of string array
+
+  let rec add b = function
+    | Null -> B.null b
+    | Bool x -> B.bool b x
+    | Int x -> B.int64 b x
+    | Uint x -> B.uint64_bits b x
+    | Float x -> B.float b x
+    | Indirect_int x -> B.indirect_int64 b x
+    | Indirect_uint x -> B.indirect_uint64_bits b x
+    | Indirect_float x -> B.indirect_float b x
+    | String x -> B.string b x
+    | Blob x -> B.blob b (Bytes.of_string x)
+    | Vector x -> B.vector b (fun () -> Array.iter (add b) x)
+    | Map x ->
+      B.map b (fun () ->
+        Array.iter
+          (fun (key, value) ->
+             B.key b key;
+             add b value)
+          x)
+    | Ints (fixed, x) -> B.int_vector ~fixed b x
+    | Uints (fixed, x) -> B.uint_vector ~fixed b x
+    | Floats (fixed, x) -> B.float_vector ~fixed b x
+    | Bools x -> B.bool_vector b x
+    | Keys x -> B.key_vector b x
+  ;;
+
+  let to_bytes ?share_keys ?share_strings value =
+    let b = B.create ~init_capacity:16 ?share_keys ?share_strings () in
+    add b value;
+    B.finish P.Bytes b
+  ;;
+
+  let rec read (v : F.t) =
+    let get = Option.get in
+    let elements f =
+      let vec = get (F.as_vector v) in
+      Array.init (F.Vector.length vec) (fun i -> f (F.Vector.get vec i))
+    in
+    let ints fixed = Ints (fixed, elements (fun v -> get (F.as_int64 v))) in
+    let uints fixed = Uints (fixed, elements (fun v -> get (F.as_uint64_bits v))) in
+    let floats fixed = Floats (fixed, elements (fun v -> get (F.as_float v))) in
+    match F.value_type v with
+    | F.Null -> Null
+    | F.Bool -> Bool (get (F.as_bool v))
+    | F.Int -> Int (get (F.as_int64 v))
+    | F.UInt -> Uint (get (F.as_uint64_bits v))
+    | F.Float -> Float (get (F.as_float v))
+    | F.Indirect_int -> Indirect_int (get (F.as_int64 v))
+    | F.Indirect_uint -> Indirect_uint (get (F.as_uint64_bits v))
+    | F.Indirect_float -> Indirect_float (get (F.as_float v))
+    | F.String -> String (get (F.as_string v))
+    | F.Key -> failwith "unexpected key"
+    | F.Blob -> Blob (Bytes.to_string (F.Blob.to_bytes (get (F.as_blob v))))
+    | F.Vector -> Vector (elements read)
+    | F.Map ->
+      let map = get (F.as_map v) in
+      Map
+        (Array.init (F.Map.length map) (fun i ->
+           let key, value = F.Map.get map i in
+           if F.Map.find map key = None then failwith ("key not found: " ^ key);
+           key, read value))
+    | F.Vector_int -> ints false
+    | F.Vector_uint -> uints false
+    | F.Vector_float -> floats false
+    | F.Vector_int2 | F.Vector_int3 | F.Vector_int4 -> ints true
+    | F.Vector_uint2 | F.Vector_uint3 | F.Vector_uint4 -> uints true
+    | F.Vector_float2 | F.Vector_float3 | F.Vector_float4 -> floats true
+    | F.Vector_bool -> Bools (elements (fun v -> get (F.as_bool v)))
+    | F.Vector_key -> Keys (elements (fun v -> get (F.as_key v)))
+    | F.Vector_string_deprecated -> failwith "unexpected deprecated vector"
+  ;;
+
+  (* Maps come back sorted, and [compare] is blind to the sign of zero. *)
+  let negative x = 1. /. x < 0.
+
+  let rec canonical = function
+    | Float x -> Vector [| Float x; Bool (negative x) |]
+    | Indirect_float x -> Vector [| Indirect_float x; Bool (negative x) |]
+    | Floats (fixed, x) -> Vector [| Floats (fixed, x); Bools (Array.map negative x) |]
+    | Vector x -> Vector (Array.map canonical x)
+    | Map x ->
+      let x = Array.map (fun (k, v) -> k, canonical v) x in
+      Array.sort (fun (a, _) (b, _) -> String.compare a b) x;
+      Map x
+    | value -> value
+  ;;
+
+  let check value buf =
+    (match F.verify P.Bytes buf with
+     | Ok () -> ()
+     | Error e -> failwith (F.error_to_string e));
+    if compare (canonical value) (canonical (read (F.root P.Bytes buf))) <> 0
+    then failwith "value read back differs"
+  ;;
+
+  (* A document with every kind of value, keys out of order. *)
+  let document =
+    Map
+      [| "zeta", Int 1L
+       ; "alpha", Int (-300L)
+       ; "yes", Bool true
+       ; "nothing", Null
+       ; "big", Uint (-1L)
+       ; "half", Float 1.5
+       ; "tenth", Float 0.1
+       ; "greeting", String "h\xc3\xa9llo"
+       ; "blob", Blob "\000\001M"
+       ; "vec", Vector [| Int 100000L; String "two"; Map [| "zeta", Null |] |]
+       ; "ints", Ints (false, [| 1L; -70000L |])
+       ; "uints", Uints (false, [| 3L |])
+       ; "floats", Floats (false, [| 0.5; 1e300 |])
+       ; "bools", Bools [| true; false |]
+       ; "keys", Keys [| "zeta"; "q" |]
+       ; "pair", Ints (true, [| 1L; 2L |])
+       ; "triple", Uints (true, [| 1L; 2L; 300L |])
+       ; "quad", Floats (true, [| 0.; 1.; -2.5; 3. |])
+       ; "indirect_int", Indirect_int 0x1_0000_0000L
+       ; "indirect_uint", Indirect_uint 70000L
+       ; "indirect_float", Indirect_float 2.5
+       ; "long", String (String.make 300 'x')
+       ; "after", Int 2L
+      |]
+  ;;
+
+  let shared =
+    Vector
+      [| String "again"
+       ; Map [| "again", String "again" |]
+       ; String "again"
+       ; Map [| "again", String "" |]
+       ; String ""
+      |]
+  ;;
+
+  (* Empty containers that upstream's builder can also write. *)
+  let empty = Vector [| Map [||]; Vector [||]; Keys [||]; String ""; Blob "" |]
+  let int64_value st = Int64.shift_right (int64 st) (int st 64)
+
+  let float_value st =
+    match int st 3 with
+    | 0 -> pick st specials
+    | 1 -> float_of_int (range st (-4096) 4096) /. 8.
+    | _ -> ldexp (Random.State.float st.rs 2. -. 1.) (range st (-200) 200)
+  ;;
+
+  let string_value st =
+    let n = if int st 40 = 0 then pick st [| 255; 256; 65535; 70000 |] else int st 12 in
+    String.init n (fun _ -> Char.chr (range st 1 127))
+  ;;
+
+  let name st = String.init (int st 3) (fun _ -> Char.chr (range st 97 101))
+
+  (* Not empty: upstream's builder cannot write an empty typed vector. *)
+  let scalars st f =
+    let fixed = bool st in
+    let n = if fixed then range st 2 4 else if int st 30 = 0 then 300 else range st 1 5 in
+    fixed, Array.init n (fun _ -> f st)
+  ;;
+
+  let rec value st depth =
+    match int st (if depth = 0 then 15 else 19) with
+    | 0 -> Null
+    | 1 -> Bool (bool st)
+    | 2 -> Int (int64_value st)
+    | 3 -> Uint (int64_value st)
+    | 4 -> Float (float_value st)
+    | 5 -> Indirect_int (int64_value st)
+    | 6 -> Indirect_uint (int64_value st)
+    | 7 -> Indirect_float (float_value st)
+    | 8 -> String (string_value st)
+    | 9 -> Blob (string_value st)
+    | 10 ->
+      let fixed, x = scalars st int64_value in
+      Ints (fixed, x)
+    | 11 ->
+      let fixed, x = scalars st int64_value in
+      Uints (fixed, x)
+    | 12 ->
+      let fixed, x = scalars st float_value in
+      Floats (fixed, x)
+    | 13 -> Bools (snd (scalars st bool))
+    | 14 -> Keys (array st ~max:4 name)
+    | 15 | 16 -> Vector (array st ~max:6 (fun st -> value st (depth - 1)))
+    | _ ->
+      let keys = List.sort_uniq String.compare (Array.to_list (array st ~max:6 name)) in
+      Map (Array.of_list (List.map (fun k -> k, value st (depth - 1)) keys))
+  ;;
+
+  let random st = value st 3
+
+  (* Of [to_bytes document], the same on every backend. *)
+  let document_digest = "4ba275ac59a138ca8763eb15d1aaa6d2"
+  let digest buf = Digest.to_hex (Digest.string (Bytes.to_string buf))
+end
+
+let flex_failures () =
+  let check name value ?share_strings () =
+    match Flex.check value (Flex.to_bytes ?share_strings value) with
+    | () -> []
+    | exception e -> [ Printf.sprintf "flexbuffer %s: %s" name (Printexc.to_string e) ]
+  in
+  check "document" Flex.document ()
+  @ check "shared" Flex.shared ~share_strings:true ()
+  @ check "empty" Flex.empty ()
+  @ List.concat
+      (List.init count (fun i ->
+         check (Printf.sprintf "seed %d case %d" seed i) (Flex.random (make seed i)) ()))
+  @
+  if Flex.digest (Flex.to_bytes Flex.document) = Flex.document_digest
+  then []
+  else [ "flexbuffer document bytes differ" ]
+;;
+
 (* Returns a description of the first failing case of each property. *)
 let failures () =
   (* A rejected [finish] leaves its table open, so [next] then makes a new
@@ -546,7 +783,7 @@ let finish_view_failures (p : P.view P.t) =
        let (Rt.Root (buf, m)) = M.Monster.root ~size_prefixed ~off p view in
        check "read" (M.Monster.hp buf m = 7))
     [ false; true ];
-  List.rev !failed
+  List.rev !failed @ flex_failures ()
 ;;
 
 (* [compare_cstring], used for FlexBuffers keys, orders as [String.compare]. *)

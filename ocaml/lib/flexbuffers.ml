@@ -689,9 +689,24 @@ let enter v depth pos = if depth > v.options.max_depth then fail Depth_limit_exc
 
 let target v t =
   let distance = read_size v t.pos t.parent_width in
-  if distance <= 0 || distance > t.pos - v.start then fail Invalid_offset t.pos;
+  if distance > t.pos - v.start then fail Invalid_offset t.pos;
   let pos = t.pos - distance in
   alignment v pos t.byte_width;
+  (* Only an empty container can start at the offset that refers to it. *)
+  if distance = 0
+  then (
+    match t.value_type with
+    | Blob
+    | Vector
+    | Map
+    | Vector_int
+    | Vector_uint
+    | Vector_float
+    | Vector_key
+    | Vector_string_deprecated
+    | Vector_bool ->
+      if read_size v (pos - t.byte_width) t.byte_width <> 0 then fail Invalid_offset t.pos
+    | _ -> fail Invalid_offset t.pos);
   pos
 ;;
 
@@ -795,12 +810,12 @@ and verify_map v depth t data =
   let types = checked_add data payload data in
   range v types value_length;
   let key_distance = read_size v keys_slot width in
-  if key_distance <= 0 || key_distance > keys_slot - v.start
-  then fail Invalid_offset keys_slot;
+  if key_distance > keys_slot - v.start then fail Invalid_offset keys_slot;
   let keys_data = keys_slot - key_distance in
   alignment v keys_data keys_width;
   let key_length = read_size v (keys_data - keys_width) keys_width in
   if key_length <> value_length then fail Map_length_mismatch keys_data;
+  if key_distance = 0 && key_length <> 0 then fail Invalid_offset keys_slot;
   range v keys_data (checked_mul key_length keys_width keys_data);
   let previous = ref None in
   for i = 0 to key_length - 1 do
@@ -892,3 +907,391 @@ let root_verified ?options ?off ?len p b =
   | Error error -> Error error
   | Ok () -> Ok (root ?off ?len p b)
 ;;
+
+module Builder = struct
+  (* A finished value awaiting its parent, as in upstream's builder. *)
+  type item =
+    | Inline of value_type * int64
+    | Real of float
+    | Offset of value_type * int * int (* type, position, own byte width *)
+    | Name of string * int (* a key and its position *)
+
+  type t =
+    { mutable buf : bytes
+    ; mutable length : int
+    ; mutable items : item list (* of the innermost scope, last first *)
+    ; mutable depth : int
+    ; share_keys : bool
+    ; share_strings : bool
+    ; keys : (string, int) Hashtbl.t
+    ; strings : (string, int) Hashtbl.t
+    }
+
+  let create ?(init_capacity = 256) ?(share_keys = true) ?(share_strings = false) () =
+    { buf = Bytes.create (Int.max init_capacity 16)
+    ; length = 0
+    ; items = []
+    ; depth = 0
+    ; share_keys
+    ; share_strings
+    ; keys = Hashtbl.create 0
+    ; strings = Hashtbl.create 0
+    }
+  ;;
+
+  let reset b =
+    b.length <- 0;
+    b.items <- [];
+    b.depth <- 0;
+    Hashtbl.reset b.keys;
+    Hashtbl.reset b.strings
+  ;;
+
+  (* [lsr 32] is undefined where [int] has 32 bits. *)
+  let size_width n =
+    if n < 0x100
+    then 1
+    else if n < 0x10000
+    then 2
+    else if n lsr 16 lsr 16 = 0
+    then 4
+    else 8
+  ;;
+
+  let uint_width x =
+    let fits mask = Int64.equal (Int64.logand x mask) 0L in
+    if fits 0xffff_ffff_ffff_ff00L
+    then 1
+    else if fits 0xffff_ffff_ffff_0000L
+    then 2
+    else if fits 0xffff_ffff_0000_0000L
+    then 4
+    else 8
+  ;;
+
+  let int_width x =
+    let u = Int64.shift_left x 1 in
+    uint_width (if Int64.compare x 0L >= 0 then u else Int64.lognot u)
+  ;;
+
+  let float_width (f : float) =
+    if Int32.float_of_bits (Int32.bits_of_float f) = f then 4 else 8
+  ;;
+
+  let reserve b n =
+    let pos = b.length in
+    if n > Bytes.length b.buf - pos
+    then (
+      let rec grow size =
+        if size - pos >= n
+        then size
+        else if size > Sys.max_string_length / 2
+        then Sys.max_string_length
+        else grow (2 * size)
+      in
+      if n > Sys.max_string_length - pos
+      then invalid_arg "Flexbuffers.Builder: buffer too large";
+      let buf = Bytes.create (grow (Bytes.length b.buf)) in
+      Bytes.blit b.buf 0 buf 0 pos;
+      b.buf <- buf);
+    b.length <- pos + n;
+    pos
+  ;;
+
+  let padding b width = -b.length land (width - 1)
+
+  let align b width =
+    let n = padding b width in
+    let pos = reserve b n in
+    Bytes.fill b.buf pos n '\000'
+  ;;
+
+  let write_bits b width x =
+    let pos = reserve b width in
+    match width with
+    | 1 -> Bytes.set b.buf pos (Char.unsafe_chr (Int64.to_int x land 0xff))
+    | 2 -> Primitives.set_scalar Primitives.TUShort b.buf pos (Int64.to_int x land 0xffff)
+    | 4 -> Primitives.set_scalar Primitives.TInt b.buf pos (Int64.to_int32 x)
+    | _ -> Primitives.set_scalar Primitives.TLong b.buf pos x
+  ;;
+
+  let write_size b width n = write_bits b width (Int64.of_int n)
+  let write_offset b width target = write_size b width (b.length - target)
+
+  let write_float b width f =
+    let pos = reserve b width in
+    if width = 4
+    then Primitives.set_scalar Primitives.TFloat b.buf pos f
+    else Primitives.set_scalar Primitives.TDouble b.buf pos f
+  ;;
+
+  let write_string b s ~terminator =
+    let n = String.length s in
+    let pos = reserve b (n + terminator) in
+    Bytes.blit_string s 0 b.buf pos n;
+    Bytes.fill b.buf (pos + n) terminator '\000';
+    pos
+  ;;
+
+  let push b item = b.items <- item :: b.items
+  let null b = push b (Inline (Null, 0L))
+  let bool b x = push b (Inline (Bool, if x then 1L else 0L))
+  let int64 b x = push b (Inline (Int, x))
+  let int b x = int64 b (Int64.of_int x)
+  let uint64_bits b x = push b (Inline (UInt, x))
+  let float b x = push b (Real x)
+
+  let indirect b typ width write x =
+    align b width;
+    let pos = b.length in
+    write b width x;
+    push b (Offset (typ, pos, width))
+  ;;
+
+  let indirect_int64 b x = indirect b Indirect_int (int_width x) write_bits x
+  let indirect_uint64_bits b x = indirect b Indirect_uint (uint_width x) write_bits x
+  let indirect_float b x = indirect b Indirect_float (float_width x) write_float x
+
+  let sized b typ s ~terminator =
+    let width = size_width (String.length s) in
+    align b width;
+    write_size b width (String.length s);
+    let pos = write_string b s ~terminator in
+    push b (Offset (typ, pos, width));
+    pos
+  ;;
+
+  let string b s =
+    match if b.share_strings then Hashtbl.find_opt b.strings s else None with
+    | Some pos -> push b (Offset (String, pos, size_width (String.length s)))
+    | None ->
+      let pos = sized b String s ~terminator:1 in
+      if b.share_strings then Hashtbl.add b.strings s pos
+  ;;
+
+  let blob b x = ignore (sized b Blob (Bytes.to_string x) ~terminator:0 : int)
+
+  let key b s =
+    if String.contains s '\000'
+    then invalid_arg "Flexbuffers.Builder.key: key contains a NUL byte";
+    let pos =
+      match if b.share_keys then Hashtbl.find_opt b.keys s else None with
+      | Some pos -> pos
+      | None ->
+        let pos = write_string b s ~terminator:1 in
+        if b.share_keys then Hashtbl.add b.keys s pos;
+        pos
+    in
+    push b (Name (s, pos))
+  ;;
+
+  let stored_width parent = function
+    | Inline ((Null | Bool), _) -> Int.max 1 parent
+    | Inline (Int, x) -> Int.max (int_width x) parent
+    | Inline (_, x) -> Int.max (uint_width x) parent
+    | Real f -> Int.max (float_width f) parent
+    | Offset (_, _, width) -> width
+    | Name _ -> 1
+  ;;
+
+  (* The width [item] needs as element [index] of data starting here. *)
+  let element_width b index item =
+    match item with
+    | Inline (Bool, _) -> 1
+    | Inline _ | Real _ -> stored_width 1 item
+    | Offset (_, target, _) | Name (_, target) ->
+      let rec fit width =
+        let offset = b.length + padding b width + (index * width) - target in
+        if width = 8 || size_width offset <= width then width else fit (2 * width)
+      in
+      fit 1
+  ;;
+
+  let write_item b width = function
+    | Inline (_, x) -> write_bits b width x
+    | Real f -> write_float b width f
+    | Offset (_, target, _) | Name (_, target) -> write_offset b width target
+  ;;
+
+  let item_type = function
+    | Inline (typ, _) | Offset (typ, _, _) -> typ
+    | Real _ -> Float
+    | Name _ -> Key
+  ;;
+
+  let packed_type parent item =
+    let code =
+      match stored_width parent item with
+      | 1 -> 0
+      | 2 -> 1
+      | 4 -> 2
+      | _ -> 3
+    in
+    (int_of_type (item_type item) lsl 2) lor code
+  ;;
+
+  (* [typ] says how the elements are described: [Vector] and [Map] by a
+     trailing type byte each, the typed vectors by [typ] alone. [keys] is the
+     position, width and element index step of a map's key vector. *)
+  let write_vector b typ ?keys ~fixed ~step items =
+    let length = Array.length items in
+    let prefix, width =
+      match keys with
+      | None -> 1, size_width length
+      | Some (pos, _) ->
+        3, Int.max (size_width length) (element_width b 0 (Name ("", pos)))
+    in
+    let width = ref width in
+    Array.iteri
+      (fun i item -> width := Int.max !width (element_width b ((i * step) + prefix) item))
+      items;
+    let width = !width in
+    align b width;
+    (match keys with
+     | None -> ()
+     | Some (pos, keys_width) ->
+       write_offset b width pos;
+       write_size b width keys_width);
+    if not fixed then write_size b width length;
+    let pos = b.length in
+    Array.iter (write_item b width) items;
+    (match typ with
+     | Vector | Map ->
+       Array.iter (fun item -> write_size b 1 (packed_type width item)) items
+     | _ -> ());
+    pos, width
+  ;;
+
+  let add_vector b typ ~fixed items =
+    let pos, width = write_vector b typ ~fixed ~step:1 items in
+    push b (Offset (typ, pos, width))
+  ;;
+
+  (* The values [f] adds, which are not added to the enclosing scope. *)
+  let scope b f =
+    let outer = b.items in
+    let close () =
+      b.items <- outer;
+      b.depth <- b.depth - 1
+    in
+    b.items <- [];
+    b.depth <- b.depth + 1;
+    match f () with
+    | () ->
+      let items = Array.of_list (List.rev b.items) in
+      close ();
+      items
+    | exception e ->
+      close ();
+      raise e
+  ;;
+
+  let vector b f = add_vector b Vector ~fixed:false (scope b f)
+
+  let map b f =
+    let items = scope b f in
+    let fail message = invalid_arg ("Flexbuffers.Builder.map: " ^ message) in
+    if Array.length items land 1 <> 0 then fail "a key has no value";
+    let pairs =
+      Array.init
+        (Array.length items / 2)
+        (fun i ->
+           match items.(2 * i) with
+           | Name (key, _) -> key, items.(2 * i), items.((2 * i) + 1)
+           | _ -> fail "a value has no key")
+    in
+    Array.stable_sort (fun (x, _, _) (y, _, _) -> String.compare x y) pairs;
+    Array.iteri
+      (fun i (key, _, _) ->
+         if i > 0
+         then (
+           let previous, _, _ = pairs.(i - 1) in
+           if String.equal previous key then fail ("duplicate key " ^ key)))
+      pairs;
+    (* Upstream sizes offsets as if keys and values were still interleaved;
+       [step:2] keeps the output identical to its builder's. *)
+    let keys =
+      write_vector
+        b
+        Vector_key
+        ~fixed:false
+        ~step:2
+        (Array.map (fun (_, key, _) -> key) pairs)
+    in
+    let values = Array.map (fun (_, _, value) -> value) pairs in
+    let pos, width = write_vector b Map ~keys ~fixed:false ~step:2 values in
+    push b (Offset (Map, pos, width))
+  ;;
+
+  let scalar_vector b ?(fixed = false) name ~typed ~fixed_types items =
+    let typ =
+      if not fixed
+      then typed
+      else (
+        match Array.length items, fixed_types with
+        | 2, (two, _, _) -> two
+        | 3, (_, three, _) -> three
+        | 4, (_, _, four) -> four
+        | _ ->
+          invalid_arg
+            ("Flexbuffers.Builder." ^ name ^ ": a fixed vector has 2 to 4 elements"))
+    in
+    add_vector b typ ~fixed items
+  ;;
+
+  let int_vector ?fixed b x =
+    scalar_vector
+      b
+      ?fixed
+      "int_vector"
+      ~typed:Vector_int
+      ~fixed_types:(Vector_int2, Vector_int3, Vector_int4)
+      (Array.map (fun x -> Inline (Int, x)) x)
+  ;;
+
+  let uint_vector ?fixed b x =
+    scalar_vector
+      b
+      ?fixed
+      "uint_vector"
+      ~typed:Vector_uint
+      ~fixed_types:(Vector_uint2, Vector_uint3, Vector_uint4)
+      (Array.map (fun x -> Inline (UInt, x)) x)
+  ;;
+
+  let float_vector ?fixed b x =
+    scalar_vector
+      b
+      ?fixed
+      "float_vector"
+      ~typed:Vector_float
+      ~fixed_types:(Vector_float2, Vector_float3, Vector_float4)
+      (Array.map (fun x -> Real x) x)
+  ;;
+
+  let bool_vector b x =
+    add_vector
+      b
+      Vector_bool
+      ~fixed:false
+      (Array.map (fun x -> Inline (Bool, if x then 1L else 0L)) x)
+  ;;
+
+  let key_vector b x =
+    add_vector b Vector_key ~fixed:false (scope b (fun () -> Array.iter (key b) x))
+  ;;
+
+  let finish p b =
+    match b.items with
+    | [ root ] when b.depth = 0 ->
+      let width = element_width b 0 root in
+      align b width;
+      write_item b width root;
+      write_size b 1 (packed_type 1 root);
+      write_size b 1 width;
+      let result = Primitives.buf_of_bytes p b.buf ~off:0 ~len:b.length in
+      reset b;
+      result
+    | _ -> invalid_arg "Flexbuffers.Builder.finish: expected a single root value"
+  ;;
+end

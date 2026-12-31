@@ -1,7 +1,7 @@
 (* Copyright 2026 Vladimir N. Silyaev
    SPDX-License-Identifier: Apache-2.0 *)
 
-(** Zero-copy FlexBuffers reader and semantic verifier.
+(** Zero-copy FlexBuffers reader, semantic verifier and builder.
 
     Values retain the supplied backing buffer. The accessors do not perform
     bounds checks; call {!root_verified} or {!verify} before traversing
@@ -154,3 +154,75 @@ val root_verified
   -> 'b Primitives.t
   -> 'b
   -> (t, error) result
+
+(** Front-to-back construction of FlexBuffers.
+
+    Each adding function appends one value to the innermost open {!vector} or
+    {!map}, or provides the root:
+    {[
+      let b = Builder.create () in
+      Builder.map b (fun () ->
+        Builder.key b "name";
+        Builder.string b "Orc";
+        Builder.key b "hp";
+        Builder.int b 300);
+      Builder.finish Primitives.Bytes b
+    ]}
+    Integers and floats take the narrowest width that holds them exactly. The
+    output is what upstream's C++ builder writes for the same calls. *)
+module Builder : sig
+  type t
+
+  (** [share_keys] (default true) and [share_strings] (default false) write
+      equal keys and strings once. *)
+  val create : ?init_capacity:int -> ?share_keys:bool -> ?share_strings:bool -> unit -> t
+
+  (** Discard everything added since the last {!finish}. *)
+  val reset : t -> unit
+
+  val null : t -> unit
+  val bool : t -> bool -> unit
+  val int : t -> int -> unit
+  val int64 : t -> int64 -> unit
+  val uint64_bits : t -> int64 -> unit
+  val float : t -> float -> unit
+
+  (** Scalars stored outside their vector or map, so that a wide one does not
+      widen its siblings. *)
+  val indirect_int64 : t -> int64 -> unit
+
+  val indirect_uint64_bits : t -> int64 -> unit
+  val indirect_float : t -> float -> unit
+
+  (** Strings and keys are not checked for UTF-8, which {!verify} requires by
+      default. Use {!blob} for binary data. *)
+  val string : t -> string -> unit
+
+  val blob : t -> bytes -> unit
+
+  (** A key, before each value of a {!map}. Raises [Invalid_argument] if it
+      contains a NUL byte. *)
+  val key : t -> string -> unit
+
+  (** [vector b f] is a vector of the values [f] adds. If [f] raises, nothing
+      is added. *)
+  val vector : t -> (unit -> unit) -> unit
+
+  (** [map b f] is a map of the keys and values [f] adds in turn, in any order.
+      Raises [Invalid_argument] unless they alternate and the keys differ. *)
+  val map : t -> (unit -> unit) -> unit
+
+  (** Typed vectors. With [fixed] the length, which must be 2, 3 or 4, is part
+      of the type and not stored. *)
+  val int_vector : ?fixed:bool -> t -> int64 array -> unit
+
+  val uint_vector : ?fixed:bool -> t -> int64 array -> unit
+  val float_vector : ?fixed:bool -> t -> float array -> unit
+  val bool_vector : t -> bool array -> unit
+  val key_vector : t -> string array -> unit
+
+  (** Return the buffer holding the single root value and {!reset} the builder.
+      Raises [Invalid_argument] inside {!vector} or {!map}, or unless exactly
+      one value was added. *)
+  val finish : 'b Primitives.t -> t -> 'b
+end

@@ -189,9 +189,9 @@ object `pack` calls the sorted constructor automatically for keyed vectors.
 
 ### FlexBuffers
 
-`Flatbuffers.Flexbuffers` provides a zero-copy reader for roots, scalars,
-strings, keys, blobs, maps, and untyped, typed, and fixed vectors. It works on
-the same `Bytes`, `String`, `Bigstringaf`, and (under Melange) JavaScript
+`Flatbuffers.Flexbuffers` provides a builder and a zero-copy reader for roots,
+scalars, strings, keys, blobs, maps, and untyped, typed, and fixed vectors. The
+reader works on the same `Bytes`, `String`, `Bigstringaf`, and (under Melange) JavaScript
 `DataView` backends as the FlatBuffers runtime:
 
 ```ocaml
@@ -213,9 +213,21 @@ A schema field annotated `flexbuffer` additionally gains a
 dynamic value inside the exact bounds of the containing byte vector. The
 standalone verifier checks widths and types, backward offsets, alignment,
 terminators and UTF-8, map key/value agreement and ordering, plus configurable
-depth, value-count, and apparent-work limits. A FlexBuffers builder is not
-currently part of the OCaml API; encoded values can be created by any
-conforming implementation and stored with the ordinary byte-vector builder.
+depth, value-count, and apparent-work limits.
+
+`Flexbuffers.Builder` writes values front to back, sorting map keys, and its
+output can be stored with the ordinary byte-vector builder:
+
+```ocaml
+let module B = Flatbuffers.Flexbuffers.Builder in
+let b = B.create () in
+B.map b (fun () ->
+  B.key b "name";
+  B.string b "Orc";
+  B.key b "inventory";
+  B.vector b (fun () -> B.int b 1; B.bool b true));
+let encoded = B.finish Flatbuffers.Primitives.Bytes b
+```
 
 ## Verification
 
