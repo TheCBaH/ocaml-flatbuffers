@@ -15,5 +15,6 @@ let () =
     ; "Verifier_test", Verifier_test.test_cases
     ; "Flexbuffers_test", Flexbuffers_test.test_cases
     ; "Util_test", Util_test.test_cases
+    ; "Struct_vector_test", Struct_vector_test.test_cases
     ]
 ;;

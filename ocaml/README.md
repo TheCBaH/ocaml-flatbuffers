@@ -62,7 +62,7 @@ let set_pair b i (x, y) =
   Flatbuffers.Builder.Unsafe.set_scalar Flatbuffers.Primitives.TInt b (i + 4) y
 
 let pairs =
-  Flatbuffers.Builder.create_vector_struct set_pair ~size:8 builder values
+  Flatbuffers.Builder.create_vector_struct set_pair ~size:8 ~align:4 builder values
 ```
 
 `Builder.Unsafe.reserve` and its manual vector operations are available for

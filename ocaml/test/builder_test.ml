@@ -58,7 +58,7 @@ let check_exact_capacity_structs () =
     B.Unsafe.set_scalar P.TByte b (i + 2) b';
     B.Unsafe.set_padding b (i + 3) 1
   in
-  let vector = B.create_vector_struct set ~size:4 b expected in
+  let vector = B.create_vector_struct set ~size:4 ~align:2 b expected in
   let buf = finish_root b vector in
   let vector = P.get_uoffset P.Bytes buf 0 in
   let length = P.get_uoffset P.Bytes buf vector in
@@ -448,8 +448,20 @@ let check_buffer_retention_policy () =
   finish_table b
 ;;
 
+let check_alignment_arguments () =
+  let b = B.create () in
+  Alcotest.check_raises
+    "alignment must be a power of two"
+    (Invalid_argument "Builder.prealign: alignment must be a positive power of two")
+    (fun () -> ignore (B.Unsafe.reserve ~align:6 ~bytes:6 b));
+  B.Unsafe.start_vector b ~n_elts:1 ~elt_size:12;
+  B.Unsafe.set_padding b 0 12;
+  ignore (B.Unsafe.end_vector b)
+;;
+
 let test_cases =
-  [ Alcotest.test_case "Exact-capacity scalar vectors" `Quick check_exact_capacity_scalar
+  [ Alcotest.test_case "Alignment arguments" `Quick check_alignment_arguments
+  ; Alcotest.test_case "Exact-capacity scalar vectors" `Quick check_exact_capacity_scalar
   ; Alcotest.test_case "Exact-capacity strings" `Quick check_exact_capacity_string
   ; Alcotest.test_case "Exact-capacity reference vectors" `Quick check_exact_capacity_refs
   ; Alcotest.test_case "Exact-capacity struct vectors" `Quick check_exact_capacity_structs

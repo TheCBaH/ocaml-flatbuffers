@@ -234,7 +234,8 @@ let relative_offset name ~width b i o =
      multiple of [align]. Ensures space for [additional_bytes] plus
      [reserve_bytes], but only the alignment padding advances the builder. *)
 let prealign b ?(additional_bytes = 0) ?(reserve_bytes = 0) align =
-  if align <= 0 then invalid_size "prealign" "alignment must be positive";
+  if align <= 0 || align land (align - 1) <> 0
+  then invalid_size "prealign" "alignment must be a positive power of two";
   let unpadded_length = checked_add_size "prealign" b.length additional_bytes in
   let pad_bytes = -unpadded_length land (align - 1) in
   let padded_length = checked_add_size "prealign" unpadded_length pad_bytes in
@@ -383,13 +384,18 @@ let add_shared_string b s o = Hashtbl.add b.strings s o
 
 (* size of vector length field *)
 let vector_len_size = 4
+let vector_align ~prefix_size ~align = Int.max prefix_size align
 
-let start_vector_with_prefix name b ~prefix_size ~n_elts ~elt_size =
+(* The largest power of two dividing the element size, which is a multiple of
+   any alignment such an element can require. *)
+let elt_size_align elt_size = elt_size land -elt_size
+
+let start_vector_with_prefix name b ~prefix_size ~n_elts ~elt_size ~align =
   require_idle name b;
   let bytes = vector_payload_size name ~n_elts ~elt_size in
   prep_with_prefix
     b
-    ~align:(Int.max prefix_size elt_size)
+    ~align:(vector_align ~prefix_size ~align)
     ~bytes
     ~prefix_bytes:prefix_size;
   if prefix_size = vector_len_size
@@ -398,8 +404,18 @@ let start_vector_with_prefix name b ~prefix_size ~n_elts ~elt_size =
   b.state <- Vector { start = b.length; prefix_size; n_elts; elt_size }
 ;;
 
+let start_vector_aligned b ~align ~n_elts ~elt_size =
+  start_vector_with_prefix
+    "start_vector"
+    b
+    ~prefix_size:vector_len_size
+    ~n_elts
+    ~elt_size
+    ~align
+;;
+
 let start_vector b ~n_elts ~elt_size =
-  start_vector_with_prefix "start_vector" b ~prefix_size:vector_len_size ~n_elts ~elt_size
+  start_vector_aligned b ~align:(elt_size_align elt_size) ~n_elts ~elt_size
 ;;
 
 let end_vector_with_prefix name expected_prefix b =
@@ -440,20 +456,25 @@ let create_vector t b a =
 (* 64-bit length vector *)
 let vector64_len_size = 8
 
-let start_vector64 b ~n_elts ~elt_size =
+let start_vector64_aligned b ~align ~n_elts ~elt_size =
   start_vector_with_prefix
     "start_vector64"
     b
     ~prefix_size:vector64_len_size
     ~n_elts
     ~elt_size
+    ~align
+;;
+
+let start_vector64 b ~n_elts ~elt_size =
+  start_vector64_aligned b ~align:(elt_size_align elt_size) ~n_elts ~elt_size
 ;;
 
 let end_vector64 b = end_vector_with_prefix "end_vector64" vector64_len_size b
 
 let projected_vector_payload_end name b ~prefix_size ~n_elts ~elt_size =
   let bytes = vector_payload_size name ~n_elts ~elt_size in
-  let align = Int.max prefix_size elt_size in
+  let align = vector_align ~prefix_size ~align:elt_size in
   let unpadded_length = checked_add_size name b.length bytes in
   let padding = -unpadded_length land (align - 1) in
   checked_add_size name unpadded_length padding
@@ -617,18 +638,18 @@ let create_vector64 t b a =
   end_vector64 b
 ;;
 
-let create_vector64_struct set ~size b a =
+let create_vector64_struct set ~size ~align b a =
   let len = Array.length a in
-  start_vector64 b ~n_elts:len ~elt_size:size;
+  start_vector64_aligned b ~align ~n_elts:len ~elt_size:size;
   for i = 0 to len - 1 do
     set b (i * size) a.(i)
   done;
   end_vector64 b
 ;;
 
-let create_vector_struct set ~size b a =
+let create_vector_struct set ~size ~align b a =
   let len = Array.length a in
-  start_vector b ~n_elts:len ~elt_size:size;
+  start_vector_aligned b ~align ~n_elts:len ~elt_size:size;
   for i = 0 to len - 1 do
     set b (i * size) a.(i)
   done;

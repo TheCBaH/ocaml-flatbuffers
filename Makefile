@@ -58,7 +58,7 @@ test-generator-output: flatc
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
 
 generate: flatc
-	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector
+	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors
 
 generate-check: generate check-opam
 	@if ! git diff --quiet -- ocaml/test/generated/ flatbuffers-tools.opam; then \

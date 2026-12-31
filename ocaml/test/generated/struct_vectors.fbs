@@ -1,0 +1,12 @@
+// Struct vectors whose element size is not a power of two.
+struct Triple { a: short; b: short; c: short; }
+struct Vec3 { x: float; y: float; z: float; }
+
+table Root {
+  d: double;
+  triples: [Triple];
+  vecs: [Vec3];
+  vecs64: [Vec3] (vector64);
+}
+
+root_type Root;

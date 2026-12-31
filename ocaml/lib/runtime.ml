@@ -244,6 +244,7 @@ module Struct = struct
     type builder_elt
 
     val size : int
+    val minalign : int
     val set : Builder.t -> int -> builder_elt -> unit
   end) =
   struct
@@ -254,13 +255,14 @@ module Struct = struct
     let[@inline] to_array (Buf (vt, b)) i = vt.to_array_vec_struct b i T.size
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec_struct b i T.size
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec_struct b f i T.size
-    let[@inline] create b a = Builder.create_vector_struct T.set ~size:T.size b a
+    let[@inline] create b a = Builder.create_vector_struct T.set ~size:T.size ~align:T.minalign b a
   end
 
   module Vector64 (T : sig
     type builder_elt
 
     val size : int
+    val minalign : int
     val set : Builder.t -> int -> builder_elt -> unit
   end) =
   struct
@@ -271,7 +273,7 @@ module Struct = struct
     let[@inline] to_array (Buf (vt, b)) i = vt.to_array_vec64_struct b i T.size
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec64_struct b i T.size
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec64_struct b f i T.size
-    let[@inline] create b a = Builder.create_vector64_struct T.set ~size:T.size b a
+    let[@inline] create b a = Builder.create_vector64_struct T.set ~size:T.size ~align:T.minalign b a
   end
 
 end
