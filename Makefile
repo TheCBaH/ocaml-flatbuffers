@@ -127,7 +127,7 @@ bench: flatc
 	opam exec -- dune exec --root . --profile=release --display=quiet ocaml/test/bench/fb_bench.exe
 	opam exec -- dune exec --root . --profile=release --display=quiet ocaml/test/bench/verify_bench.exe
 
-JS_BENCH := ocaml/jsoo/bench/bigstring/main.bc.js ocaml/jsoo/bench/dataview/main.bc.js
+JS_BENCH := ocaml/jsoo/bench/main.bc.js
 MEL_BENCH := ocaml/melange/bench/output/ocaml/melange/bench/main.js
 
 bench-js:

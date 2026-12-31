@@ -147,8 +147,8 @@ object `pack` calls the sorted constructor automatically for keyed vectors.
 
 `Flatbuffers.Flexbuffers` provides a zero-copy reader for roots, scalars,
 strings, keys, blobs, maps, and untyped, typed, and fixed vectors. It works on
-the same `Bytes`, `String`, `Bigstringaf`, and JavaScript `DataView` backends as
-the FlatBuffers runtime:
+the same `Bytes`, `String`, `Bigstringaf`, and (under Melange) JavaScript
+`DataView` backends as the FlatBuffers runtime:
 
 ```ocaml
 match Flatbuffers.Flexbuffers.root_verified Flatbuffers.Primitives.Bytes encoded with
@@ -230,8 +230,7 @@ let admit buf =
 compiles and performs exactly as before.
 
 Verification works with every buffer backend — `bytes`, `string`,
-`Bigstringaf.t`, and the JavaScript `DataView` used by the js_of_ocaml and
-Melange runtimes — and all of them accept and reject the same buffers with the
+`Bigstringaf.t`, and the JavaScript `DataView` used by the Melange runtime — and all of them accept and reject the same buffers with the
 same error.
 
 ### What is checked

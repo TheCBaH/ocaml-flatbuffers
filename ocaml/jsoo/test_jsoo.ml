@@ -1,9 +1,15 @@
 (* Copyright 2026 Vladimir N. Silyaev
    SPDX-License-Identifier: Apache-2.0 *)
 
-(* Comprehensive JSOO test: exercises all schema variants with Bytes and JsDataView *)
+(* Comprehensive JSOO test: exercises all schema variants with Bytes and Bigstring *)
 
-let to_dv buf = Js_dataview.of_bytes buf ~off:0 ~len:(Bytes.length buf)
+(* Bigstringaf's bulk copies do not work under js_of_ocaml. *)
+let to_bigstring buf =
+  let big = Bigstringaf.create (Bytes.length buf) in
+  Bytes.iteri (Bigstringaf.set big) buf;
+  big
+;;
+
 let tests_run = ref 0
 let tests_failed = ref 0
 
@@ -109,7 +115,7 @@ let test_monster_sample () =
     check_eq "equipped.damage" ~expected:5 (Weapon.damage b equipped)
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 (* ── Monster test (monster_test.fbs) ── *)
@@ -201,7 +207,7 @@ let test_generated_monster () =
     create_example_monster b |> MyGame.Example.Monster.finish_buf Primitives.Bytes b
   in
   verify_monsterdata Primitives.Bytes buf;
-  verify_monsterdata Primitives.JsDataView (to_dv buf)
+  verify_monsterdata Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_generated_size_prefixed () =
@@ -234,7 +240,7 @@ let test_monster_extra_floats () =
     check_eq "f3" ~expected:Float.neg_infinity (MonsterExtra.f3 buf mon)
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_builder_reset () =
@@ -374,7 +380,7 @@ let test_nested_roundtrip () =
     check_eq "nested hp" ~expected:42 (Monster.hp nbuf nm)
   in
   verify Primitives.Bytes outer_buf;
-  verify Primitives.JsDataView (to_dv outer_buf)
+  verify Primitives.Bigstring (to_bigstring outer_buf)
 ;;
 
 let test_nested_absent () =
@@ -427,14 +433,14 @@ let test_nested_string_buffer () =
   check_eq "mana" ~expected:200 (Monster.mana nbuf nm)
 ;;
 
-let test_nested_jsdataview_buffer () =
+let test_nested_bigstring_buffer () =
   let open Monster_test in
   let open MyGame.Example in
   let b = Rt.Builder.create () in
   let inner_buf = build_nested_monster_buf b ~name:"DvNested" ~hp:77 ~mana:300 in
   let outer_buf = build_outer_with_nested b ~outer_name:"DvOuter" ~inner_buf in
-  let dv = to_dv outer_buf in
-  let (Rt.Root (buf, m)) = Monster.root Primitives.JsDataView dv in
+  let big = to_bigstring outer_buf in
+  let (Rt.Root (buf, m)) = Monster.root Primitives.Bigstring big in
   let (Rt.Root (nbuf, nm)) = Option.get (Monster.testnestedflatbuffer_as_monster buf m) in
   check_eq "name" ~expected:"DvNested" (Monster.name nbuf nm |> Rt.String.to_string nbuf);
   check_eq "hp" ~expected:77 (Monster.hp nbuf nm);
@@ -492,7 +498,7 @@ let test_nested_rich_inner () =
       (Rt.String.Vector.to_list nbuf aos |> List.map (Rt.String.to_string nbuf))
   in
   verify Primitives.Bytes outer_buf;
-  verify Primitives.JsDataView (to_dv outer_buf)
+  verify Primitives.Bigstring (to_bigstring outer_buf)
 ;;
 
 let test_nested_testrequired () =
@@ -628,7 +634,7 @@ let test_key_lookup_stat () =
     check "found 30" (Rt.Option.is_some (Stat.lookup_by_key buf vec 30))
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_key_lookup_not_found () =
@@ -688,7 +694,7 @@ let test_key_lookup_struct () =
     check "not found 0" (Rt.Option.is_none (Ability.lookup_by_key buf vec 0l))
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_key_lookup_single () =
@@ -761,7 +767,7 @@ let test_arrays_roundtrip () =
     check_eq "f[1]" ~expected:2000L (ArrayStruct.f buf s 1)
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_arrays_absent () =
@@ -838,7 +844,7 @@ let test_offset64_roundtrip () =
     check "big_struct[2].b ~= 3.0" (Float.abs (LeafStruct.b buf bs2 -. 3.0) < 0.01)
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_offset64_absent () =
@@ -883,7 +889,7 @@ let test_greeting_roundtrip () =
     check_eq "greeting message" ~expected:"hello" msg_out
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_string_member_roundtrip () =
@@ -908,7 +914,7 @@ let test_string_member_roundtrip () =
     check_eq "string member" ~expected:"world" s_out
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_string_union_obj_api () =
@@ -961,7 +967,7 @@ let test_more_defaults_empty () =
     check_eq "bools length" ~expected:0 (Array.length obj.bools)
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 let test_more_defaults_obj_api () =
@@ -990,7 +996,7 @@ let test_more_defaults_obj_api () =
     check_eq "bools length" ~expected:3 (Array.length obj.bools)
   in
   verify Primitives.Bytes buf;
-  verify Primitives.JsDataView (to_dv buf)
+  verify Primitives.Bigstring (to_bigstring buf)
 ;;
 
 (* ── Casing (casing_test.fbs) ── *)
@@ -1047,7 +1053,7 @@ let test_casing_roundtrip () =
   verify Primitives.String buf;
   let buf_bytes = Bytes.of_string buf in
   verify Primitives.Bytes buf_bytes;
-  verify Primitives.JsDataView (to_dv buf_bytes)
+  verify Primitives.Bigstring (to_bigstring buf_bytes)
 ;;
 
 (* ── Verification ── *)
@@ -1066,7 +1072,7 @@ let verify_backends msg buf =
   let open MyGame.Example in
   let a = Monster.verify Primitives.Bytes buf in
   let b = Monster.verify Primitives.String (Bytes.to_string buf) in
-  let c = Monster.verify Primitives.JsDataView (to_dv buf) in
+  let c = Monster.verify Primitives.Bigstring (to_bigstring buf) in
   check (msg ^ " Bytes/String agree") (vkind a = vkind b);
   check (msg ^ " Bytes/DataView agree") (vkind a = vkind c);
   a
@@ -1101,7 +1107,7 @@ let test_verify_size_prefixed () =
     (is_ok (Monster.verify ~size_prefixed:true Primitives.Bytes buf));
   check
     "size-prefixed accepted (DataView)"
-    (is_ok (Monster.verify ~size_prefixed:true Primitives.JsDataView (to_dv buf)));
+    (is_ok (Monster.verify ~size_prefixed:true Primitives.Bigstring (to_bigstring buf)));
   check
     "size-prefixed read as plain rejected"
     (not (is_ok (Monster.verify Primitives.Bytes buf)))
@@ -1159,7 +1165,7 @@ let test_verify_nested () =
   check "nested accepted" (is_ok (verify_backends "nested" buf));
   check
     "nested accepted (DataView)"
-    (is_ok (Monster.verify Primitives.JsDataView (to_dv buf)))
+    (is_ok (Monster.verify Primitives.Bigstring (to_bigstring buf)))
 ;;
 
 let test_verify_limits () =
@@ -1182,8 +1188,8 @@ let test_verify_limits () =
   let at n =
     Monster.verify
       ~options:{ Vf.default_options with max_depth = n }
-      Primitives.JsDataView
-      (to_dv buf)
+      Primitives.Bigstring
+      (to_bigstring buf)
   in
   check "depth 4 accepted" (is_ok (at 4));
   check "depth 3 rejected" (vkind (at 3) = Some Vf.Depth_limit_exceeded)
@@ -1208,11 +1214,11 @@ let test_verify_offset64 () =
   check "64-bit accepted" (is_ok (RootTable.verify Primitives.Bytes buf));
   check
     "64-bit accepted (DataView)"
-    (is_ok (RootTable.verify Primitives.JsDataView (to_dv buf)));
+    (is_ok (RootTable.verify Primitives.Bigstring (to_bigstring buf)));
   for i = 0 to Bytes.length buf - 1 do
     let t = Bytes.sub buf 0 i in
     let a = RootTable.verify Primitives.Bytes t in
-    let c = RootTable.verify Primitives.JsDataView (to_dv t) in
+    let c = RootTable.verify Primitives.Bigstring (to_bigstring t) in
     check (Printf.sprintf "64-bit truncation %d agrees" i) (vkind a = vkind c)
   done
 ;;
@@ -1260,7 +1266,7 @@ let test_union_vector () =
     check_eq "union vector object" ~expected:original (Inventory.unpack buf inventory)
   in
   verify Primitives.Bytes bytes;
-  verify Primitives.JsDataView (to_dv bytes)
+  verify Primitives.Bigstring (to_bigstring bytes)
 ;;
 
 let test_flexbuffers () =
@@ -1273,7 +1279,7 @@ let test_flexbuffers () =
   in
   verify Primitives.Bytes bytes;
   verify Primitives.String (Bytes.to_string bytes);
-  verify Primitives.JsDataView (to_dv bytes)
+  verify Primitives.Bigstring (to_bigstring bytes)
 ;;
 
 (* ── Run all ── *)
@@ -1303,7 +1309,7 @@ let () =
   run "nested absent" test_nested_absent;
   run "nested raw access" test_nested_raw_access;
   run "nested String buffer" test_nested_string_buffer;
-  run "nested JsDataView buffer" test_nested_jsdataview_buffer;
+  run "nested Bigstring buffer" test_nested_bigstring_buffer;
   run "nested rich inner" test_nested_rich_inner;
   run "nested testrequired" test_nested_testrequired;
   run "nested builder reset" test_nested_builder_reset;
