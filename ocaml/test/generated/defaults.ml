@@ -94,6 +94,8 @@ module rec Defaults : sig
     val add_d_neg_inf : Rt.Double.t -> t -> t
   end
 
+  val create : ?f_zero:Rt.Float.t -> ?f_integral:Rt.Float.t -> ?f_small:Rt.Float.t -> ?f_tenth:Rt.Float.t -> ?f_large:Rt.Float.t -> ?f_nan:Rt.Float.t -> ?f_inf:Rt.Float.t -> ?f_neg_inf:Rt.Float.t -> ?d_zero:Rt.Double.t -> ?d_integral:Rt.Double.t -> ?d_small:Rt.Double.t -> ?d_tenth:Rt.Double.t -> ?d_full:Rt.Double.t -> ?d_large:Rt.Double.t -> ?d_huge:Rt.Double.t -> ?d_nan:Rt.Double.t -> ?d_inf:Rt.Double.t -> ?d_neg_inf:Rt.Double.t -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     f_zero : Rt.Float.t;
     f_integral : Rt.Float.t;
@@ -115,6 +117,7 @@ module rec Defaults : sig
     d_neg_inf : Rt.Double.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -178,6 +181,28 @@ end = struct
     let add_d_neg_inf = Rt.Double.(push_slot_default 17 ~default:(of_default neg_infinity))
   end
 
+  let create ?(f_zero = Rt.Float.of_default 0.0) ?(f_integral = Rt.Float.of_default (-3.0)) ?(f_small = Rt.Float.of_default 9.99999993922529e-09) ?(f_tenth = Rt.Float.of_default 0.10000000149011612) ?(f_large = Rt.Float.of_default 1234567.875) ?(f_nan = Rt.Float.of_default Stdlib.nan) ?(f_inf = Rt.Float.of_default Stdlib.infinity) ?(f_neg_inf = Rt.Float.of_default Stdlib.neg_infinity) ?(d_zero = Rt.Double.of_default 0.0) ?(d_integral = Rt.Double.of_default 5.0) ?(d_small = Rt.Double.of_default 1e-08) ?(d_tenth = Rt.Double.of_default 0.1) ?(d_full = Rt.Double.of_default 3.141592653589793) ?(d_large = Rt.Double.of_default 1234567.891) ?(d_huge = Rt.Double.of_default (-1e+300)) ?(d_nan = Rt.Double.of_default Stdlib.nan) ?(d_inf = Rt.Double.of_default Stdlib.infinity) ?(d_neg_inf = Rt.Double.of_default Stdlib.neg_infinity) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_f_zero f_zero t__ in
+    let t__ = Builder.add_f_integral f_integral t__ in
+    let t__ = Builder.add_f_small f_small t__ in
+    let t__ = Builder.add_f_tenth f_tenth t__ in
+    let t__ = Builder.add_f_large f_large t__ in
+    let t__ = Builder.add_f_nan f_nan t__ in
+    let t__ = Builder.add_f_inf f_inf t__ in
+    let t__ = Builder.add_f_neg_inf f_neg_inf t__ in
+    let t__ = Builder.add_d_zero d_zero t__ in
+    let t__ = Builder.add_d_integral d_integral t__ in
+    let t__ = Builder.add_d_small d_small t__ in
+    let t__ = Builder.add_d_tenth d_tenth t__ in
+    let t__ = Builder.add_d_full d_full t__ in
+    let t__ = Builder.add_d_large d_large t__ in
+    let t__ = Builder.add_d_huge d_huge t__ in
+    let t__ = Builder.add_d_nan d_nan t__ in
+    let t__ = Builder.add_d_inf d_inf t__ in
+    let t__ = Builder.add_d_neg_inf d_neg_inf t__ in
+    Builder.finish t__
+
   type obj = {
     f_zero : Rt.Float.t;
     f_integral : Rt.Float.t;
@@ -199,6 +224,26 @@ end = struct
     d_neg_inf : Rt.Double.t;
   }
 
+  let default_obj () : obj = {
+    f_zero = Rt.Float.of_default 0.0;
+    f_integral = Rt.Float.of_default (-3.0);
+    f_small = Rt.Float.of_default 9.99999993922529e-09;
+    f_tenth = Rt.Float.of_default 0.10000000149011612;
+    f_large = Rt.Float.of_default 1234567.875;
+    f_nan = Rt.Float.of_default nan;
+    f_inf = Rt.Float.of_default infinity;
+    f_neg_inf = Rt.Float.of_default neg_infinity;
+    d_zero = Rt.Double.of_default 0.0;
+    d_integral = Rt.Double.of_default 5.0;
+    d_small = Rt.Double.of_default 1e-08;
+    d_tenth = Rt.Double.of_default 0.1;
+    d_full = Rt.Double.of_default 3.141592653589793;
+    d_large = Rt.Double.of_default 1234567.891;
+    d_huge = Rt.Double.of_default (-1e+300);
+    d_nan = Rt.Double.of_default nan;
+    d_inf = Rt.Double.of_default infinity;
+    d_neg_inf = Rt.Double.of_default neg_infinity;
+  }
   let unpack b__ o__ : obj = {
     f_zero = f_zero b__ o__;
     f_integral = f_integral b__ o__;

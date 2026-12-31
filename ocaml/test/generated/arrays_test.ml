@@ -89,6 +89,7 @@ module rec MyGame : sig
         d : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -120,6 +121,7 @@ module rec MyGame : sig
         f : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -151,6 +153,7 @@ module rec MyGame : sig
         h : TestEnum.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -180,10 +183,13 @@ module rec MyGame : sig
         val add_a : ArrayStruct.t -> t -> t
       end
 
+      val create : ?a:ArrayStruct.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         a : ArrayStruct.obj option;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -228,6 +234,7 @@ end = struct
         d : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -259,6 +266,7 @@ end = struct
         f : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -290,6 +298,7 @@ end = struct
         h : TestEnum.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -319,10 +328,13 @@ end = struct
         val add_a : ArrayStruct.t -> t -> t
       end
 
+      val create : ?a:ArrayStruct.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         a : ArrayStruct.obj option;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -383,6 +395,7 @@ end = struct
         d : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end = struct
@@ -407,6 +420,12 @@ end = struct
         d : Rt.Long.t array;
       }
 
+      let default_obj () : obj = {
+        a = Array.init 2 (fun _ -> Rt.Int.of_default 0L);
+        b = Rt.Byte.of_default 0L;
+        c = Array.init 2 (fun _ -> Rt.Byte.of_default 0L);
+        d = Array.init 2 (fun _ -> Rt.Long.of_default 0L);
+      }
       let unpack b__ s__ : obj = {
         a = Array.init a_length (fun i -> a b__ s__ i);
         b = b b__ s__;
@@ -444,6 +463,7 @@ end = struct
         f : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end = struct
@@ -472,6 +492,14 @@ end = struct
         f : Rt.Long.t array;
       }
 
+      let default_obj () : obj = {
+        a = Rt.Float.of_default 0.0;
+        b = Array.init 15 (fun _ -> Rt.Int.of_default 0L);
+        c = Rt.Byte.of_default 0L;
+        d = Array.init 2 (fun _ -> NestedStruct.default_obj ());
+        e = Rt.Int.of_default 0L;
+        f = Array.init 2 (fun _ -> Rt.Long.of_default 0L);
+      }
       let unpack b__ s__ : obj = {
         a = a b__ s__;
         b = Array.init b_length (fun i -> b b__ s__ i);
@@ -511,6 +539,7 @@ end = struct
         h : TestEnum.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end = struct
@@ -539,6 +568,13 @@ end = struct
         h : TestEnum.t array;
       }
 
+      let default_obj () : obj = {
+        d = Array.init 64 (fun _ -> Rt.UByte.of_default 0L);
+        e = Array.init 64 (fun _ -> Rt.Float.of_default 0.0);
+        f = Array.init 64 (fun _ -> Rt.Bool.of_default false);
+        g = Array.init 64 (fun _ -> NestedStruct.default_obj ());
+        h = Array.init 64 (fun _ -> Rt.Byte.of_default 0L);
+      }
       let unpack b__ s__ : obj = {
         d = Array.init d_length (fun i -> d b__ s__ i);
         e = Array.init e_length (fun i -> e b__ s__ i);
@@ -575,10 +611,13 @@ end = struct
         val add_a : ArrayStruct.t -> t -> t
       end
 
+      val create : ?a:ArrayStruct.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         a : ArrayStruct.obj option;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end = struct
@@ -609,10 +648,18 @@ end = struct
         let add_a = Rt.Struct.push_slot Struct.set_array_struct__1 160 8 0
       end
 
+      let create ?a b__ =
+        let t__ = Builder.start b__ in
+        let t__ = match a with None -> t__ | Some v__ -> Builder.add_a v__ t__ in
+        Builder.finish t__
+
       type obj = {
         a : ArrayStruct.obj option;
       }
 
+      let default_obj () : obj = {
+        a = None;
+      }
       let unpack b__ o__ : obj = {
         a = Rt.Option.fold ~none:None ~some:(fun x -> Some (ArrayStruct.unpack b__ x)) (a b__ o__);
       }

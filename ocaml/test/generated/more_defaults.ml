@@ -91,6 +91,8 @@ and MoreDefaults : sig
     val add_bools : Rt.Bool.Vector.t Rt.wip -> t -> t
   end
 
+  val create : ?ints:Rt.Int.Vector.t Rt.wip -> ?floats:Rt.Float.Vector.t Rt.wip -> ?empty_string:Rt.String.t Rt.wip -> ?some_string:Rt.String.t Rt.wip -> ?abcs:Abc.Vector.t Rt.wip -> ?bools:Rt.Bool.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     ints : Rt.Int.t array;
     floats : Rt.Float.t array;
@@ -100,6 +102,7 @@ and MoreDefaults : sig
     bools : Rt.Bool.t array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -139,6 +142,16 @@ end = struct
     let add_bools = Rt.Ref.push_slot 5
   end
 
+  let create ?ints ?floats ?empty_string ?some_string ?abcs ?bools b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match ints with None -> t__ | Some v__ -> Builder.add_ints v__ t__ in
+    let t__ = match floats with None -> t__ | Some v__ -> Builder.add_floats v__ t__ in
+    let t__ = match empty_string with None -> t__ | Some v__ -> Builder.add_empty_string v__ t__ in
+    let t__ = match some_string with None -> t__ | Some v__ -> Builder.add_some_string v__ t__ in
+    let t__ = match abcs with None -> t__ | Some v__ -> Builder.add_abcs v__ t__ in
+    let t__ = match bools with None -> t__ | Some v__ -> Builder.add_bools v__ t__ in
+    Builder.finish t__
+
   type obj = {
     ints : Rt.Int.t array;
     floats : Rt.Float.t array;
@@ -148,6 +161,14 @@ end = struct
     bools : Rt.Bool.t array;
   }
 
+  let default_obj () : obj = {
+    ints = [||];
+    floats = [||];
+    empty_string = "";
+    some_string = "";
+    abcs = [||];
+    bools = [||];
+  }
   let unpack b__ o__ : obj = {
     ints = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Int.Vector.to_array b__ v) (ints b__ o__);
     floats = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Float.Vector.to_array b__ v) (floats b__ o__);
@@ -160,15 +181,15 @@ end = struct
   let pack b__ (obj : obj) =
     let ints' = if Array.length obj.ints = 0 then None else Some (Rt.Int.Vector.create b__ obj.ints) in
     let floats' = if Array.length obj.floats = 0 then None else Some (Rt.Float.Vector.create b__ obj.floats) in
-    let empty_string' = Rt.String.create b__ obj.empty_string in
-    let some_string' = Rt.String.create b__ obj.some_string in
+    let empty_string' = if obj.empty_string = "" then None else Some (Rt.String.create b__ obj.empty_string) in
+    let some_string' = if obj.some_string = "" then None else Some (Rt.String.create b__ obj.some_string) in
     let abcs' = if Array.length obj.abcs = 0 then None else Some (Abc.Vector.create b__ obj.abcs) in
     let bools' = if Array.length obj.bools = 0 then None else Some (Rt.Bool.Vector.create b__ obj.bools) in
     let t = Builder.start b__ in
     let t = match ints' with None -> t | Some off -> Builder.add_ints off t in
     let t = match floats' with None -> t | Some off -> Builder.add_floats off t in
-    let t = Builder.add_empty_string empty_string' t in
-    let t = Builder.add_some_string some_string' t in
+    let t = match empty_string' with None -> t | Some off -> Builder.add_empty_string off t in
+    let t = match some_string' with None -> t | Some off -> Builder.add_some_string off t in
     let t = match abcs' with None -> t | Some off -> Builder.add_abcs off t in
     let t = match bools' with None -> t | Some off -> Builder.add_bools off t in
     Builder.finish t

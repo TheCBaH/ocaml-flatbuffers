@@ -70,6 +70,7 @@ module rec BenchmarksFlatbuffers : sig
       length : Rt.UInt.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end
@@ -109,6 +110,7 @@ module rec BenchmarksFlatbuffers : sig
       size : Rt.UShort.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end
@@ -143,6 +145,8 @@ module rec BenchmarksFlatbuffers : sig
       val add_postfix : Rt.UByte.t -> t -> t
     end
 
+    val create : ?sibling:Bar.t -> ?name:Rt.String.t Rt.wip -> ?rating:Rt.Double.t -> ?postfix:Rt.UByte.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       sibling : Bar.obj option;
       name : string option;
@@ -150,6 +154,7 @@ module rec BenchmarksFlatbuffers : sig
       postfix : Rt.UByte.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -184,6 +189,8 @@ module rec BenchmarksFlatbuffers : sig
       val add_location : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : ?list:FooBar.Vector.t Rt.wip -> ?initialized:Rt.Bool.t -> ?fruit:Enum.t -> ?location:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       list : FooBar.obj array;
       initialized : Rt.Bool.t;
@@ -191,6 +198,7 @@ module rec BenchmarksFlatbuffers : sig
       location : string option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -215,6 +223,7 @@ end = struct
       length : Rt.UInt.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end = struct
@@ -236,6 +245,12 @@ end = struct
       length : Rt.UInt.t;
     }
 
+    let default_obj () : obj = {
+      id = Rt.ULong.of_default 0L;
+      count = Rt.Short.of_default 0L;
+      prefix = Rt.Byte.of_default 0L;
+      length = Rt.UInt.of_default 0L;
+    }
     let unpack b__ s__ : obj = {
       id = id b__ s__;
       count = count b__ s__;
@@ -299,6 +314,7 @@ end = struct
       size : Rt.UShort.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end = struct
@@ -320,6 +336,12 @@ end = struct
       size : Rt.UShort.t;
     }
 
+    let default_obj () : obj = {
+      parent = Foo.default_obj ();
+      time = Rt.Int.of_default 0L;
+      ratio = Rt.Float.of_default 0.0;
+      size = Rt.UShort.of_default 0L;
+    }
     let unpack b__ s__ : obj = {
       parent = Foo.unpack b__ (parent b__ s__);
       time = time b__ s__;
@@ -360,6 +382,8 @@ end = struct
       val add_postfix : Rt.UByte.t -> t -> t
     end
 
+    val create : ?sibling:Bar.t -> ?name:Rt.String.t Rt.wip -> ?rating:Rt.Double.t -> ?postfix:Rt.UByte.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       sibling : Bar.obj option;
       name : string option;
@@ -367,6 +391,7 @@ end = struct
       postfix : Rt.UByte.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -402,6 +427,14 @@ end = struct
       let add_postfix = Rt.UByte.(push_slot_default 3 ~default:(of_default 0L))
     end
 
+    let create ?sibling ?name ?(rating = Rt.Double.of_default 0.0) ?(postfix = Rt.UByte.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = match sibling with None -> t__ | Some v__ -> Builder.add_sibling v__ t__ in
+      let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+      let t__ = Builder.add_rating rating t__ in
+      let t__ = Builder.add_postfix postfix t__ in
+      Builder.finish t__
+
     type obj = {
       sibling : Bar.obj option;
       name : string option;
@@ -409,6 +442,12 @@ end = struct
       postfix : Rt.UByte.t;
     }
 
+    let default_obj () : obj = {
+      sibling = None;
+      name = None;
+      rating = Rt.Double.of_default 0.0;
+      postfix = Rt.UByte.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       sibling = Rt.Option.fold ~none:None ~some:(fun x -> Some (Bar.unpack b__ x)) (sibling b__ o__);
       name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
@@ -456,6 +495,8 @@ end = struct
       val add_location : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : ?list:FooBar.Vector.t Rt.wip -> ?initialized:Rt.Bool.t -> ?fruit:Enum.t -> ?location:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       list : FooBar.obj array;
       initialized : Rt.Bool.t;
@@ -463,6 +504,7 @@ end = struct
       location : string option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -498,6 +540,14 @@ end = struct
       let add_location = Rt.Ref.push_slot 3
     end
 
+    let create ?list ?(initialized = Rt.Bool.of_default false) ?(fruit = Rt.Short.of_default 0L) ?location b__ =
+      let t__ = Builder.start b__ in
+      let t__ = match list with None -> t__ | Some v__ -> Builder.add_list v__ t__ in
+      let t__ = Builder.add_initialized initialized t__ in
+      let t__ = Builder.add_fruit fruit t__ in
+      let t__ = match location with None -> t__ | Some v__ -> Builder.add_location v__ t__ in
+      Builder.finish t__
+
     type obj = {
       list : FooBar.obj array;
       initialized : Rt.Bool.t;
@@ -505,6 +555,12 @@ end = struct
       location : string option;
     }
 
+    let default_obj () : obj = {
+      list = [||];
+      initialized = Rt.Bool.of_default false;
+      fruit = Rt.Short.of_default 0L;
+      location = None;
+    }
     let unpack b__ o__ : obj = {
       list = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> FooBar.unpack b__ x) (FooBar.Vector.to_array b__ v)) (list b__ o__);
       initialized = initialized b__ o__;

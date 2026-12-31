@@ -31,10 +31,13 @@ module rec Names : sig
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -65,10 +68,13 @@ module rec Names : sig
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -104,10 +110,13 @@ module rec Names : sig
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -210,6 +219,8 @@ module rec Names : sig
       val add_color : Color.t -> t -> t
     end
 
+    val create : ?any:Any.wip -> ?many:Builder.many_prepared -> ?keys:Keyed.Vector.t Rt.wip -> ?other:Flatbuffers_.t Rt.wip -> ?color:Color.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       any : Any.obj;
       many : Any.obj array;
@@ -218,6 +229,7 @@ module rec Names : sig
       color : Color.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end

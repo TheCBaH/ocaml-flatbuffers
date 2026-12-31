@@ -55,6 +55,7 @@ module rec Triple : sig
     c : Rt.Short.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
 end = struct
@@ -74,6 +75,11 @@ end = struct
     c : Rt.Short.t;
   }
 
+  let default_obj () : obj = {
+    a = Rt.Short.of_default 0L;
+    b = Rt.Short.of_default 0L;
+    c = Rt.Short.of_default 0L;
+  }
   let unpack b__ s__ : obj = {
     a = a b__ s__;
     b = b b__ s__;
@@ -101,6 +107,7 @@ and Vec3 : sig
     z : Rt.Float.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
 end = struct
@@ -120,6 +127,11 @@ end = struct
     z : Rt.Float.t;
   }
 
+  let default_obj () : obj = {
+    x = Rt.Float.of_default 0.0;
+    y = Rt.Float.of_default 0.0;
+    z = Rt.Float.of_default 0.0;
+  }
   let unpack b__ s__ : obj = {
     x = x b__ s__;
     y = y b__ s__;
@@ -159,6 +171,8 @@ and Root : sig
     val add_vecs64 : Vec3.Vector64.t Rt.wip -> t -> t
   end
 
+  val create : ?d:Rt.Double.t -> ?triples:Triple.Vector.t Rt.wip -> ?vecs:Vec3.Vector.t Rt.wip -> ?vecs64:Vec3.Vector64.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     d : Rt.Double.t;
     triples : Triple.obj array;
@@ -166,6 +180,7 @@ and Root : sig
     vecs64 : Vec3.obj array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -201,6 +216,14 @@ end = struct
     let add_vecs64 = Rt.Ref64.push_slot 3
   end
 
+  let create ?(d = Rt.Double.of_default 0.0) ?triples ?vecs ?vecs64 b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_d d t__ in
+    let t__ = match triples with None -> t__ | Some v__ -> Builder.add_triples v__ t__ in
+    let t__ = match vecs with None -> t__ | Some v__ -> Builder.add_vecs v__ t__ in
+    let t__ = match vecs64 with None -> t__ | Some v__ -> Builder.add_vecs64 v__ t__ in
+    Builder.finish t__
+
   type obj = {
     d : Rt.Double.t;
     triples : Triple.obj array;
@@ -208,6 +231,12 @@ end = struct
     vecs64 : Vec3.obj array;
   }
 
+  let default_obj () : obj = {
+    d = Rt.Double.of_default 0.0;
+    triples = [||];
+    vecs = [||];
+    vecs64 = [||];
+  }
   let unpack b__ o__ : obj = {
     d = d b__ o__;
     triples = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Triple.unpack b__ x) (Triple.Vector.to_array b__ v)) (triples b__ o__);

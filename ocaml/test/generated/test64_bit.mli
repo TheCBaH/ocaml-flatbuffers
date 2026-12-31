@@ -22,6 +22,7 @@ module rec LeafStruct : sig
     b : Rt.Double.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
 end
@@ -50,10 +51,13 @@ and WrapperTable : sig
     val add_vector : Rt.Byte.Vector.t Rt.wip -> t -> t
   end
 
+  val create : ?vector:Rt.Byte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     vector : Rt.Byte.t array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end
@@ -105,6 +109,8 @@ and RootTable : sig
     val add_forced_aligned_vector : Rt.UByte.Vector64.t Rt.wip -> t -> t
   end
 
+  val create : ?far_vector:Rt.UByte.Vector.t Rt.wip -> ?a:Rt.Int.t -> ?far_string:Rt.String.t Rt.wip -> ?big_bool_vector:Rt.UByte.Vector64.t Rt.wip -> ?big_vector:Rt.UByte.Vector64.t Rt.wip -> ?near_string:Rt.String.t Rt.wip -> ?nested_root:Rt.UByte.Vector64.t Rt.wip -> ?far_struct_vector:LeafStruct.Vector.t Rt.wip -> ?big_struct_vector:LeafStruct.Vector64.t Rt.wip -> ?many_vectors:WrapperTable.Vector.t Rt.wip -> ?forced_aligned_vector:Rt.UByte.Vector64.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     far_vector : string;
     a : Rt.Int.t;
@@ -119,6 +125,7 @@ and RootTable : sig
     forced_aligned_vector : string;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end

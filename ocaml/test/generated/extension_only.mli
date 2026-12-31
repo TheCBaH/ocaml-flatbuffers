@@ -32,10 +32,13 @@ module rec Root : sig
     val add_x : Rt.Int.t -> t -> t
   end
 
+  val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     x : Rt.Int.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end

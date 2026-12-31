@@ -707,7 +707,82 @@ let force_defaults_failures () =
   List.rev !failed
 ;;
 
+(* [pack] of [default_obj], and [create] without arguments, build an empty
+   table; [create] with arguments builds what [pack] does. *)
+let default_obj_failures () =
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("default_obj: " ^ what) :: !failed in
+  let module S = Monster.MyGame.Sample in
+  let module St = Monster.Rt in
+  let finish force_defaults build =
+    let b = St.Builder.create ~force_defaults () in
+    S.Monster.finish_buf P.Bytes b (build b)
+  in
+  let empty b = S.Monster.Builder.(start b |> finish) in
+  let packed b = S.Monster.pack b (S.Monster.default_obj ()) in
+  let created b = S.Monster.create b in
+  check "pack" (finish false packed = finish false empty);
+  check "create" (finish false created = finish false empty);
+  check "create, all defaults written" (finish true created = finish true packed);
+  let obj : S.Monster.obj =
+    { (S.Monster.default_obj ()) with
+      hp = 7
+    ; name = Some "Orc"
+    ; inventory = "abc"
+    ; color = S.Color.red
+    ; equipped = `Weapon { name = Some "Axe"; damage = 5 }
+    }
+  in
+  let with_args b =
+    let name = St.String.create b "Orc" in
+    let inventory = St.UByte.Vector.create_of_string b "abc" in
+    let axe = St.String.create b "Axe" in
+    let weapon = S.Weapon.create ~name:axe ~damage:5 b in
+    S.Monster.create
+      ~hp:7
+      ~name
+      ~inventory
+      ~color:S.Color.red
+      ~equipped:(`Weapon weapon)
+      b
+  in
+  let unpack buf =
+    let (St.Root (b, m)) = S.Monster.root P.Bytes buf in
+    S.Monster.unpack b m
+  in
+  check "create with arguments" (unpack (finish false with_args) = obj);
+  (* Defaulted strings and vectors are left out like the others. *)
+  let module Md = More_defaults in
+  let module D = Md.MoreDefaults in
+  let finish build =
+    let b = Md.Rt.Builder.create () in
+    D.finish_buf P.Bytes b (build b)
+  in
+  check
+    "defaulted strings and vectors"
+    (finish (fun b -> D.pack b (D.default_obj ()))
+     = finish (fun b -> D.Builder.(start b |> finish)));
+  (* Required fields are arguments of [create] and are set by [default_obj]. *)
+  let module R = Rq.Root in
+  let module Rt = Required.Rt in
+  let b = Rt.Builder.create () in
+  let buf = R.pack b (R.default_obj ()) |> R.finish_buf P.Bytes b in
+  check "required" (Result.is_ok (R.verify P.Bytes buf));
+  let name = Rt.String.create b "" in
+  let item = Rq.Item.create b in
+  let nums = Rt.Int.Vector.create b [||] in
+  let many = R.Builder.create_many b [||] in
+  let any = `Item (Rq.Item.create b) in
+  let created = R.create ~name ~item ~pos:Int32.zero ~nums ~any ~many b in
+  let created = R.finish_buf P.Bytes b created in
+  check "required create" (Result.is_ok (R.verify P.Bytes created));
+  List.rev !failed
+;;
+
 (* The checks of the generated API shared by every backend. *)
 let api_failures () =
-  entry_point_failures () @ unsigned_failures () @ force_defaults_failures ()
+  entry_point_failures ()
+  @ unsigned_failures ()
+  @ force_defaults_failures ()
+  @ default_obj_failures ()
 ;;

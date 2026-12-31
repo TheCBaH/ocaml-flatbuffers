@@ -31,8 +31,45 @@ module rec Required : sig
       val add_x : Rt.Int.t -> t -> t
     end
 
+    val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       x : Rt.Int.t;
+    }
+
+    val default_obj : unit -> obj
+    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
+    val pack : Rt.Builder.t -> obj -> t Rt.wip
+  end
+
+  (* Table Required.Loop (//required.fbs) *)
+  and Loop : sig
+    type t
+
+    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+
+    val next : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, t) Rt.fb
+
+    module Builder : sig
+      type t
+
+      val start : Rt.Builder.t -> t
+      val finish : t -> Loop.t Rt.wip
+      val add_next : Loop.t Rt.wip -> t -> t
+    end
+
+    val create : next:Loop.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
+    type obj = {
+      next : obj;
     }
 
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
@@ -53,6 +90,7 @@ module rec Required : sig
       x : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end
@@ -124,6 +162,8 @@ module rec Required : sig
       val add_note : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : name:Rt.String.t Rt.wip -> item:Item.t Rt.wip -> pos:Pos.t -> nums:Rt.Int.Vector.t Rt.wip -> any:Any.wip -> many:Builder.many_prepared -> ?note:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string;
       item : Item.obj;
@@ -134,6 +174,7 @@ module rec Required : sig
       note : string option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end

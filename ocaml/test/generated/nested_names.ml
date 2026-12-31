@@ -58,10 +58,13 @@ module rec Nested : sig
         val add_x : Rt.Int.t -> t -> t
       end
 
+      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -92,10 +95,13 @@ module rec Nested : sig
         val add_x : Rt.Int.t -> t -> t
       end
 
+      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -134,6 +140,8 @@ module rec Nested : sig
         val add_partial : Rt.UByte.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?local:Rt.UByte.Vector.t Rt.wip -> ?qualified:Rt.UByte.Vector.t Rt.wip -> ?other:Rt.UByte.Vector.t Rt.wip -> ?partial:Rt.UByte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         local : string;
         qualified : string;
@@ -141,6 +149,7 @@ module rec Nested : sig
         partial : string;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -171,10 +180,13 @@ end = struct
         val add_x : Rt.Int.t -> t -> t
       end
 
+      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -203,10 +215,13 @@ end = struct
         val add_x : Rt.Int.t -> t -> t
       end
 
+      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end = struct
@@ -236,10 +251,18 @@ end = struct
         let add_x = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
       end
 
+      let create ?(x = Rt.Int.of_default 0L) b__ =
+        let t__ = Builder.start b__ in
+        let t__ = Builder.add_x x t__ in
+        Builder.finish t__
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      let default_obj () : obj = {
+        x = Rt.Int.of_default 0L;
+      }
       let unpack b__ o__ : obj = {
         x = x b__ o__;
       }
@@ -276,10 +299,13 @@ end = struct
         val add_x : Rt.Int.t -> t -> t
       end
 
+      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -318,6 +344,8 @@ end = struct
         val add_partial : Rt.UByte.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?local:Rt.UByte.Vector.t Rt.wip -> ?qualified:Rt.UByte.Vector.t Rt.wip -> ?other:Rt.UByte.Vector.t Rt.wip -> ?partial:Rt.UByte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         local : string;
         qualified : string;
@@ -325,6 +353,7 @@ end = struct
         partial : string;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -353,10 +382,13 @@ end = struct
         val add_x : Rt.Int.t -> t -> t
       end
 
+      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end = struct
@@ -386,10 +418,18 @@ end = struct
         let add_x = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
       end
 
+      let create ?(x = Rt.Int.of_default 0L) b__ =
+        let t__ = Builder.start b__ in
+        let t__ = Builder.add_x x t__ in
+        Builder.finish t__
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      let default_obj () : obj = {
+        x = Rt.Int.of_default 0L;
+      }
       let unpack b__ o__ : obj = {
         x = x b__ o__;
       }
@@ -434,6 +474,8 @@ end = struct
         val add_partial : Rt.UByte.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?local:Rt.UByte.Vector.t Rt.wip -> ?qualified:Rt.UByte.Vector.t Rt.wip -> ?other:Rt.UByte.Vector.t Rt.wip -> ?partial:Rt.UByte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         local : string;
         qualified : string;
@@ -441,6 +483,7 @@ end = struct
         partial : string;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end = struct
@@ -480,6 +523,14 @@ end = struct
         let add_partial = Rt.Ref.push_slot 3
       end
 
+      let create ?local ?qualified ?other ?partial b__ =
+        let t__ = Builder.start b__ in
+        let t__ = match local with None -> t__ | Some v__ -> Builder.add_local v__ t__ in
+        let t__ = match qualified with None -> t__ | Some v__ -> Builder.add_qualified v__ t__ in
+        let t__ = match other with None -> t__ | Some v__ -> Builder.add_other v__ t__ in
+        let t__ = match partial with None -> t__ | Some v__ -> Builder.add_partial v__ t__ in
+        Builder.finish t__
+
       type obj = {
         local : string;
         qualified : string;
@@ -487,6 +538,12 @@ end = struct
         partial : string;
       }
 
+      let default_obj () : obj = {
+        local = "";
+        qualified = "";
+        other = "";
+        partial = "";
+      }
       let unpack b__ o__ : obj = {
         local = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (local b__ o__);
         qualified = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (qualified b__ o__);

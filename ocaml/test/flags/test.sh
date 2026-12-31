@@ -41,7 +41,7 @@ generate no_verifier --ocaml-no-verifier
 generate neither --ocaml-no-object-api --ocaml-no-verifier
 
 for dir in no_object_api neither; do
-  for pattern in "type obj" "val unpack" "val pack "; do
+  for pattern in "type obj" "val unpack" "val pack " "val default_obj"; do
     absent "$dir" "$pattern"
   done
 done

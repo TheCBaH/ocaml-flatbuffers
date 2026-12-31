@@ -30,8 +30,11 @@ module rec MyGame : sig
         val finish : t -> Monster.t Rt.wip
       end
 
+      val create : Rt.Builder.t -> t Rt.wip
+
       type obj = unit
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -59,8 +62,11 @@ module rec MyGame : sig
       val finish : t -> InParentNamespace.t Rt.wip
     end
 
+    val create : Rt.Builder.t -> t Rt.wip
+
     type obj = unit
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -90,10 +96,13 @@ module rec MyGame : sig
         val add_a : TableA.t Rt.wip -> t -> t
       end
 
+      val create : ?a:TableA.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         a : TableA.obj option;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -112,6 +121,7 @@ module rec MyGame : sig
         a : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -149,6 +159,7 @@ module rec MyGame : sig
         distance : Rt.UInt.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -179,10 +190,13 @@ module rec MyGame : sig
         val add_id : Rt.ULong.t -> t -> t
       end
 
+      val create : ?id:Rt.ULong.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         id : Rt.ULong.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -217,12 +231,15 @@ module rec MyGame : sig
         val add_count : Rt.UShort.t -> t -> t
       end
 
+      val create : ?id:Rt.String.t Rt.wip -> ?val_:Rt.Long.t -> ?count:Rt.UShort.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         id : string option;
         val_ : Rt.Long.t;
         count : Rt.UShort.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -243,6 +260,7 @@ module rec MyGame : sig
         b : Rt.Byte.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -293,6 +311,8 @@ module rec MyGame : sig
         val add_vf64 : Rt.Double.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?i8:Rt.Byte.t -> ?u8:Rt.UByte.t -> ?i16:Rt.Short.t -> ?u16:Rt.UShort.t -> ?i32:Rt.Int.t -> ?u32:Rt.UInt.t -> ?i64:Rt.Long.t -> ?u64:Rt.ULong.t -> ?f32:Rt.Float.t -> ?f64:Rt.Double.t -> ?v8:Rt.Byte.Vector.t Rt.wip -> ?vf64:Rt.Double.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         i8 : Rt.Byte.t;
         u8 : Rt.UByte.t;
@@ -308,6 +328,7 @@ module rec MyGame : sig
         vf64 : Rt.Double.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -331,6 +352,13 @@ module rec MyGame : sig
         | `MyGameExample2Monster of Example2.Monster.obj
         | `Unknown of int
       ]
+
+      type wip = [
+        | `None_
+        | `Monster of Monster.t Rt.wip
+        | `TestSimpleTableWithEnum of TestSimpleTableWithEnum.t Rt.wip
+        | `MyGameExample2Monster of Example2.Monster.t Rt.wip
+      ]
     end
 
     (* Union MyGame.Example.AnyAmbiguousAliases (//monster_test.fbs) *)
@@ -352,6 +380,13 @@ module rec MyGame : sig
         | `M3 of Monster.obj
         | `Unknown of int
       ]
+
+      type wip = [
+        | `None_
+        | `M1 of Monster.t Rt.wip
+        | `M2 of Monster.t Rt.wip
+        | `M3 of Monster.t Rt.wip
+      ]
     end
 
     (* Union MyGame.Example.AnyUniqueAliases (//monster_test.fbs) *)
@@ -372,6 +407,13 @@ module rec MyGame : sig
         | `Ts of TestSimpleTableWithEnum.obj
         | `M2 of Example2.Monster.obj
         | `Unknown of int
+      ]
+
+      type wip = [
+        | `None_
+        | `M of Monster.t Rt.wip
+        | `Ts of TestSimpleTableWithEnum.t Rt.wip
+        | `M2 of Example2.Monster.t Rt.wip
       ]
     end
 
@@ -449,6 +491,7 @@ module rec MyGame : sig
         c : Ability.obj;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -477,10 +520,13 @@ module rec MyGame : sig
         val add_color : Color.t -> t -> t
       end
 
+      val create : ?color:Color.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         color : Color.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -509,6 +555,7 @@ module rec MyGame : sig
         test3 : Test.obj;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -527,6 +574,7 @@ module rec MyGame : sig
         a : StructOfStructs.obj;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -693,6 +741,8 @@ module rec MyGame : sig
         val add_double_inf_default : Rt.Double.t -> t -> t
       end
 
+      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?test:Any.wip -> ?test4:Test.Vector.t Rt.wip -> ?testarrayofstring:Rt.String.Vector.t Rt.wip -> ?testarrayoftables:Monster.Vector.t Rt.wip -> ?enemy:Monster.t Rt.wip -> ?testnestedflatbuffer:Rt.UByte.Vector.t Rt.wip -> ?testempty:Stat.t Rt.wip -> ?testbool:Rt.Bool.t -> ?testhashs32_fnv1:Rt.Int.t -> ?testhashu32_fnv1:Rt.UInt.t -> ?testhashs64_fnv1:Rt.Long.t -> ?testhashu64_fnv1:Rt.ULong.t -> ?testhashs32_fnv1_a:Rt.Int.t -> ?testhashu32_fnv1_a:Rt.UInt.t -> ?testhashs64_fnv1_a:Rt.Long.t -> ?testhashu64_fnv1_a:Rt.ULong.t -> ?testarrayofbools:Rt.Bool.Vector.t Rt.wip -> ?testf:Rt.Float.t -> ?testf2:Rt.Float.t -> ?testf3:Rt.Float.t -> ?testarrayofstring2:Rt.String.Vector.t Rt.wip -> ?testarrayofsortedstruct:Ability.Vector.t Rt.wip -> ?flex:Rt.UByte.Vector.t Rt.wip -> ?test5:Test.Vector.t Rt.wip -> ?vector_of_longs:Rt.Long.Vector.t Rt.wip -> ?vector_of_doubles:Rt.Double.Vector.t Rt.wip -> ?parent_namespace_test:InParentNamespace.t Rt.wip -> ?vector_of_referrables:Referrable.Vector.t Rt.wip -> ?single_weak_reference:Rt.ULong.t -> ?vector_of_weak_references:Rt.ULong.Vector.t Rt.wip -> ?vector_of_strong_referrables:Referrable.Vector.t Rt.wip -> ?co_owning_reference:Rt.ULong.t -> ?vector_of_co_owning_references:Rt.ULong.Vector.t Rt.wip -> ?non_owning_reference:Rt.ULong.t -> ?vector_of_non_owning_references:Rt.ULong.Vector.t Rt.wip -> ?any_unique:AnyUniqueAliases.wip -> ?any_ambiguous:AnyAmbiguousAliases.wip -> ?vector_of_enums:Color.Vector.t Rt.wip -> ?signed_enum:Race.t -> ?testrequirednestedflatbuffer:Rt.UByte.Vector.t Rt.wip -> ?scalar_key_sorted_tables:Stat.Vector.t Rt.wip -> ?native_inline:Test.t -> ?long_enum_non_enum_default:LongEnum.t -> ?long_enum_normal_default:LongEnum.t -> ?nan_default:Rt.Float.t -> ?inf_default:Rt.Float.t -> ?positive_inf_default:Rt.Float.t -> ?infinity_default:Rt.Float.t -> ?positive_infinity_default:Rt.Float.t -> ?negative_inf_default:Rt.Float.t -> ?negative_infinity_default:Rt.Float.t -> ?double_inf_default:Rt.Double.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         pos : Vec3.obj option;
         mana : Rt.Short.t;
@@ -754,6 +804,7 @@ module rec MyGame : sig
         double_inf_default : Rt.Double.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -784,10 +835,13 @@ and TableA : sig
     val add_b : MyGame.OtherNameSpace.TableB.t Rt.wip -> t -> t
   end
 
+  val create : ?b:MyGame.OtherNameSpace.TableB.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     b : MyGame.OtherNameSpace.TableB.obj option;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end

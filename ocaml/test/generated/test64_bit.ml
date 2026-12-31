@@ -59,6 +59,7 @@ module rec LeafStruct : sig
     b : Rt.Double.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
 end = struct
@@ -76,6 +77,10 @@ end = struct
     b : Rt.Double.t;
   }
 
+  let default_obj () : obj = {
+    a = Rt.Int.of_default 0L;
+    b = Rt.Double.of_default 0.0;
+  }
   let unpack b__ s__ : obj = {
     a = a b__ s__;
     b = b b__ s__;
@@ -108,10 +113,13 @@ and WrapperTable : sig
     val add_vector : Rt.Byte.Vector.t Rt.wip -> t -> t
   end
 
+  val create : ?vector:Rt.Byte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     vector : Rt.Byte.t array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -141,10 +149,18 @@ end = struct
     let add_vector = Rt.Ref64.push_slot 0
   end
 
+  let create ?vector b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match vector with None -> t__ | Some v__ -> Builder.add_vector v__ t__ in
+    Builder.finish t__
+
   type obj = {
     vector : Rt.Byte.t array;
   }
 
+  let default_obj () : obj = {
+    vector = [||];
+  }
   let unpack b__ o__ : obj = {
     vector = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Byte.Vector.to_array b__ v) (vector b__ o__);
   }
@@ -201,6 +217,8 @@ and RootTable : sig
     val add_forced_aligned_vector : Rt.UByte.Vector64.t Rt.wip -> t -> t
   end
 
+  val create : ?far_vector:Rt.UByte.Vector.t Rt.wip -> ?a:Rt.Int.t -> ?far_string:Rt.String.t Rt.wip -> ?big_bool_vector:Rt.UByte.Vector64.t Rt.wip -> ?big_vector:Rt.UByte.Vector64.t Rt.wip -> ?near_string:Rt.String.t Rt.wip -> ?nested_root:Rt.UByte.Vector64.t Rt.wip -> ?far_struct_vector:LeafStruct.Vector.t Rt.wip -> ?big_struct_vector:LeafStruct.Vector64.t Rt.wip -> ?many_vectors:WrapperTable.Vector.t Rt.wip -> ?forced_aligned_vector:Rt.UByte.Vector64.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     far_vector : string;
     a : Rt.Int.t;
@@ -215,6 +233,7 @@ and RootTable : sig
     forced_aligned_vector : string;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -265,6 +284,21 @@ end = struct
     let add_forced_aligned_vector = Rt.Ref64.push_slot 10
   end
 
+  let create ?far_vector ?(a = Rt.Int.of_default 0L) ?far_string ?big_bool_vector ?big_vector ?near_string ?nested_root ?far_struct_vector ?big_struct_vector ?many_vectors ?forced_aligned_vector b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match far_vector with None -> t__ | Some v__ -> Builder.add_far_vector v__ t__ in
+    let t__ = Builder.add_a a t__ in
+    let t__ = match far_string with None -> t__ | Some v__ -> Builder.add_far_string v__ t__ in
+    let t__ = match big_bool_vector with None -> t__ | Some v__ -> Builder.add_big_bool_vector v__ t__ in
+    let t__ = match big_vector with None -> t__ | Some v__ -> Builder.add_big_vector v__ t__ in
+    let t__ = match near_string with None -> t__ | Some v__ -> Builder.add_near_string v__ t__ in
+    let t__ = match nested_root with None -> t__ | Some v__ -> Builder.add_nested_root v__ t__ in
+    let t__ = match far_struct_vector with None -> t__ | Some v__ -> Builder.add_far_struct_vector v__ t__ in
+    let t__ = match big_struct_vector with None -> t__ | Some v__ -> Builder.add_big_struct_vector v__ t__ in
+    let t__ = match many_vectors with None -> t__ | Some v__ -> Builder.add_many_vectors v__ t__ in
+    let t__ = match forced_aligned_vector with None -> t__ | Some v__ -> Builder.add_forced_aligned_vector v__ t__ in
+    Builder.finish t__
+
   type obj = {
     far_vector : string;
     a : Rt.Int.t;
@@ -279,6 +313,19 @@ end = struct
     forced_aligned_vector : string;
   }
 
+  let default_obj () : obj = {
+    far_vector = "";
+    a = Rt.Int.of_default 0L;
+    far_string = None;
+    big_bool_vector = "";
+    big_vector = "";
+    near_string = None;
+    nested_root = "";
+    far_struct_vector = [||];
+    big_struct_vector = [||];
+    many_vectors = [||];
+    forced_aligned_vector = "";
+  }
   let unpack b__ o__ : obj = {
     far_vector = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (far_vector b__ o__);
     a = a b__ o__;

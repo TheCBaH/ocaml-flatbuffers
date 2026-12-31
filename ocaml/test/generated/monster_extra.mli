@@ -52,6 +52,8 @@ module rec MyGame : sig
       val add_fvec : Rt.Float.Vector.t Rt.wip -> t -> t
     end
 
+    val create : ?d0:Rt.Double.t -> ?d1:Rt.Double.t -> ?d2:Rt.Double.t -> ?d3:Rt.Double.t -> ?f0:Rt.Float.t -> ?f1:Rt.Float.t -> ?f2:Rt.Float.t -> ?f3:Rt.Float.t -> ?dvec:Rt.Double.Vector.t Rt.wip -> ?fvec:Rt.Float.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       d0 : Rt.Double.t;
       d1 : Rt.Double.t;
@@ -65,6 +67,7 @@ module rec MyGame : sig
       fvec : Rt.Float.t array;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end

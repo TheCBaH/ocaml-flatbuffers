@@ -87,6 +87,7 @@ module rec UnionVector : sig
       y : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end
@@ -115,10 +116,13 @@ module rec UnionVector : sig
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : ?name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -147,10 +151,13 @@ module rec UnionVector : sig
       val add_damage : Rt.Int.t -> t -> t
     end
 
+    val create : ?damage:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       damage : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -231,12 +238,15 @@ module rec UnionVector : sig
       val add_featured_point : Point.t Rt.wip -> t -> t
     end
 
+    val create : ?items:Builder.items_prepared -> required_items:Builder.required_items_prepared -> ?featured:Item.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       items : Item.obj array;
       required_items : Item.obj array;
       featured : Item.obj;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -259,6 +269,7 @@ end = struct
       y : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end = struct
@@ -278,6 +289,10 @@ end = struct
       y : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      x = Rt.Int.of_default 0L;
+      y = Rt.Int.of_default 0L;
+    }
     let unpack b__ s__ : obj = {
       x = x b__ s__;
       y = y b__ s__;
@@ -310,10 +325,13 @@ end = struct
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : ?name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -343,10 +361,18 @@ end = struct
       let add_name = Rt.Ref.push_slot 0
     end
 
+    let create ?name b__ =
+      let t__ = Builder.start b__ in
+      let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+      Builder.finish t__
+
     type obj = {
       name : string option;
     }
 
+    let default_obj () : obj = {
+      name = None;
+    }
     let unpack b__ o__ : obj = {
       name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
     }
@@ -382,10 +408,13 @@ end = struct
       val add_damage : Rt.Int.t -> t -> t
     end
 
+    val create : ?damage:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       damage : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -415,10 +444,18 @@ end = struct
       let add_damage = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
     end
 
+    let create ?(damage = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_damage damage t__ in
+      Builder.finish t__
+
     type obj = {
       damage : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      damage = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       damage = damage b__ o__;
     }
@@ -541,12 +578,15 @@ end = struct
       val add_featured_point : Point.t Rt.wip -> t -> t
     end
 
+    val create : ?items:Builder.items_prepared -> required_items:Builder.required_items_prepared -> ?featured:Item.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       items : Item.obj array;
       required_items : Item.obj array;
       featured : Item.obj;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -647,12 +687,30 @@ end = struct
       let add_featured_point = Rt.Ref.push_union 4 5 Item.point
     end
 
+    let create ?items ~required_items ?featured b__ =
+      let t__ = Builder.start b__ in
+      let t__ = match items with None -> t__ | Some v__ -> Builder.add_items v__ t__ in
+      let t__ = Builder.add_required_items required_items t__ in
+      let t__ = match featured with None -> t__ | Some v__ -> (match v__ with
+        | `None_ -> t__
+        | `Sword v__ -> Builder.add_featured_sword v__ t__
+        | `Spell v__ -> Builder.add_featured_spell v__ t__
+        | `Label v__ -> Builder.add_featured_label v__ t__
+        | `Point v__ -> Builder.add_featured_point v__ t__
+        ) in
+      Builder.finish t__
+
     type obj = {
       items : Item.obj array;
       required_items : Item.obj array;
       featured : Item.obj;
     }
 
+    let default_obj () : obj = {
+      items = [||];
+      required_items = [||];
+      featured = `None_;
+    }
     let unpack b__ o__ : obj = {
       items = Array.init (items_length b__ o__) (fun i -> items ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
       required_items = Array.init (required_items_length b__ o__) (fun i -> required_items ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);

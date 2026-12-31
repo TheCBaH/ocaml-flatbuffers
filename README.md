@@ -105,6 +105,15 @@ identifier is written and checked only for its `root_type`, which also has
 `Rt.ULong` have `to_int`, `of_int`, `compare` and `to_string`, which treat them
 as unsigned.
 
+`create` builds a table in one call, with a labelled argument for each field;
+required fields are not optional. `default_obj ()` is the object of an empty
+table, so that `pack b { (default_obj ()) with hp = 7 }` sets one field. It has
+no value for required fields that form a cycle.
+
+```ocaml
+let weapon = Weapon.create ~name:(Rt.String.create b "Axe") ~damage:5 b
+```
+
 A builder omits scalars equal to their default.
 `Rt.Builder.create ~force_defaults:true ()` writes them all.
 

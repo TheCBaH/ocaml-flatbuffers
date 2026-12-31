@@ -168,9 +168,9 @@ std::set<std::string> OCamlKeywords() {
            // Generator-synthesized identifiers (snake_case — fields/functions)
            "obj", "unpack", "pack", "to_string", "extension", "identifier",
            "root", "finish_buf", "has_identifier", "lookup_by_key",
-           "finish_view", "verify", "root_verified",
+           "finish_view", "verify", "root_verified", "create", "default_obj",
            // Modules the generated code refers to
-           "Array", "Flatbuffers", "Int64", "List", "Option", "String",
+           "Array", "Flatbuffers", "Int64", "List", "Option", "Stdlib", "String",
            // Generator-synthesized identifiers (UpperCamel — modules)
            "Rt", "Builder", "Vector", "Vector64", "Verify", "Verifier",
            "Struct", "Union" };
@@ -940,22 +940,20 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     } else {
       const std::string enum_name = enum_def->name()->str();
       if (!options_.ocaml_no_object_api) GenerateUnionObj(enum_def, level, intf, impl);
-      if (IsUnionVectorEnum(enum_def)) {
-        std::string wip_def = indent + "type wip = [\n";
-        ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
-          const auto variant = ObjVariantName(e->name()->str());
-          if (e->union_type()->base_type() == r::None) {
-            wip_def += indent + "  | `" + variant + "\n";
-          } else {
-            wip_def += indent + "  | `" + variant + " of " +
-                       GenerateUnionBuilderType(e->union_type(), enum_name) +
-                       "\n";
-          }
-        });
-        wip_def += indent + "]\n";
-        intf += "\n" + wip_def;
-        impl += "\n" + wip_def;
-      }
+      std::string wip_def = indent + "type wip = [\n";
+      ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
+        const auto variant = ObjVariantName(e->name()->str());
+        if (e->union_type()->base_type() == r::None) {
+          wip_def += indent + "  | `" + variant + "\n";
+        } else {
+          wip_def += indent + "  | `" + variant + " of " +
+                     GenerateUnionBuilderType(e->union_type(), enum_name) +
+                     "\n";
+        }
+      });
+      wip_def += indent + "]\n";
+      intf += "\n" + wip_def;
+      impl += "\n" + wip_def;
     }
   }
 
@@ -1530,11 +1528,188 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       });
       impl += indent + "end\n";
       intf += indent + "end\n";
+
+      GenerateCreate(object, level, intf, impl);
     }
 
     if (!options_.ocaml_no_object_api) {
       GenerateObjectApi(object, level, intf, impl);
     }
+  }
+
+  // A whole table in one call, over the `Builder` functions. Arguments are
+  // added in field order, as `pack` does.
+  void GenerateCreate(const r::Object *object, int level, std::string &intf,
+                      std::string &impl) {
+    const std::string indent = Indent(level);
+    const std::string body = Indent(level + 1);
+    std::string obj_ns;
+    namer_.Denamespace(object->name()->str(), obj_ns);
+    std::string types, params, adds;
+    ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
+      if (field->deprecated() || IsUnionTypeField(field)) return;
+      const std::string name = namer_.Field(*field);
+      const std::string fn = namer_.Function(name);
+      const r::BaseType bt = field->type()->base_type();
+      const bool required = field->required();
+      const bool has_default = IsScalar(bt) && !field->optional();
+
+      std::string type;
+      if (IsUnionVectorField(field)) {
+        type = "Builder." + fn + "_prepared";
+      } else if (bt == r::Union) {
+        type = GenerateIntfNs(field->type(), obj_ns) + ".wip";
+      } else {
+        type = GenerateBuilderType(field->type(), obj_ns);
+      }
+      types += (required ? "" : "?") + name + ":" + type + " -> ";
+
+      if (has_default) {
+        std::string value = GenerateDefault(field);
+        // Qualified: an earlier argument may be called `nan` or `infinity`.
+        for (const char *special : { "nan", "infinity", "neg_infinity" }) {
+          if (value == std::string("of_default ") + special) {
+            value = std::string("of_default Stdlib.") + special;
+          }
+        }
+        params += " ?(" + name + " = " + GenerateImplNs(field->type()) + "." +
+                  value + ")";
+      } else {
+        params += (required ? " ~" : " ?") + name;
+      }
+
+      const bool given = has_default || required;
+      const std::string value = given ? name : "v__";
+      std::string add;
+      if (bt == r::Union) {
+        add = "(match " + value + " with\n";
+        ForAllEnumValues(GetEnum(field->type()), [&](const r::EnumVal *e) {
+          const auto variant = ObjVariantName(e->name()->str());
+          if (e->union_type()->base_type() == r::None) {
+            add += body + "  | `" + variant + " -> t__\n";
+          } else {
+            add += body + "  | `" + variant + " v__ -> Builder.add_" + fn +
+                   "_" + namer_.Variant(e->name()->str()) + " v__ t__\n";
+          }
+        });
+        add += body + "  )";
+      } else {
+        add = "Builder.add_" + fn + " " + value + " t__";
+      }
+      adds += body + "let t__ = ";
+      if (!given) adds += "match " + name + " with None -> t__ | Some v__ -> ";
+      adds += add + " in\n";
+    });
+
+    intf += "\n" + indent + "val create : " + types + "Rt.Builder.t -> t " +
+            RuntimeNS + ".wip\n";
+    impl += "\n" + indent + "let create" + params + " b__ =\n" + body +
+            "let t__ = Builder.start b__ in\n" + adds + body +
+            "Builder.finish t__\n";
+  }
+
+  // The member a required union defaults to, or null when none has a default.
+  const r::EnumVal *DefaultMember(const r::Enum *enum_def,
+                                  std::set<const r::Object *> &visiting) {
+    const r::EnumVal *found = nullptr;
+    ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
+      const r::BaseType bt = e->union_type()->base_type();
+      if (found || bt == r::None) return;
+      if (bt != r::Obj ||
+          HasDefaultObj(GetObject(e->union_type()), visiting)) {
+        found = e;
+      }
+    });
+    return found;
+  }
+
+  // False when required fields form a cycle: no finite object exists.
+  bool HasDefaultObj(const r::Object *object,
+                     std::set<const r::Object *> &visiting) {
+    if (object->is_struct()) return true;
+    if (!visiting.insert(object).second) return false;
+    bool result = true;
+    ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
+      if (field->deprecated() || !field->required()) return;
+      const r::BaseType bt = field->type()->base_type();
+      if (bt == r::Obj &&
+          !HasDefaultObj(GetObject(field->type()), visiting)) {
+        result = false;
+      }
+      if (bt == r::Union && !DefaultMember(GetEnum(field->type()), visiting)) {
+        result = false;
+      }
+    });
+    visiting.erase(object);
+    return result;
+  }
+
+  // The value of a field that is absent from a buffer, in the object API.
+  std::string DefaultObjValue(const r::Field *field, const std::string &in_ns,
+                              bool is_struct) {
+    const r::BaseType bt = field->type()->base_type();
+    auto child = [&](const r::Object *object) {
+      return NsRef(NamespaceRelComponents(object->name()->str(), in_ns),
+                   "default_obj") +
+             " ()";
+    };
+    if (bt == r::Array) {
+      const r::BaseType elem = field->type()->element();
+      std::string value;
+      if (elem == r::Obj) {
+        value = child(GetObject(field->type(), true));
+      } else {
+        value = GenerateImplNs(field->type(), true) + ".of_default " +
+                (IsBool(elem)            ? "false"
+                 : IsFloatingPoint(elem) ? "0.0"
+                                         : "0L");
+      }
+      return "Array.init " + NumToString(field->type()->fixed_length()) +
+             " (fun _ -> " + value + ")";
+    }
+    const bool absent = !is_struct && field->optional();
+    if (IsScalar(bt)) {
+      if (absent) return "None";
+      return GenerateImplNs(field->type()) + "." + GenerateDefault(field);
+    }
+    if (bt == r::String) return absent ? "None" : "\"\"";
+    if (bt == r::Obj) {
+      if (!is_struct && !field->required()) return "None";
+      return child(GetObject(field->type()));
+    }
+    if (bt == r::Vector || bt == r::Vector64) {
+      return IsByteString(field->type()) ? "\"\"" : "[||]";
+    }
+    if (bt == r::Union) {
+      if (!field->required()) return "`" + ObjVariantName("NONE");
+      std::set<const r::Object *> visiting;
+      const r::EnumVal *e = DefaultMember(GetEnum(field->type()), visiting);
+      const std::string value = e->union_type()->base_type() == r::Obj
+                                    ? "(" + child(GetObject(e->union_type())) +
+                                          ")"
+                                    : "\"\"";
+      return "`" + ObjVariantName(e->name()->str()) + " " + value;
+    }
+    return "{{ ERROR DefaultObjValue }}";
+  }
+
+  void GenerateDefaultObj(const r::Object *object, int level, std::string &intf,
+                          std::string &impl) {
+    std::set<const r::Object *> visiting;
+    if (!HasDefaultObj(object, visiting)) return;
+    const std::string indent = Indent(level);
+    const std::string obj_name = object->name()->str();
+    std::string fields;
+    ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
+      if (field->deprecated() || IsUnionTypeField(field)) return;
+      fields += indent + "  " + namer_.Field(*field) + " = " +
+                DefaultObjValue(field, obj_name, object->is_struct()) + ";\n";
+    });
+    // A function, so that the recursive modules hold functions only and each
+    // caller gets its own arrays.
+    intf += indent + "val default_obj : unit -> obj\n";
+    impl += indent + "let default_obj () : obj = " +
+            (fields.empty() ? "()\n" : "{\n" + fields + indent + "}\n");
   }
 
   void GenerateObjectApi(const r::Object *object, int level, std::string &intf,
@@ -1566,6 +1741,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         impl += "\n" + obj_def;
         intf += "\n" + obj_def;
       }
+
+      GenerateDefaultObj(object, level, intf, impl);
 
       if (n_obj_fields == 0) {
         if (object->is_struct()) {
@@ -2012,6 +2189,11 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       if (field->optional()) {
         impl += ind + "let " + fname + "' = Option.map (fun s -> " +
                 RuntimeNS + ".String.create b__ s) obj." + fname + " in\n";
+      } else if (!field->required()) {
+        // Absent reads as the empty default.
+        impl += ind + "let " + fname + "' = if obj." + fname +
+                " = \"\" then None else Some (" + RuntimeNS +
+                ".String.create b__ obj." + fname + ") in\n";
       } else {
         impl += ind + "let " + fname + "' = " + RuntimeNS +
                 ".String.create b__ obj." + fname + " in\n";
@@ -2188,7 +2370,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
     // String (prepared offset)
     if (bt == r::String) {
-      if (field->optional()) {
+      if (!field->required()) {
         impl += ind + "let t = match " + fname +
                 "' with None -> t | Some off -> Builder.add_" + fname +
                 " off t in\n";

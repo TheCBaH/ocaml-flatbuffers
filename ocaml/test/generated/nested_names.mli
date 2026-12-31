@@ -32,10 +32,13 @@ module rec Nested : sig
         val add_x : Rt.Int.t -> t -> t
       end
 
+      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -66,10 +69,13 @@ module rec Nested : sig
         val add_x : Rt.Int.t -> t -> t
       end
 
+      val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         x : Rt.Int.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -110,6 +116,8 @@ module rec Nested : sig
         val add_partial : Rt.UByte.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?local:Rt.UByte.Vector.t Rt.wip -> ?qualified:Rt.UByte.Vector.t Rt.wip -> ?other:Rt.UByte.Vector.t Rt.wip -> ?partial:Rt.UByte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         local : string;
         qualified : string;
@@ -117,6 +125,7 @@ module rec Nested : sig
         partial : string;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end

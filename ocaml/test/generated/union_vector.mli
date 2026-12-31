@@ -25,6 +25,7 @@ module rec UnionVector : sig
       y : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end
@@ -53,10 +54,13 @@ module rec UnionVector : sig
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : ?name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -85,10 +89,13 @@ module rec UnionVector : sig
       val add_damage : Rt.Int.t -> t -> t
     end
 
+    val create : ?damage:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       damage : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -171,12 +178,15 @@ module rec UnionVector : sig
       val add_featured_point : Point.t Rt.wip -> t -> t
     end
 
+    val create : ?items:Builder.items_prepared -> required_items:Builder.required_items_prepared -> ?featured:Item.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       items : Item.obj array;
       required_items : Item.obj array;
       featured : Item.obj;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end

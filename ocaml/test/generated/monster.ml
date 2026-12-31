@@ -75,6 +75,7 @@ module rec MyGame : sig
         z : Rt.Float.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -105,11 +106,14 @@ module rec MyGame : sig
         val add_damage : Rt.Short.t -> t -> t
       end
 
+      val create : ?name:Rt.String.t Rt.wip -> ?damage:Rt.Short.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         name : string option;
         damage : Rt.Short.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -143,6 +147,11 @@ module rec MyGame : sig
         | `None_
         | `Weapon of Weapon.obj
         | `Unknown of int
+      ]
+
+      type wip = [
+        | `None_
+        | `Weapon of Weapon.t Rt.wip
       ]
     end
 
@@ -187,6 +196,8 @@ module rec MyGame : sig
         val add_path : Vec3.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> ?name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?weapons:Weapon.Vector.t Rt.wip -> ?equipped:Equipment.wip -> ?path:Vec3.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         pos : Vec3.obj option;
         mana : Rt.Short.t;
@@ -199,6 +210,7 @@ module rec MyGame : sig
         path : Vec3.obj array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -223,6 +235,7 @@ end = struct
         z : Rt.Float.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -253,11 +266,14 @@ end = struct
         val add_damage : Rt.Short.t -> t -> t
       end
 
+      val create : ?name:Rt.String.t Rt.wip -> ?damage:Rt.Short.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         name : string option;
         damage : Rt.Short.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -291,6 +307,11 @@ end = struct
         | `None_
         | `Weapon of Weapon.obj
         | `Unknown of int
+      ]
+
+      type wip = [
+        | `None_
+        | `Weapon of Weapon.t Rt.wip
       ]
     end
 
@@ -335,6 +356,8 @@ end = struct
         val add_path : Vec3.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> ?name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?weapons:Weapon.Vector.t Rt.wip -> ?equipped:Equipment.wip -> ?path:Vec3.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         pos : Vec3.obj option;
         mana : Rt.Short.t;
@@ -347,6 +370,7 @@ end = struct
         path : Vec3.obj array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -369,6 +393,7 @@ end = struct
         z : Rt.Float.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end = struct
@@ -388,6 +413,11 @@ end = struct
         z : Rt.Float.t;
       }
 
+      let default_obj () : obj = {
+        x = Rt.Float.of_default 0.0;
+        y = Rt.Float.of_default 0.0;
+        z = Rt.Float.of_default 0.0;
+      }
       let unpack b__ s__ : obj = {
         x = x b__ s__;
         y = y b__ s__;
@@ -423,11 +453,14 @@ end = struct
         val add_damage : Rt.Short.t -> t -> t
       end
 
+      val create : ?name:Rt.String.t Rt.wip -> ?damage:Rt.Short.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         name : string option;
         damage : Rt.Short.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end = struct
@@ -459,11 +492,21 @@ end = struct
         let add_damage = Rt.Short.(push_slot_default 1 ~default:(of_default 0L))
       end
 
+      let create ?name ?(damage = Rt.Short.of_default 0L) b__ =
+        let t__ = Builder.start b__ in
+        let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+        let t__ = Builder.add_damage damage t__ in
+        Builder.finish t__
+
       type obj = {
         name : string option;
         damage : Rt.Short.t;
       }
 
+      let default_obj () : obj = {
+        name = None;
+        damage = Rt.Short.of_default 0L;
+      }
       let unpack b__ o__ : obj = {
         name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
         damage = damage b__ o__;
@@ -525,6 +568,11 @@ end = struct
         | `Weapon of Weapon.obj
         | `Unknown of int
       ]
+
+      type wip = [
+        | `None_
+        | `Weapon of Weapon.t Rt.wip
+      ]
     end = struct
       type t = Rt.UType.t
 
@@ -543,6 +591,11 @@ end = struct
         | `None_
         | `Weapon of Weapon.obj
         | `Unknown of int
+      ]
+
+      type wip = [
+        | `None_
+        | `Weapon of Weapon.t Rt.wip
       ]
     end
 
@@ -587,6 +640,8 @@ end = struct
         val add_path : Vec3.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> ?name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?weapons:Weapon.Vector.t Rt.wip -> ?equipped:Equipment.wip -> ?path:Vec3.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         pos : Vec3.obj option;
         mana : Rt.Short.t;
@@ -599,6 +654,7 @@ end = struct
         path : Vec3.obj array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end = struct
@@ -645,6 +701,22 @@ end = struct
         let add_path = Rt.Ref.push_slot 10
       end
 
+      let create ?pos ?(mana = Rt.Short.of_default 150L) ?(hp = Rt.Short.of_default 100L) ?name ?inventory ?(color = Rt.Byte.of_default 2L) ?weapons ?equipped ?path b__ =
+        let t__ = Builder.start b__ in
+        let t__ = match pos with None -> t__ | Some v__ -> Builder.add_pos v__ t__ in
+        let t__ = Builder.add_mana mana t__ in
+        let t__ = Builder.add_hp hp t__ in
+        let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+        let t__ = match inventory with None -> t__ | Some v__ -> Builder.add_inventory v__ t__ in
+        let t__ = Builder.add_color color t__ in
+        let t__ = match weapons with None -> t__ | Some v__ -> Builder.add_weapons v__ t__ in
+        let t__ = match equipped with None -> t__ | Some v__ -> (match v__ with
+          | `None_ -> t__
+          | `Weapon v__ -> Builder.add_equipped_weapon v__ t__
+          ) in
+        let t__ = match path with None -> t__ | Some v__ -> Builder.add_path v__ t__ in
+        Builder.finish t__
+
       type obj = {
         pos : Vec3.obj option;
         mana : Rt.Short.t;
@@ -657,6 +729,17 @@ end = struct
         path : Vec3.obj array;
       }
 
+      let default_obj () : obj = {
+        pos = None;
+        mana = Rt.Short.of_default 150L;
+        hp = Rt.Short.of_default 100L;
+        name = None;
+        inventory = "";
+        color = Rt.Byte.of_default 2L;
+        weapons = [||];
+        equipped = `None_;
+        path = [||];
+      }
       let unpack b__ o__ : obj = {
         pos = Rt.Option.fold ~none:None ~some:(fun x -> Some (Vec3.unpack b__ x)) (pos b__ o__);
         mana = mana b__ o__;

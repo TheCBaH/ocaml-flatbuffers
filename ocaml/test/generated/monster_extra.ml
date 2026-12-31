@@ -72,6 +72,8 @@ module rec MyGame : sig
       val add_fvec : Rt.Float.Vector.t Rt.wip -> t -> t
     end
 
+    val create : ?d0:Rt.Double.t -> ?d1:Rt.Double.t -> ?d2:Rt.Double.t -> ?d3:Rt.Double.t -> ?f0:Rt.Float.t -> ?f1:Rt.Float.t -> ?f2:Rt.Float.t -> ?f3:Rt.Float.t -> ?dvec:Rt.Double.Vector.t Rt.wip -> ?fvec:Rt.Float.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       d0 : Rt.Double.t;
       d1 : Rt.Double.t;
@@ -85,6 +87,7 @@ module rec MyGame : sig
       fvec : Rt.Float.t array;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -132,6 +135,8 @@ end = struct
       val add_fvec : Rt.Float.Vector.t Rt.wip -> t -> t
     end
 
+    val create : ?d0:Rt.Double.t -> ?d1:Rt.Double.t -> ?d2:Rt.Double.t -> ?d3:Rt.Double.t -> ?f0:Rt.Float.t -> ?f1:Rt.Float.t -> ?f2:Rt.Float.t -> ?f3:Rt.Float.t -> ?dvec:Rt.Double.Vector.t Rt.wip -> ?fvec:Rt.Float.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       d0 : Rt.Double.t;
       d1 : Rt.Double.t;
@@ -145,6 +150,7 @@ end = struct
       fvec : Rt.Float.t array;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -193,6 +199,20 @@ end = struct
       let add_fvec = Rt.Ref.push_slot 9
     end
 
+    let create ?(d0 = Rt.Double.of_default Stdlib.nan) ?(d1 = Rt.Double.of_default Stdlib.nan) ?(d2 = Rt.Double.of_default Stdlib.infinity) ?(d3 = Rt.Double.of_default Stdlib.neg_infinity) ?(f0 = Rt.Float.of_default Stdlib.nan) ?(f1 = Rt.Float.of_default Stdlib.nan) ?(f2 = Rt.Float.of_default Stdlib.infinity) ?(f3 = Rt.Float.of_default Stdlib.neg_infinity) ?dvec ?fvec b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_d0 d0 t__ in
+      let t__ = Builder.add_d1 d1 t__ in
+      let t__ = Builder.add_d2 d2 t__ in
+      let t__ = Builder.add_d3 d3 t__ in
+      let t__ = Builder.add_f0 f0 t__ in
+      let t__ = Builder.add_f1 f1 t__ in
+      let t__ = Builder.add_f2 f2 t__ in
+      let t__ = Builder.add_f3 f3 t__ in
+      let t__ = match dvec with None -> t__ | Some v__ -> Builder.add_dvec v__ t__ in
+      let t__ = match fvec with None -> t__ | Some v__ -> Builder.add_fvec v__ t__ in
+      Builder.finish t__
+
     type obj = {
       d0 : Rt.Double.t;
       d1 : Rt.Double.t;
@@ -206,6 +226,18 @@ end = struct
       fvec : Rt.Float.t array;
     }
 
+    let default_obj () : obj = {
+      d0 = Rt.Double.of_default nan;
+      d1 = Rt.Double.of_default nan;
+      d2 = Rt.Double.of_default infinity;
+      d3 = Rt.Double.of_default neg_infinity;
+      f0 = Rt.Float.of_default nan;
+      f1 = Rt.Float.of_default nan;
+      f2 = Rt.Float.of_default infinity;
+      f3 = Rt.Float.of_default neg_infinity;
+      dvec = [||];
+      fvec = [||];
+    }
     let unpack b__ o__ : obj = {
       d0 = d0 b__ o__;
       d1 = d1 b__ o__;

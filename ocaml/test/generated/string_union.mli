@@ -30,10 +30,13 @@ module rec Greeting : sig
     val add_message : Rt.String.t Rt.wip -> t -> t
   end
 
+  val create : ?message:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     message : string option;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end
@@ -54,6 +57,12 @@ and Content : sig
     | `Greeting of Greeting.obj
     | `Name of string
     | `Unknown of int
+  ]
+
+  type wip = [
+    | `None_
+    | `Greeting of Greeting.t Rt.wip
+    | `Name of Rt.String.t Rt.wip
   ]
 end
 
@@ -85,10 +94,13 @@ and Envelope : sig
     val add_content_name : Rt.String.t Rt.wip -> t -> t
   end
 
+  val create : ?content:Content.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     content : Content.obj;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end

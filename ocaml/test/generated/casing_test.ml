@@ -83,12 +83,15 @@ module rec Casing : sig
       val add_padding : Rt.Int.t -> t -> t
     end
 
+    val create : ?stride_w:Rt.Int.t -> ?stride_h:Rt.Int.t -> ?padding:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       stride_w : Rt.Int.t;
       stride_h : Rt.Int.t;
       padding : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -119,11 +122,14 @@ module rec Casing : sig
       val add_cell_clip : Rt.Float.t -> t -> t
     end
 
+    val create : ?num_units:Rt.Int.t -> ?cell_clip:Rt.Float.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       num_units : Rt.Int.t;
       cell_clip : Rt.Float.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -154,11 +160,14 @@ module rec Casing : sig
       val add_time_major : Rt.Bool.t -> t -> t
     end
 
+    val create : ?hidden_size:Rt.Int.t -> ?time_major:Rt.Bool.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       hidden_size : Rt.Int.t;
       time_major : Rt.Bool.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -189,11 +198,14 @@ module rec Casing : sig
       val add_activation : Rt.Int.t -> t -> t
     end
 
+    val create : ?rank:Rt.Int.t -> ?activation:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       rank : Rt.Int.t;
       activation : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -222,10 +234,13 @@ module rec Casing : sig
       val add_k : Rt.Int.t -> t -> t
     end
 
+    val create : ?k:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       k : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -264,6 +279,8 @@ module rec Casing : sig
       val add_svdf : Svdfparams.t Rt.wip -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> ?lstm:Lstmoptions.t Rt.wip -> ?rnn:Rnnconfig.t Rt.wip -> ?topk:TopKv2Params.t Rt.wip -> ?conv:Conv2Doptions.t Rt.wip -> ?svdf:Svdfparams.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
       lstm : Lstmoptions.obj option;
@@ -273,6 +290,7 @@ module rec Casing : sig
       svdf : Svdfparams.obj option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -305,12 +323,15 @@ end = struct
       val add_padding : Rt.Int.t -> t -> t
     end
 
+    val create : ?stride_w:Rt.Int.t -> ?stride_h:Rt.Int.t -> ?padding:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       stride_w : Rt.Int.t;
       stride_h : Rt.Int.t;
       padding : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -344,12 +365,24 @@ end = struct
       let add_padding = Rt.Int.(push_slot_default 2 ~default:(of_default 0L))
     end
 
+    let create ?(stride_w = Rt.Int.of_default 0L) ?(stride_h = Rt.Int.of_default 0L) ?(padding = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_stride_w stride_w t__ in
+      let t__ = Builder.add_stride_h stride_h t__ in
+      let t__ = Builder.add_padding padding t__ in
+      Builder.finish t__
+
     type obj = {
       stride_w : Rt.Int.t;
       stride_h : Rt.Int.t;
       padding : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      stride_w = Rt.Int.of_default 0L;
+      stride_h = Rt.Int.of_default 0L;
+      padding = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       stride_w = stride_w b__ o__;
       stride_h = stride_h b__ o__;
@@ -390,11 +423,14 @@ end = struct
       val add_cell_clip : Rt.Float.t -> t -> t
     end
 
+    val create : ?num_units:Rt.Int.t -> ?cell_clip:Rt.Float.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       num_units : Rt.Int.t;
       cell_clip : Rt.Float.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -426,11 +462,21 @@ end = struct
       let add_cell_clip = Rt.Float.(push_slot_default 1 ~default:(of_default 0.0))
     end
 
+    let create ?(num_units = Rt.Int.of_default 0L) ?(cell_clip = Rt.Float.of_default 0.0) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_num_units num_units t__ in
+      let t__ = Builder.add_cell_clip cell_clip t__ in
+      Builder.finish t__
+
     type obj = {
       num_units : Rt.Int.t;
       cell_clip : Rt.Float.t;
     }
 
+    let default_obj () : obj = {
+      num_units = Rt.Int.of_default 0L;
+      cell_clip = Rt.Float.of_default 0.0;
+    }
     let unpack b__ o__ : obj = {
       num_units = num_units b__ o__;
       cell_clip = cell_clip b__ o__;
@@ -469,11 +515,14 @@ end = struct
       val add_time_major : Rt.Bool.t -> t -> t
     end
 
+    val create : ?hidden_size:Rt.Int.t -> ?time_major:Rt.Bool.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       hidden_size : Rt.Int.t;
       time_major : Rt.Bool.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -505,11 +554,21 @@ end = struct
       let add_time_major = Rt.Bool.(push_slot_default 1 ~default:(of_default false))
     end
 
+    let create ?(hidden_size = Rt.Int.of_default 0L) ?(time_major = Rt.Bool.of_default false) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_hidden_size hidden_size t__ in
+      let t__ = Builder.add_time_major time_major t__ in
+      Builder.finish t__
+
     type obj = {
       hidden_size : Rt.Int.t;
       time_major : Rt.Bool.t;
     }
 
+    let default_obj () : obj = {
+      hidden_size = Rt.Int.of_default 0L;
+      time_major = Rt.Bool.of_default false;
+    }
     let unpack b__ o__ : obj = {
       hidden_size = hidden_size b__ o__;
       time_major = time_major b__ o__;
@@ -548,11 +607,14 @@ end = struct
       val add_activation : Rt.Int.t -> t -> t
     end
 
+    val create : ?rank:Rt.Int.t -> ?activation:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       rank : Rt.Int.t;
       activation : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -584,11 +646,21 @@ end = struct
       let add_activation = Rt.Int.(push_slot_default 1 ~default:(of_default 0L))
     end
 
+    let create ?(rank = Rt.Int.of_default 0L) ?(activation = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_rank rank t__ in
+      let t__ = Builder.add_activation activation t__ in
+      Builder.finish t__
+
     type obj = {
       rank : Rt.Int.t;
       activation : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      rank = Rt.Int.of_default 0L;
+      activation = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       rank = rank b__ o__;
       activation = activation b__ o__;
@@ -625,10 +697,13 @@ end = struct
       val add_k : Rt.Int.t -> t -> t
     end
 
+    val create : ?k:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       k : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -658,10 +733,18 @@ end = struct
       let add_k = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
     end
 
+    let create ?(k = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_k k t__ in
+      Builder.finish t__
+
     type obj = {
       k : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      k = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       k = k b__ o__;
     }
@@ -706,6 +789,8 @@ end = struct
       val add_svdf : Svdfparams.t Rt.wip -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> ?lstm:Lstmoptions.t Rt.wip -> ?rnn:Rnnconfig.t Rt.wip -> ?topk:TopKv2Params.t Rt.wip -> ?conv:Conv2Doptions.t Rt.wip -> ?svdf:Svdfparams.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
       lstm : Lstmoptions.obj option;
@@ -715,6 +800,7 @@ end = struct
       svdf : Svdfparams.obj option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -754,6 +840,16 @@ end = struct
       let add_svdf = Rt.Ref.push_slot 5
     end
 
+    let create ?(value = Rt.Int.of_default 0L) ?lstm ?rnn ?topk ?conv ?svdf b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_value value t__ in
+      let t__ = match lstm with None -> t__ | Some v__ -> Builder.add_lstm v__ t__ in
+      let t__ = match rnn with None -> t__ | Some v__ -> Builder.add_rnn v__ t__ in
+      let t__ = match topk with None -> t__ | Some v__ -> Builder.add_topk v__ t__ in
+      let t__ = match conv with None -> t__ | Some v__ -> Builder.add_conv v__ t__ in
+      let t__ = match svdf with None -> t__ | Some v__ -> Builder.add_svdf v__ t__ in
+      Builder.finish t__
+
     type obj = {
       value : Rt.Int.t;
       lstm : Lstmoptions.obj option;
@@ -763,6 +859,14 @@ end = struct
       svdf : Svdfparams.obj option;
     }
 
+    let default_obj () : obj = {
+      value = Rt.Int.of_default 0L;
+      lstm = None;
+      rnn = None;
+      topk = None;
+      conv = None;
+      svdf = None;
+    }
     let unpack b__ o__ : obj = {
       value = value b__ o__;
       lstm = Rt.Option.fold ~none:None ~some:(fun x -> Some (Lstmoptions.unpack b__ x)) (lstm b__ o__);

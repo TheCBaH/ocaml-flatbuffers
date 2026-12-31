@@ -43,10 +43,13 @@ module rec Root : sig
     val add_x : Rt.Int.t -> t -> t
   end
 
+  val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     x : Rt.Int.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -76,10 +79,18 @@ end = struct
     let add_x = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
   end
 
+  let create ?(x = Rt.Int.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_x x t__ in
+    Builder.finish t__
+
   type obj = {
     x : Rt.Int.t;
   }
 
+  let default_obj () : obj = {
+    x = Rt.Int.of_default 0L;
+  }
   let unpack b__ o__ : obj = {
     x = x b__ o__;
   }

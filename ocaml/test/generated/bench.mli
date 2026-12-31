@@ -27,6 +27,7 @@ module rec BenchmarksFlatbuffers : sig
       length : Rt.UInt.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end
@@ -66,6 +67,7 @@ module rec BenchmarksFlatbuffers : sig
       size : Rt.UShort.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
   end
@@ -100,6 +102,8 @@ module rec BenchmarksFlatbuffers : sig
       val add_postfix : Rt.UByte.t -> t -> t
     end
 
+    val create : ?sibling:Bar.t -> ?name:Rt.String.t Rt.wip -> ?rating:Rt.Double.t -> ?postfix:Rt.UByte.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       sibling : Bar.obj option;
       name : string option;
@@ -107,6 +111,7 @@ module rec BenchmarksFlatbuffers : sig
       postfix : Rt.UByte.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -143,6 +148,8 @@ module rec BenchmarksFlatbuffers : sig
       val add_location : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : ?list:FooBar.Vector.t Rt.wip -> ?initialized:Rt.Bool.t -> ?fruit:Enum.t -> ?location:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       list : FooBar.obj array;
       initialized : Rt.Bool.t;
@@ -150,6 +157,7 @@ module rec BenchmarksFlatbuffers : sig
       location : string option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end

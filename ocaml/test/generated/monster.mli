@@ -26,6 +26,7 @@ module rec MyGame : sig
         z : Rt.Float.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -56,11 +57,14 @@ module rec MyGame : sig
         val add_damage : Rt.Short.t -> t -> t
       end
 
+      val create : ?name:Rt.String.t Rt.wip -> ?damage:Rt.Short.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         name : string option;
         damage : Rt.Short.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end
@@ -94,6 +98,11 @@ module rec MyGame : sig
         | `None_
         | `Weapon of Weapon.obj
         | `Unknown of int
+      ]
+
+      type wip = [
+        | `None_
+        | `Weapon of Weapon.t Rt.wip
       ]
     end
 
@@ -140,6 +149,8 @@ module rec MyGame : sig
         val add_path : Vec3.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> ?name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?weapons:Weapon.Vector.t Rt.wip -> ?equipped:Equipment.wip -> ?path:Vec3.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         pos : Vec3.obj option;
         mana : Rt.Short.t;
@@ -152,6 +163,7 @@ module rec MyGame : sig
         path : Vec3.obj array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end

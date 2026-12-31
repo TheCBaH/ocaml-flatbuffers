@@ -92,10 +92,13 @@ module rec Names : sig
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -126,10 +129,13 @@ module rec Names : sig
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -165,10 +171,13 @@ module rec Names : sig
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -269,6 +278,8 @@ module rec Names : sig
       val add_color : Color.t -> t -> t
     end
 
+    val create : ?any:Any.wip -> ?many:Builder.many_prepared -> ?keys:Keyed.Vector.t Rt.wip -> ?other:Flatbuffers_.t Rt.wip -> ?color:Color.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       any : Any.obj;
       many : Any.obj array;
@@ -277,6 +288,7 @@ module rec Names : sig
       color : Color.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -305,10 +317,13 @@ end = struct
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -338,10 +353,18 @@ end = struct
       let add_value = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
     end
 
+    let create ?(value = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_value value t__ in
+      Builder.finish t__
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      value = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       value = value b__ o__;
     }
@@ -378,10 +401,13 @@ end = struct
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -416,10 +442,18 @@ end = struct
       let add_name = Rt.Ref.push_slot 0
     end
 
+    let create ~name b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_name name t__ in
+      Builder.finish t__
+
     type obj = {
       name : string;
     }
 
+    let default_obj () : obj = {
+      name = "";
+    }
     let unpack b__ o__ : obj = {
       name = Rt.String.to_string b__ (name b__ o__);
     }
@@ -462,10 +496,13 @@ end = struct
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -495,10 +532,18 @@ end = struct
       let add_value = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
     end
 
+    let create ?(value = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_value value t__ in
+      Builder.finish t__
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      value = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       value = value b__ o__;
     }
@@ -655,6 +700,8 @@ end = struct
       val add_color : Color.t -> t -> t
     end
 
+    val create : ?any:Any.wip -> ?many:Builder.many_prepared -> ?keys:Keyed.Vector.t Rt.wip -> ?other:Flatbuffers_.t Rt.wip -> ?color:Color.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       any : Any.obj;
       many : Any.obj array;
@@ -663,6 +710,7 @@ end = struct
       color : Color.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -735,6 +783,21 @@ end = struct
       let add_color = Rt.Byte.(push_slot_default 6 ~default:(of_default 0L))
     end
 
+    let create ?any ?many ?keys ?other ?(color = Rt.Byte.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = match any with None -> t__ | Some v__ -> (match v__ with
+        | `None_ -> t__
+        | `B v__ -> Builder.add_any_b v__ t__
+        | `I v__ -> Builder.add_any_i v__ t__
+        | `O v__ -> Builder.add_any_o v__ t__
+        | `T v__ -> Builder.add_any_t v__ t__
+        ) in
+      let t__ = match many with None -> t__ | Some v__ -> Builder.add_many v__ t__ in
+      let t__ = match keys with None -> t__ | Some v__ -> Builder.add_keys v__ t__ in
+      let t__ = match other with None -> t__ | Some v__ -> Builder.add_other v__ t__ in
+      let t__ = Builder.add_color color t__ in
+      Builder.finish t__
+
     type obj = {
       any : Any.obj;
       many : Any.obj array;
@@ -743,6 +806,13 @@ end = struct
       color : Color.t;
     }
 
+    let default_obj () : obj = {
+      any = `None_;
+      many = [||];
+      keys = [||];
+      other = None;
+      color = Rt.Byte.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       any = any ~none:`None_ ~b:(fun x -> `B (String_.unpack b__ x)) ~i:(fun x -> `I (String_.unpack b__ x)) ~o:(fun x -> `O (String_.unpack b__ x)) ~t:(fun x -> `T (String_.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
       many = Array.init (many_length b__ o__) (fun i -> many ~none:`None_ ~b:(fun x -> `B (String_.unpack b__ x)) ~i:(fun x -> `I (String_.unpack b__ x)) ~o:(fun x -> `O (String_.unpack b__ x)) ~t:(fun x -> `T (String_.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);

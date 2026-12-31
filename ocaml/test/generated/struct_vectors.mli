@@ -24,6 +24,7 @@ module rec Triple : sig
     c : Rt.Short.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
 end
@@ -46,6 +47,7 @@ and Vec3 : sig
     z : Rt.Float.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
 end
@@ -82,6 +84,8 @@ and Root : sig
     val add_vecs64 : Vec3.Vector64.t Rt.wip -> t -> t
   end
 
+  val create : ?d:Rt.Double.t -> ?triples:Triple.Vector.t Rt.wip -> ?vecs:Vec3.Vector.t Rt.wip -> ?vecs64:Vec3.Vector64.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     d : Rt.Double.t;
     triples : Triple.obj array;
@@ -89,6 +93,7 @@ and Root : sig
     vecs64 : Vec3.obj array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end

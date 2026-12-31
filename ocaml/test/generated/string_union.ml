@@ -63,10 +63,13 @@ module rec Greeting : sig
     val add_message : Rt.String.t Rt.wip -> t -> t
   end
 
+  val create : ?message:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     message : string option;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -96,10 +99,18 @@ end = struct
     let add_message = Rt.Ref.push_slot 0
   end
 
+  let create ?message b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match message with None -> t__ | Some v__ -> Builder.add_message v__ t__ in
+    Builder.finish t__
+
   type obj = {
     message : string option;
   }
 
+  let default_obj () : obj = {
+    message = None;
+  }
   let unpack b__ o__ : obj = {
     message = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (message b__ o__);
   }
@@ -128,6 +139,12 @@ and Content : sig
     | `Name of string
     | `Unknown of int
   ]
+
+  type wip = [
+    | `None_
+    | `Greeting of Greeting.t Rt.wip
+    | `Name of Rt.String.t Rt.wip
+  ]
 end = struct
   type t = Rt.UType.t
 
@@ -149,6 +166,12 @@ end = struct
     | `Greeting of Greeting.obj
     | `Name of string
     | `Unknown of int
+  ]
+
+  type wip = [
+    | `None_
+    | `Greeting of Greeting.t Rt.wip
+    | `Name of Rt.String.t Rt.wip
   ]
 end
 
@@ -178,10 +201,13 @@ and Envelope : sig
     val add_content_name : Rt.String.t Rt.wip -> t -> t
   end
 
+  val create : ?content:Content.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     content : Content.obj;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -213,10 +239,22 @@ end = struct
     let add_content_name = Rt.Ref.push_union 0 1 Content.name
   end
 
+  let create ?content b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match content with None -> t__ | Some v__ -> (match v__ with
+      | `None_ -> t__
+      | `Greeting v__ -> Builder.add_content_greeting v__ t__
+      | `Name v__ -> Builder.add_content_name v__ t__
+      ) in
+    Builder.finish t__
+
   type obj = {
     content : Content.obj;
   }
 
+  let default_obj () : obj = {
+    content = `None_;
+  }
   let unpack b__ o__ : obj = {
     content = content ~none:`None_ ~greeting:(fun x -> `Greeting (Greeting.unpack b__ x)) ~name:(fun x -> `Name (Rt.String.to_string b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
   }

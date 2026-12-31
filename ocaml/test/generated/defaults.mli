@@ -66,6 +66,8 @@ module rec Defaults : sig
     val add_d_neg_inf : Rt.Double.t -> t -> t
   end
 
+  val create : ?f_zero:Rt.Float.t -> ?f_integral:Rt.Float.t -> ?f_small:Rt.Float.t -> ?f_tenth:Rt.Float.t -> ?f_large:Rt.Float.t -> ?f_nan:Rt.Float.t -> ?f_inf:Rt.Float.t -> ?f_neg_inf:Rt.Float.t -> ?d_zero:Rt.Double.t -> ?d_integral:Rt.Double.t -> ?d_small:Rt.Double.t -> ?d_tenth:Rt.Double.t -> ?d_full:Rt.Double.t -> ?d_large:Rt.Double.t -> ?d_huge:Rt.Double.t -> ?d_nan:Rt.Double.t -> ?d_inf:Rt.Double.t -> ?d_neg_inf:Rt.Double.t -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     f_zero : Rt.Float.t;
     f_integral : Rt.Float.t;
@@ -87,6 +89,7 @@ module rec Defaults : sig
     d_neg_inf : Rt.Double.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end

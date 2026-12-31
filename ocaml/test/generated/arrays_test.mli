@@ -46,6 +46,7 @@ module rec MyGame : sig
         d : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -77,6 +78,7 @@ module rec MyGame : sig
         f : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -108,6 +110,7 @@ module rec MyGame : sig
         h : TestEnum.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
     end
@@ -139,10 +142,13 @@ module rec MyGame : sig
         val add_a : ArrayStruct.t -> t -> t
       end
 
+      val create : ?a:ArrayStruct.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         a : ArrayStruct.obj option;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end

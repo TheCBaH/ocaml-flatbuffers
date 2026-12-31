@@ -57,6 +57,8 @@ and MoreDefaults : sig
     val add_bools : Rt.Bool.Vector.t Rt.wip -> t -> t
   end
 
+  val create : ?ints:Rt.Int.Vector.t Rt.wip -> ?floats:Rt.Float.Vector.t Rt.wip -> ?empty_string:Rt.String.t Rt.wip -> ?some_string:Rt.String.t Rt.wip -> ?abcs:Abc.Vector.t Rt.wip -> ?bools:Rt.Bool.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     ints : Rt.Int.t array;
     floats : Rt.Float.t array;
@@ -66,6 +68,7 @@ and MoreDefaults : sig
     bools : Rt.Bool.t array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end
