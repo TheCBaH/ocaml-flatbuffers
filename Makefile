@@ -15,10 +15,10 @@ all: flatc test
 
 patch:
 	@if [ -d $(SUBMODULE)/.git ] || [ -f $(SUBMODULE)/.git ]; then \
+		cp src/bfbs_gen_ocaml.cpp src/bfbs_gen_ocaml.h $(SUBMODULE)/src/; \
 		if ! git -C $(SUBMODULE) diff HEAD --quiet; then \
 			echo "Submodule already has local changes, skipping patch"; \
 		else \
-			cp src/bfbs_gen_ocaml.cpp src/bfbs_gen_ocaml.h $(SUBMODULE)/src/; \
 			git -C $(SUBMODULE) apply --3way ../$(PATCH); \
 			echo "Patch applied"; \
 		fi; \
