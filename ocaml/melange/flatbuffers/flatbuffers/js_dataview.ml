@@ -3,6 +3,7 @@
 
 type t = Js.Typed_array.DataView.t
 
+let of_buffer = Js.Typed_array.DataView.make
 let length (dv : t) = Js.Typed_array.DataView.byteLength dv
 let get (dv : t) i = Char.chr (Js.Typed_array.DataView.getUint8 i dv)
 let get_int8 (dv : t) i = Js.Typed_array.DataView.getInt8 i dv

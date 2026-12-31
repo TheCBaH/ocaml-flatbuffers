@@ -1429,6 +1429,84 @@ let run name f =
   Printf.printf "ok\n%!"
 ;;
 
+(* The builder writes a [Uint8Array] here and [bytes] natively. *)
+type packer = { pack : 'b. 'b Primitives.t -> 'b }
+
+let test_matches_native () =
+  let open Random_objects in
+  (* Repack the objects read from the native buffers. *)
+  let compare name buffers repack =
+    let first = ref None in
+    Array.iteri
+      (fun i (size_prefixed, expected) ->
+         let packer = repack size_prefixed (Bytes.of_string expected) in
+         let dv = packer.pack Primitives.JsDataView in
+         let actual =
+           [ Bytes.to_string (packer.pack Primitives.Bytes)
+           ; packer.pack Primitives.String
+           ; Js_dataview.substring dv ~off:0 ~len:(Js_dataview.length dv)
+           ]
+         in
+         if Option.is_none !first && List.exists (( <> ) expected) actual
+         then first := Some i)
+      buffers;
+    check_eq (name ^ ": first difference") ~expected:None !first
+  in
+  compare "Monster" Native_vectors.monster (fun size_prefixed buf ->
+    let obj = monster_of_bytes ~size_prefixed buf in
+    let b = Monster_test.Rt.Builder.create () in
+    { pack = (fun p -> M.Monster.finish_buf ~size_prefixed p b (M.Monster.pack b obj)) });
+  compare "Struct_vectors" Native_vectors.struct_vectors (fun size_prefixed buf ->
+    let obj = struct_vectors_of_bytes ~size_prefixed buf in
+    let b = Sv.Rt.Builder.create () in
+    { pack = (fun p -> Sv.Root.finish_buf ~size_prefixed p b (Sv.Root.pack b obj)) });
+  compare "Required" Native_vectors.required (fun size_prefixed buf ->
+    let obj = required_of_bytes ~size_prefixed buf in
+    let b = Required.Rt.Builder.create () in
+    { pack = (fun p -> Rq.Root.finish_buf ~size_prefixed p b (Rq.Root.pack b obj)) })
+;;
+
+(* [create_js_string] stores UTF-8 and [js_string] replaces invalid bytes. *)
+let test_js_utf8 () =
+  let module Rt = Monster.Rt in
+  let open Monster.MyGame.Sample in
+  let js : string -> Js.String.t = Obj.magic in
+  let round_trip name =
+    let b = Rt.Builder.create () in
+    let name = name b in
+    let root = Monster.Builder.(start b |> add_name name |> finish) in
+    let (Rt.Root (buf, m)) =
+      Monster.root Primitives.JsDataView (Monster.finish_buf Primitives.JsDataView b root)
+    in
+    let name = Monster.name buf m |> Rt.Option.get in
+    Rt.String.to_string buf name, Js_utf8.js_string Rt.String.to_string buf name
+  in
+  let check_string msg name ~bytes ~text =
+    let actual_bytes, actual_text = round_trip name in
+    check_eq (msg ^ " bytes") ~expected:bytes actual_bytes;
+    check_eq (msg ^ " text") ~expected:(js text) actual_text
+  in
+  let of_js s b = Js_utf8.create_js_string Rt.String.create b (js s) in
+  (* A leading BOM is kept. *)
+  let text = [%mel.raw {|"\ufeffA\u00e9\u20ac\ud83d\ude00"|}] in
+  check_string
+    "non-ASCII"
+    (of_js text)
+    ~bytes:"\xef\xbb\xbfA\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80"
+    ~text;
+  check_string
+    "lone surrogate"
+    (of_js [%mel.raw {|"a\ud800b"|}])
+    ~bytes:"a\xef\xbf\xbdb"
+    ~text:[%mel.raw {|"a\ufffdb"|}];
+  let invalid = "a\xffb\xc3" in
+  check_string
+    "invalid UTF-8"
+    (fun b -> Rt.String.create b invalid)
+    ~bytes:invalid
+    ~text:[%mel.raw {|"a\ufffdb\ufffd"|}]
+;;
+
 let () =
   Printf.printf "Melange: Wire format\n%!";
   run "little-endian primitives" test_little_endian_primitives;
@@ -1495,6 +1573,9 @@ let () =
   Printf.printf "Melange: Random objects\n%!";
   run "pack, verify, unpack" (fun () ->
     List.iter (fun m -> check m false) (Random_objects.failures ()));
+  run "same bytes as the native builder" test_matches_native;
+  Printf.printf "Melange: JavaScript strings\n%!";
+  run "UTF-8 conversion" test_js_utf8;
   Printf.printf
     "\nMelange: %d passed, %d failed (of %d)\n%!"
     (!tests_run - !tests_failed)

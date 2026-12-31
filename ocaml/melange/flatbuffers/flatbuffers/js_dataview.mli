@@ -1,10 +1,12 @@
 (* Copyright 2026 Vladimir N. Silyaev
    SPDX-License-Identifier: Apache-2.0 *)
 
-(** Thin abstraction over JavaScript DataView for FlatBuffer reads.
-    Used by the Melange runtime. *)
+(** Thin abstraction over JavaScript DataView for FlatBuffer reads. *)
 
 type t
+
+(** A view of the whole buffer, without copying. *)
+val of_buffer : Js.arrayBuffer -> t
 
 val length : t -> int
 val get : t -> int -> char

@@ -55,6 +55,21 @@ In the object API a union tag unknown to the schema unpacks as `` `Unknown of
 int ``, which `pack` rejects, and `pack` omits empty vectors that are not
 `required`.
 
+### JavaScript strings and typed arrays
+
+OCaml strings hold bytes; convert other text to UTF-8. With js_of_ocaml or
+Wasm, `flatbuffers-jsoo` also reads and finishes messages as `Uint8Array`:
+
+```ocaml
+let s = Flatbuffers_jsoo.create_js_string Rt.String.create b js_name
+let name = Flatbuffers_jsoo.js_string Rt.String.to_string buf offset
+let bytes = Flatbuffers_jsoo.finish_uint8Array Monster.finish_buf b root
+let message = Flatbuffers_jsoo.root_of_uint8Array Monster.root bytes
+```
+
+`flatbuffers-melange` offers the two string functions as
+`Flatbuffers.Js_utf8.create_js_string` and `Flatbuffers.Js_utf8.js_string`.
+
 ### Custom builders
 
 `Flatbuffers.Builder` exposes complete constructors for tables, vectors, and

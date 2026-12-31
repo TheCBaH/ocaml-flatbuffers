@@ -1,0 +1,6 @@
+; The native builder's output over the random objects, for other builders to
+; match.
+
+(executable
+ (name dump)
+ (libraries random_objects))
