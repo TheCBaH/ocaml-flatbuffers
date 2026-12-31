@@ -54,12 +54,14 @@ test: flatc
 	opam exec -- dune test --root . --ignore-promoted-rules
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
 	./ocaml/test/rejected/test.sh ./$(FLATC)
+	./ocaml/test/flags/test.sh ./$(FLATC)
 	./ocaml/test/cpp_oracle/test.sh ./$(FLATC)
 	./ocaml/test/interop/test.sh ./$(FLATC)
 
 test-generator-output: flatc
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
 	./ocaml/test/rejected/test.sh ./$(FLATC)
+	./ocaml/test/flags/test.sh ./$(FLATC)
 
 generate: flatc
 	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names

@@ -644,5 +644,40 @@ let entry_point_failures () =
   List.rev !failed
 ;;
 
+(* [uint] and [ulong] read as the unsigned values they are on the wire. *)
+let unsigned_failures () =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("unsigned: " ^ what) :: !failed in
+  let rejects f =
+    match f () with
+    | exception Invalid_argument _ -> true
+    | _ -> false
+  in
+  let big = Rt.UInt.of_int64 0xFFFF_FFFFL in
+  let one = Rt.UInt.of_int 1 in
+  check "uint to_int64" (Rt.UInt.to_int64 big = 0xFFFF_FFFFL);
+  check "uint to_string" (Rt.UInt.to_string big = "4294967295");
+  check "uint compare" (Rt.UInt.compare big one > 0 && Rt.UInt.compare one one = 0);
+  (* [None] where [int] is too narrow for the value. *)
+  check
+    "uint to_int"
+    (Rt.UInt.to_int one = Some 1
+     &&
+     match Rt.UInt.to_int big with
+     | Some n -> Int64.of_int n = 0xFFFF_FFFFL
+     | None -> Int64.of_int max_int < 0xFFFF_FFFFL);
+  check "uint of_int" (rejects (fun () -> Rt.UInt.of_int (-1)));
+  check "uint of_int64" (rejects (fun () -> Rt.UInt.of_int64 0x1_0000_0000L));
+  let top = -1L in
+  check "ulong to_string" (Rt.ULong.to_string top = "18446744073709551615");
+  check "ulong compare" (Rt.ULong.compare top (Rt.ULong.of_int 1) > 0);
+  check
+    "ulong to_int"
+    (Rt.ULong.to_int top = None && Rt.ULong.to_int (Rt.ULong.of_int 7) = Some 7);
+  check "ulong of_int" (rejects (fun () -> Rt.ULong.of_int (-1)));
+  List.rev !failed
+;;
+
 (* The checks of the generated API shared by every backend. *)
-let api_failures () = entry_point_failures ()
+let api_failures () = entry_point_failures () @ unsigned_failures ()

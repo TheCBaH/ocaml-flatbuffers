@@ -101,6 +101,17 @@ Every table has `root`, `verify`, `root_verified`, `finish_buf` and
 identifier is written and checked only for its `root_type`, which also has
 `identifier`, `extension` and `has_identifier`.
 
+`uint` and `ulong` values are held in `int32` and `int64`. `Rt.UInt` and
+`Rt.ULong` have `to_int`, `of_int`, `compare` and `to_string`, which treat them
+as unsigned.
+
+Two generator flags leave out code a program does not use:
+
+| Flag | Omits |
+| --- | --- |
+| `--ocaml-no-object-api` | `obj` types, `pack` and `unpack` |
+| `--ocaml-no-verifier` | `verify` and `root_verified` |
+
 ## Repository layout
 
 | Path | Purpose |

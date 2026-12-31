@@ -244,7 +244,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     // generate out-of-line definitions to avoid references between modules
     GenerateStructSetFns(impl);
     GenerateUnionReadFns(impl);
-    GenerateVerifyFns(impl);
+    if (!options_.ocaml_no_verifier) GenerateVerifyFns(impl);
 
     // generate user-facing modules
     EmitCode(intf, impl);
@@ -868,6 +868,32 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     impl += "end\n\n";
   }
 
+  // Object API: inline polymorphic variant type
+  void GenerateUnionObj(const r::Enum *enum_def, int level, std::string &intf,
+                        std::string &impl) {
+    const auto indent = Indent(level);
+    const std::string enum_name = enum_def->name()->str();
+    std::string union_def = indent + "type obj = [\n";
+    ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
+      const auto variant = ObjVariantName(e->name()->str());
+      if (e->union_type()->base_type() == r::None) {
+        union_def += indent + "  | `" + variant + "\n";
+      } else if (e->union_type()->base_type() == r::Obj) {
+        auto obj = GetObject(e->union_type());
+        auto rel = NamespaceRelComponents(obj->name()->str(), enum_name);
+        union_def +=
+            indent + "  | `" + variant + " of " + NsRef(rel, "obj") + "\n";
+      } else if (e->union_type()->base_type() == r::String) {
+        union_def += indent + "  | `" + variant + " of string\n";
+      }
+    });
+    // A tag added by a newer schema.
+    union_def += indent + "  | `Unknown of int\n";
+    union_def += indent + "]\n";
+    intf += "\n" + union_def;
+    impl += "\n" + union_def;
+  }
+
   void GenerateEnum(const r::Enum *enum_def, int level, std::string &intf,
                     std::string &impl) {
     const auto indent = Indent(level);
@@ -912,28 +938,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
               "builder_elt := t\n";
       impl += indent + "module Vector64 = " + ns + ".Vector64\n";
     } else {
-      // Object API: inline polymorphic variant type
       const std::string enum_name = enum_def->name()->str();
-      std::string union_def = indent + "type obj = [\n";
-      ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
-        const auto variant = ObjVariantName(e->name()->str());
-        if (e->union_type()->base_type() == r::None) {
-          union_def += indent + "  | `" + variant + "\n";
-        } else if (e->union_type()->base_type() == r::Obj) {
-          auto obj = GetObject(e->union_type());
-          auto rel = NamespaceRelComponents(obj->name()->str(), enum_name);
-          union_def += indent + "  | `" + variant + " of " +
-                       NsRef(rel, "obj") + "\n";
-        } else if (e->union_type()->base_type() == r::String) {
-          union_def += indent + "  | `" + variant + " of string\n";
-        }
-      });
-      // A tag added by a newer schema.
-      union_def += indent + "  | `Unknown of int\n";
-      union_def += indent + "]\n";
-      intf += "\n" + union_def;
-      impl += "\n" + union_def;
-
+      if (!options_.ocaml_no_object_api) GenerateUnionObj(enum_def, level, intf, impl);
       if (IsUnionVectorEnum(enum_def)) {
         std::string wip_def = indent + "type wip = [\n";
         ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
@@ -989,6 +995,26 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
             "let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = " +
             RuntimeNS + ".get_root p b ~size_prefixed ~off\n";
 
+    if (!options_.ocaml_no_verifier) {
+      GenerateRootVerify(object, indent, identifier, intf, impl);
+    }
+
+    intf += indent +
+            "val finish_buf : ?size_prefixed:bool -> 'a "
+            "Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a\n";
+    impl += indent + "let finish_buf ?(size_prefixed = false) = " + RuntimeNS +
+            ".Builder.finish " + identifier + " ~size_prefixed\n";
+
+    intf += indent +
+            "val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t "
+            "Rt.wip -> Rt.Builder.view * int * int\n\n";
+    impl += indent + "let finish_view ?(size_prefixed = false) = " + RuntimeNS +
+            ".Builder.finish_view " + identifier + " ~size_prefixed\n\n";
+  }
+
+  void GenerateRootVerify(const r::Object *object, const std::string &indent,
+                          const std::string &identifier, std::string &intf,
+                          std::string &impl) {
     // Structural verification of an untrusted buffer. `root` stays unchecked
     // and unchanged; `root_verified` verifies once and then hands back the
     // very same zero-copy root.
@@ -1009,18 +1035,6 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
             "  match verify ?options ?size_prefixed ?off p b with\n" + indent +
             "  | Ok () -> Ok (root ?size_prefixed ?off p b)\n" + indent +
             "  | Error e -> Error e\n";
-
-    intf += indent +
-            "val finish_buf : ?size_prefixed:bool -> 'a "
-            "Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a\n";
-    impl += indent + "let finish_buf ?(size_prefixed = false) = " + RuntimeNS +
-            ".Builder.finish " + identifier + " ~size_prefixed\n";
-
-    intf += indent +
-            "val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t "
-            "Rt.wip -> Rt.Builder.view * int * int\n\n";
-    impl += indent + "let finish_view ?(size_prefixed = false) = " + RuntimeNS +
-            ".Builder.finish_view " + identifier + " ~size_prefixed\n\n";
   }
 
   void GenerateObject(const r::Object *object, int level, std::string &intf,
@@ -1518,7 +1532,15 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       intf += indent + "end\n";
     }
 
-    // ===== Object API =====
+    if (!options_.ocaml_no_object_api) {
+      GenerateObjectApi(object, level, intf, impl);
+    }
+  }
+
+  void GenerateObjectApi(const r::Object *object, int level, std::string &intf,
+                         std::string &impl) {
+    const std::string indent = Indent(level);
+    const std::string obj_name = object->name()->str();
     {
       // Count non-deprecated fields, excluding implicit union discriminators.
       int n_obj_fields = 0;
