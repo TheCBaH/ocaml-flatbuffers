@@ -579,9 +579,13 @@ let flex_failures () =
       (List.init count (fun i ->
          check (Printf.sprintf "seed %d case %d" seed i) (Flex.random (make seed i)) ()))
   @
-  if Flex.digest (Flex.to_bytes Flex.document) = Flex.document_digest
+  let bytes = Flex.to_bytes Flex.document in
+  if Flex.digest bytes = Flex.document_digest
   then []
-  else [ "flexbuffer document bytes differ" ]
+  else (
+    let hex = Buffer.create (2 * Bytes.length bytes) in
+    Bytes.iter (fun c -> Printf.bprintf hex "%02x" (Char.code c)) bytes;
+    [ "flexbuffer document bytes differ: " ^ Buffer.contents hex ])
 ;;
 
 (* Returns a description of the first failing case of each property. *)
