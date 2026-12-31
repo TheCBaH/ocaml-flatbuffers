@@ -99,17 +99,17 @@ and RootTable : sig
   end
 
   type obj = {
-    far_vector : Rt.UByte.t array;
+    far_vector : string;
     a : Rt.Int.t;
     far_string : string option;
-    big_bool_vector : Rt.UByte.t array;
-    big_vector : Rt.UByte.t array;
+    big_bool_vector : string;
+    big_vector : string;
     near_string : string option;
-    nested_root : Rt.UByte.t array;
+    nested_root : string;
     far_struct_vector : LeafStruct.obj array;
     big_struct_vector : LeafStruct.obj array;
     many_vectors : WrapperTable.obj array;
-    forced_aligned_vector : Rt.UByte.t array;
+    forced_aligned_vector : string;
   }
 
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj

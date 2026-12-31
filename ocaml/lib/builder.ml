@@ -471,6 +471,25 @@ let create_vector t b a =
   end_vector b
 ;;
 
+let create_of_string b s =
+  start_vector b ~n_elts:(String.length s) ~elt_size:1;
+  set_string b 0 s;
+  end_vector b
+;;
+
+let create_of_bytes b s =
+  start_vector b ~n_elts:(Bytes.length s) ~elt_size:1;
+  Store.set_bytes !(b.buf) (current b) s;
+  end_vector b
+;;
+
+let create_of_buf prim b src =
+  let len = Primitives.length prim src in
+  start_vector b ~n_elts:len ~elt_size:1;
+  Store.set_buf prim src !(b.buf) (current b) len;
+  end_vector b
+;;
+
 (* 64-bit length vector *)
 let vector64_len_size = 8
 
@@ -653,6 +672,25 @@ let create_vector64 t b a =
   for i = 0 to len - 1 do
     set_scalar t b (i * size) a.(i)
   done;
+  end_vector64 b
+;;
+
+let create64_of_string b s =
+  start_vector64 b ~n_elts:(String.length s) ~elt_size:1;
+  set_string b 0 s;
+  end_vector64 b
+;;
+
+let create64_of_bytes b s =
+  start_vector64 b ~n_elts:(Bytes.length s) ~elt_size:1;
+  Store.set_bytes !(b.buf) (current b) s;
+  end_vector64 b
+;;
+
+let create64_of_buf prim b src =
+  let len = Primitives.length prim src in
+  start_vector64 b ~n_elts:len ~elt_size:1;
+  Store.set_buf prim src !(b.buf) (current b) len;
   end_vector64 b
 ;;
 

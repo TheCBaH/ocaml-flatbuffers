@@ -133,6 +133,16 @@ val create_vector_struct
   -> 'a array
   -> offset
 
+(** Byte vectors copied in bulk. [create_of_buf] copies a whole buffer of any
+    backend. The [64] forms build vectors with a 64-bit length. *)
+val create_of_string : t -> string -> offset
+
+val create_of_bytes : t -> bytes -> offset
+val create_of_buf : 'b Primitives.t -> t -> 'b -> offset
+val create64_of_string : t -> string -> offset
+val create64_of_bytes : t -> bytes -> offset
+val create64_of_buf : 'b Primitives.t -> t -> 'b -> offset
+
 (** Serialize one standalone struct so it can be referenced by a union. The
     writer receives a reserved [size]-byte region at setter position zero.
     [size] must be positive and [align] must be a positive power of two. *)

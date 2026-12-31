@@ -96,10 +96,10 @@ let vec3 st : M.Vec3.obj =
 let stat st count : M.Stat.obj = { id = option st string; val_ = int64 st; count }
 let referrable _ id : M.Referrable.obj = { id = Int64.of_int id }
 let simple st : M.TestSimpleTableWithEnum.obj = { color = color st }
-let buffer_of_bytes bytes = Array.init (Bytes.length bytes) (Bytes.get bytes)
+let bytes_string st ~max = String.init (int st (max + 1)) (fun _ -> ubyte st)
 
 (* A valid FlexBuffer holding one small int. *)
-let flex st = if bool st then [||] else [| Char.chr (int st 128); '\004'; '\001' |]
+let flex st = if bool st then "" else String.make 1 (Char.chr (int st 128)) ^ "\004\001"
 
 let rec monster ?name st depth : M.Monster.obj =
   let child st = monster st (depth - 1) in
@@ -120,11 +120,11 @@ let rec monster ?name st depth : M.Monster.obj =
   in
   let nested () =
     if depth = 0 || int st 3 > 0
-    then [||]
+    then ""
     else (
       let b = Monster_test.Rt.Builder.create () in
       let inner = M.Monster.pack b (child st) in
-      buffer_of_bytes (M.Monster.finish_buf P.Bytes b inner))
+      Bytes.to_string (M.Monster.finish_buf P.Bytes b inner))
   in
   { pos = option st vec3
   ; mana = short st
@@ -133,7 +133,7 @@ let rec monster ?name st depth : M.Monster.obj =
       (match name with
        | Some name -> name
        | None -> string st)
-  ; inventory = array st ~max:9 ubyte
+  ; inventory = bytes_string st ~max:9
   ; color = color st
   ; test =
       (match union () with
@@ -309,15 +309,15 @@ let required_of_bytes ?size_prefixed buf =
 (* Nested buffers may be laid out differently and hold the same object. *)
 let rec canonical_monster (m : M.Monster.obj) : M.Monster.obj =
   let nested bytes =
-    if Array.length bytes = 0
+    if bytes = ""
     then bytes
     else (
       (* The outer [verify] covered this buffer; flatc omits its identifier. *)
-      let buf = Bytes.init (Array.length bytes) (Array.get bytes) in
+      let buf = Bytes.of_string bytes in
       let (Monster_test.Rt.Root (buf, m)) = M.Monster.root P.Bytes buf in
       let obj = M.Monster.unpack buf m in
       let b = Monster_test.Rt.Builder.create () in
-      buffer_of_bytes (monster_to_bytes b (canonical_monster obj)))
+      Bytes.to_string (monster_to_bytes b (canonical_monster obj)))
   in
   let union = function
     | `Monster m -> `Monster (canonical_monster m)
@@ -420,4 +420,58 @@ let failures () =
         (fun () -> Monster_test.Rt.Builder.create ())
         (partial partial_monster (fun buf -> M.Monster.verify P.Bytes buf))
     ]
+;;
+
+(* Bulk byte vectors, built from and read through the backend [p]. *)
+let byte_vector_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok =
+    if not ok then failed := ("byte vectors, " ^ name ^ ": " ^ what) :: !failed
+  in
+  let raises f =
+    match f () with
+    | _ -> false
+    | exception Invalid_argument _ -> true
+  in
+  let data = String.init 256 Char.chr in
+  List.iter
+    (fun (what, create) ->
+       let b = Rt.Builder.create () in
+       let monster_name = Rt.String.create b "m" in
+       let inventory = create b in
+       let root =
+         M.Monster.Builder.(
+           start b |> add_name monster_name |> add_inventory inventory |> finish)
+       in
+       let buf = of_bytes (M.Monster.finish_buf P.Bytes b root) in
+       let (Rt.Root (buf', m)) = M.Monster.root p buf in
+       let v = Rt.Option.get (M.Monster.inventory buf' m) in
+       let check case = check (what ^ " " ^ case) in
+       check "to_string" (Rt.UByte.Vector.to_string buf' v = data);
+       let off, len = Rt.UByte.Vector.position buf' v in
+       check "position" (P.get_string p buf ~off ~len = data);
+       let dst = Bytes.make 10 '.' in
+       Rt.UByte.Vector.blit_to_bytes buf' v ~src_off:250 dst ~dst_off:2 ~len:6;
+       check "blit" (Bytes.to_string dst = "..\250\251\252\253\254\255..");
+       let blit ~src_off ~dst_off ~len () =
+         Rt.UByte.Vector.blit_to_bytes buf' v ~src_off dst ~dst_off ~len
+       in
+       check "source bounds" (raises (blit ~src_off:250 ~dst_off:0 ~len:7));
+       check "target bounds" (raises (blit ~src_off:0 ~dst_off:5 ~len:6));
+       check "negative length" (raises (blit ~src_off:0 ~dst_off:0 ~len:(-1))))
+    [ ("string", fun b -> Rt.UByte.Vector.create_of_string b data)
+    ; ("bytes", fun b -> Rt.UByte.Vector.create_of_bytes b (Bytes.of_string data))
+    ; ( "buffer"
+      , fun b -> Rt.UByte.Vector.create_of_buf b p (of_bytes (Bytes.of_string data)) )
+    ];
+  (let module T = Test64_bit in
+   let b = T.Rt.Builder.create () in
+   let big = T.Rt.UByte.Vector64.create_of_string b data in
+   let root = T.RootTable.Builder.(start b |> add_big_vector big |> finish) in
+   let buf = of_bytes (T.RootTable.finish_buf P.Bytes b root) in
+   let (T.Rt.Root (buf, r)) = T.RootTable.root p buf in
+   let v = T.Rt.Option.get (T.RootTable.big_vector buf r) in
+   check "vector64" (T.Rt.UByte.Vector64.to_string buf v = data));
+  List.rev !failed
 ;;

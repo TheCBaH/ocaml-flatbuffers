@@ -94,6 +94,8 @@ let set_bytes s i x =
   done
 ;;
 
+let set_buf prim src s i len = set_string s i (Primitives.get_string prim src ~off:0 ~len)
+
 (* Much faster than [Array.from]. *)
 let to_bytes s ~off ~len =
   let b = Bytes.create len in

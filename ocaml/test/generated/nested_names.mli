@@ -98,10 +98,10 @@ module rec Nested : sig
       end
 
       type obj = {
-        local : Rt.UByte.t array;
-        qualified : Rt.UByte.t array;
-        other : Rt.UByte.t array;
-        partial : Rt.UByte.t array;
+        local : string;
+        qualified : string;
+        other : string;
+        partial : string;
       }
 
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj

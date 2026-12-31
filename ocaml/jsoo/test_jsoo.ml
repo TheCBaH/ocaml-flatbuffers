@@ -1351,7 +1351,12 @@ let () =
   run "reader and verifier" test_flexbuffers;
   Printf.printf "JSOO: Random objects\n%!";
   run "pack, verify, unpack" (fun () ->
-    List.iter (fun m -> check m false) (Random_objects.failures ()));
+    List.iter
+      (fun m -> check m false)
+      (Random_objects.failures ()
+       @ Random_objects.byte_vector_failures "bytes" Primitives.Bytes Fun.id
+       @ Random_objects.byte_vector_failures "bigstring" Primitives.Bigstring to_bigstring
+      ));
   Printf.printf
     "\nJSOO: %d passed, %d failed (of %d)\n%!"
     (!tests_run - !tests_failed)

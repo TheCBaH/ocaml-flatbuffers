@@ -30,6 +30,15 @@ type _ t =
 
 val length : 'b t -> 'b -> int
 val get_string : 'b t -> 'b -> off:int -> len:int -> string
+val blit_to_bytes
+  :  'b t
+  -> 'b
+  -> off:int
+  -> bytes
+  -> dst_off:int
+  -> len:int
+  -> unit
+
 val get_int16_le : bytes -> int -> int
 val set_int16_le : bytes -> int -> int -> unit
 val set_int32_le : bytes -> int -> int32 -> unit

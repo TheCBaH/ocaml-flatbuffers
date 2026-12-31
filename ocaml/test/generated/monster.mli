@@ -138,7 +138,7 @@ module rec MyGame : sig
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;

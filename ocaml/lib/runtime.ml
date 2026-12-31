@@ -20,6 +20,8 @@ module Builder = Builder
 type 'b vt =
   { length_vec : 'b -> Read.offset -> int
   ; get_string : 'b -> Read.offset -> string
+  ; sub_string : 'b -> off:int -> len:int -> string
+  ; blit_to_bytes : 'b -> off:int -> bytes -> dst_off:int -> len:int -> unit
   ; get_flexbuffer_root : 'b -> Read.offset -> Flexbuffers.t
   (* scalar *)
   ; VT_SCALAR_SIGS(bool, Primitives.T.bool)
@@ -95,6 +97,26 @@ module type VectorS = sig
   val create : Builder.t -> builder_elt array -> t wip
 end
 
+module type ByteVectorS = sig
+  include VectorS
+
+  val position : 'b buf -> ('b, t) fb -> int * int
+  val to_string : 'b buf -> ('b, t) fb -> string
+
+  val blit_to_bytes
+    :  'b buf
+    -> ('b, t) fb
+    -> src_off:int
+    -> bytes
+    -> dst_off:int
+    -> len:int
+    -> unit
+
+  val create_of_string : Builder.t -> string -> t wip
+  val create_of_bytes : Builder.t -> bytes -> t wip
+  val create_of_buf : Builder.t -> 'a Primitives.t -> 'a -> t wip
+end
+
 #define VT_SCALAR_FNS(name_,tag_,prim_) \
     CONCAT(read_offset_,name_) = (fun b i off -> Read.get_val (TScalar tag_) prim_ b (i + off))[@inline] \
   ; CONCAT(read_table_,name_) = (fun b i n -> Read.read_table (TScalar tag_) prim_ b i n)[@inline] \
@@ -109,6 +131,8 @@ end
 #define VT(prim_) \
   { length_vec = (fun b i -> Read.length_vec prim_ b i) \
   ; get_string = (fun b i -> Read.get_string prim_ b i) \
+  ; sub_string = (fun b ~off ~len -> Primitives.get_string prim_ b ~off ~len) \
+  ; blit_to_bytes = (fun b ~off dst ~dst_off ~len -> Primitives.blit_to_bytes prim_ b ~off dst ~dst_off ~len) \
   ; get_flexbuffer_root = (fun b i -> Flexbuffers.root ~off:(i + 4) ~len:(Read.length_vec prim_ b i) prim_ b) \
   ; VT_SCALAR_FNS(bool, Primitives.TBool, prim_) \
   ; VT_SCALAR_FNS(byte, Primitives.TByte, prim_) \
@@ -220,8 +244,10 @@ module name_ = struct \
 end
 
 SCALAR(Bool, bool, bool, 1)
-SCALAR(Byte, byte, int64, 1)
-SCALAR(UByte, ubyte, int64, 1)
+module Narrow = struct
+  SCALAR(Byte, byte, int64, 1)
+  SCALAR(UByte, ubyte, int64, 1)
+end
 SCALAR(Short, short, int64, 2)
 SCALAR(UShort, ushort, int64, 2)
 SCALAR(Int, int, int64, 4)
@@ -230,6 +256,42 @@ SCALAR(Long, long, int64, 8)
 SCALAR(ULong, ulong, int64, 8)
 SCALAR(Float, float, float, 4)
 SCALAR(Double, double, float, 8)
+
+let blit_checked vt b ~off ~length ~src_off dst ~dst_off ~len =
+  if src_off < 0 || len < 0 || src_off > length - len
+     || dst_off < 0 || dst_off > Bytes.length dst - len
+  then invalid_arg "index out of bounds";
+  vt.blit_to_bytes b ~off:(off + src_off) dst ~dst_off ~len
+;;
+
+(* Bulk operations for the vectors of one-byte integers. *)
+#define BYTE_VECTORS(name_) \
+module name_ = struct \
+  include Narrow.name_ \
+  module Vector = struct \
+    include Narrow.name_.Vector \
+    let[@inline] position (Buf (vt, b)) i = i + 4, vt.length_vec b i \
+    let[@inline] to_string (Buf (vt, b)) i = vt.get_string b i \
+    let blit_to_bytes (Buf (vt, b)) i ~src_off dst ~dst_off ~len = \
+      blit_checked vt b ~off:(i + 4) ~length:(vt.length_vec b i) ~src_off dst ~dst_off ~len \
+    let create_of_string = Builder.create_of_string \
+    let create_of_bytes = Builder.create_of_bytes \
+    let[@inline] create_of_buf b p src = Builder.create_of_buf p b src \
+  end \
+  module Vector64 = struct \
+    include Narrow.name_.Vector64 \
+    let[@inline] position (Buf (vt, b)) i = i + 8, vt.length_vec64 b i \
+    let[@inline] to_string (Buf (vt, b)) i = vt.sub_string b ~off:(i + 8) ~len:(vt.length_vec64 b i) \
+    let blit_to_bytes (Buf (vt, b)) i ~src_off dst ~dst_off ~len = \
+      blit_checked vt b ~off:(i + 8) ~length:(vt.length_vec64 b i) ~src_off dst ~dst_off ~len \
+    let create_of_string = Builder.create64_of_string \
+    let create_of_bytes = Builder.create64_of_bytes \
+    let[@inline] create_of_buf b p src = Builder.create64_of_buf p b src \
+  end \
+end
+
+BYTE_VECTORS(Byte)
+BYTE_VECTORS(UByte)
 
 module UType = UByte
 
@@ -392,3 +454,4 @@ end
 #undef VT_SCALAR_FNS
 #undef VT
 #undef SCALAR
+#undef BYTE_VECTORS

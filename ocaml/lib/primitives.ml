@@ -89,6 +89,24 @@ let[@inline] get_string (type b) (prim : b t) (b : b) ~off ~len =
 #endif
 ;;
 
+let blit_to_bytes (type b) (prim : b t) (b : b) ~off dst ~dst_off ~len =
+  match prim with
+  | Bytes -> Bytes.blit b off dst dst_off len
+  | String -> Bytes.blit_string b off dst dst_off len
+#ifdef BIGSTRING
+  | Bigstring ->
+    if can_blit_from_bytes
+    then Bigstringaf.blit_to_bytes b ~src_off:off dst ~dst_off ~len
+    else
+      for i = 0 to len - 1 do
+        Bytes.set dst (dst_off + i) (Bigstringaf.get b (off + i))
+      done
+#endif
+#ifdef JSDATAVIEW
+  | JsDataView -> Bytes.blit_string (Js_dataview.substring b ~off ~len) 0 dst dst_off len
+#endif
+;;
+
 (* Melange's JavaScript byte primitives always use little-endian layout, but
    its generated [Sys.big_endian] value reflects the architecture on which the
    Melange compiler itself was built.  On s390x this makes the standard

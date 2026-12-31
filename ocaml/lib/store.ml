@@ -16,4 +16,9 @@ let set_int32_le = Primitives.set_int32_le
 let set_int64_le = Primitives.set_int64_le
 let[@inline] set_string s i x = Bytes.blit_string x 0 s i (String.length x)
 let[@inline] set_bytes s i x = Bytes.blit x 0 s i (Bytes.length x)
+
+let[@inline] set_buf prim src s i len =
+  Primitives.blit_to_bytes prim src ~off:0 s ~dst_off:i ~len
+;;
+
 let to_buf = Primitives.buf_of_bytes

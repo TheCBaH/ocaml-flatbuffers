@@ -1572,7 +1572,11 @@ let () =
   run "reader and verifier" test_flexbuffers;
   Printf.printf "Melange: Random objects\n%!";
   run "pack, verify, unpack" (fun () ->
-    List.iter (fun m -> check m false) (Random_objects.failures ()));
+    List.iter
+      (fun m -> check m false)
+      (Random_objects.failures ()
+       @ Random_objects.byte_vector_failures "bytes" Primitives.Bytes Fun.id
+       @ Random_objects.byte_vector_failures "dataview" Primitives.JsDataView to_dv));
   run "same bytes as the native builder" test_matches_native;
   Printf.printf "Melange: JavaScript strings\n%!";
   run "UTF-8 conversion" test_js_utf8;

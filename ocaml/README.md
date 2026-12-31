@@ -55,6 +55,19 @@ In the object API a union tag unknown to the schema unpacks as `` `Unknown of
 int ``, which `pack` rejects, and `pack` omits empty vectors that are not
 `required`.
 
+### Byte vectors
+
+`[ubyte]` fields are `string` in the object API. `UByte.Vector`, `Byte.Vector`
+and their `Vector64` forms copy in bulk with `to_string`, `blit_to_bytes`,
+`create_of_string`, `create_of_bytes` and `create_of_buf` (a whole buffer of
+any backend, `Bigstringaf` included). `position` gives the offset and length of
+the elements in the source buffer, to take a view without copying:
+
+```ocaml
+let off, len = Rt.UByte.Vector.position buf data in
+Bigstringaf.sub source ~off ~len
+```
+
 ### JavaScript strings and typed arrays
 
 OCaml strings hold bytes; convert other text to UTF-8. With js_of_ocaml or

@@ -186,7 +186,7 @@ module rec MyGame : sig
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;
@@ -329,7 +329,7 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;
@@ -566,7 +566,7 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;
@@ -625,7 +625,7 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;
@@ -637,7 +637,7 @@ end = struct
         mana = mana b__ o__;
         hp = hp b__ o__;
         name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
-        inventory = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (inventory b__ o__);
+        inventory = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (inventory b__ o__);
         color = color b__ o__;
         weapons = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Weapon.unpack b__ x) (Weapon.Vector.to_array b__ v)) (weapons b__ o__);
         equipped = equipped ~none:`None_ ~weapon:(fun x -> `Weapon (Weapon.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
@@ -646,7 +646,7 @@ end = struct
 
       let pack b__ (obj : obj) =
         let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
-        let inventory' = if Array.length obj.inventory = 0 then None else Some (Rt.UByte.Vector.create b__ obj.inventory) in
+        let inventory' = if obj.inventory = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.inventory) in
         let weapons' = if Array.length obj.weapons = 0 then None else Some (Weapon.Vector.create b__ (Array.map (fun x -> Weapon.pack b__ x) obj.weapons)) in
         let equipped' = match obj.equipped with
           | `None_ -> None

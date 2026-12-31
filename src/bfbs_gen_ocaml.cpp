@@ -1742,6 +1742,13 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     return true;  // All dependencies visible via module rec
   }
 
+  // A plain [ubyte] vector, which the object API holds as a string.
+  static bool IsByteString(const r::Type *type) {
+    return (type->base_type() == r::Vector ||
+            type->base_type() == r::Vector64) &&
+           type->element() == r::UByte && type->index() < 0;
+  }
+
   // OCaml type for a field in an obj record
   std::string ObjFieldType(const r::Field *field, const std::string &in_ns,
                             bool is_struct) {
@@ -1801,6 +1808,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         et = NsRef(rel, "obj");
       } else if (elem == r::String) {
         et = "string";
+      } else if (IsByteString(field->type())) {
+        return "string";
       } else if (IsScalar(elem)) {
         if (field->type()->index() >= 0)
           et = GenerateIntfNs(field->type(), in_ns, true) + ".t";
@@ -1893,7 +1902,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         body = "Array.map (fun s -> " + RuntimeNS +
                ".String.to_string b__ s) (" + vec_ns + ".to_array b__ v)";
       } else if (IsScalar(elem)) {
-        body = vec_ns + ".to_array b__ v";
+        body = vec_ns +
+               (IsByteString(field->type()) ? ".to_string" : ".to_array") +
+               " b__ v";
       } else if (elem == r::Obj) {
         auto obj = GetObject(field->type(), true);
         auto rel = NamespaceRelComponents(obj->name()->str(), in_ns);
@@ -1907,7 +1918,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       } else if (field->required()) {
         return "(let v = " + fname + " b__ o__ in " + body + ")";
       } else {
-        return RuntimeNS + ".Option.fold ~none:[||] ~some:(fun v -> " +
+        const std::string none =
+            IsByteString(field->type()) ? "\"\"" : "[||]";
+        return RuntimeNS + ".Option.fold ~none:" + none + " ~some:(fun v -> " +
                body + ") (" + fname + " b__ o__)";
       }
     }
@@ -2001,7 +2014,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       // As in C++, an empty vector is omitted unless the field is required.
       std::string some, end_some;
       if (!field->required()) {
-        some = "if Array.length obj." + fname + " = 0 then None else Some (";
+        some = IsByteString(field->type())
+                   ? "if obj." + fname + " = \"\" then None else Some ("
+                   : "if Array.length obj." + fname + " = 0 then None else Some (";
         end_some = ")";
       }
 
@@ -2042,8 +2057,10 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           sns = GenerateIntfNs(field->type(), in_ns, true);
         else
           sns = RuntimeNS + "." + r::EnumNameBaseType(elem);
+        const std::string create =
+            IsByteString(field->type()) ? ".create_of_string" : ".create";
         impl += ind + "let " + fname + "' = " + some + sns + ".Vector" + vs +
-                ".create b__ obj." + fname + end_some + " in\n";
+                create + " b__ obj." + fname + end_some + " in\n";
       } else if (elem == r::Obj) {
         auto obj = GetObject(field->type(), true);
         auto rel = NamespaceRelComponents(obj->name()->str(), in_ns);

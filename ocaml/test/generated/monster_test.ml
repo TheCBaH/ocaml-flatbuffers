@@ -860,14 +860,14 @@ module rec MyGame : sig
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         test : Any.obj;
         test4 : Test.obj array;
         testarrayofstring : string array;
         testarrayoftables : obj array;
         enemy : obj option;
-        testnestedflatbuffer : Rt.UByte.t array;
+        testnestedflatbuffer : string;
         testempty : Stat.obj option;
         testbool : Rt.Bool.t;
         testhashs32_fnv1 : Rt.Int.t;
@@ -884,7 +884,7 @@ module rec MyGame : sig
         testf3 : Rt.Float.t;
         testarrayofstring2 : string array;
         testarrayofsortedstruct : Ability.obj array;
-        flex : Rt.UByte.t array;
+        flex : string;
         test5 : Test.obj array;
         vector_of_longs : Rt.Long.t array;
         vector_of_doubles : Rt.Double.t array;
@@ -901,7 +901,7 @@ module rec MyGame : sig
         any_ambiguous : AnyAmbiguousAliases.obj;
         vector_of_enums : Color.t array;
         signed_enum : Race.t;
-        testrequirednestedflatbuffer : Rt.UByte.t array;
+        testrequirednestedflatbuffer : string;
         scalar_key_sorted_tables : Stat.obj array;
         native_inline : Test.obj option;
         long_enum_non_enum_default : LongEnum.t;
@@ -1752,14 +1752,14 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         test : Any.obj;
         test4 : Test.obj array;
         testarrayofstring : string array;
         testarrayoftables : obj array;
         enemy : obj option;
-        testnestedflatbuffer : Rt.UByte.t array;
+        testnestedflatbuffer : string;
         testempty : Stat.obj option;
         testbool : Rt.Bool.t;
         testhashs32_fnv1 : Rt.Int.t;
@@ -1776,7 +1776,7 @@ end = struct
         testf3 : Rt.Float.t;
         testarrayofstring2 : string array;
         testarrayofsortedstruct : Ability.obj array;
-        flex : Rt.UByte.t array;
+        flex : string;
         test5 : Test.obj array;
         vector_of_longs : Rt.Long.t array;
         vector_of_doubles : Rt.Double.t array;
@@ -1793,7 +1793,7 @@ end = struct
         any_ambiguous : AnyAmbiguousAliases.obj;
         vector_of_enums : Color.t array;
         signed_enum : Race.t;
-        testrequirednestedflatbuffer : Rt.UByte.t array;
+        testrequirednestedflatbuffer : string;
         scalar_key_sorted_tables : Stat.obj array;
         native_inline : Test.obj option;
         long_enum_non_enum_default : LongEnum.t;
@@ -2797,14 +2797,14 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         test : Any.obj;
         test4 : Test.obj array;
         testarrayofstring : string array;
         testarrayoftables : obj array;
         enemy : obj option;
-        testnestedflatbuffer : Rt.UByte.t array;
+        testnestedflatbuffer : string;
         testempty : Stat.obj option;
         testbool : Rt.Bool.t;
         testhashs32_fnv1 : Rt.Int.t;
@@ -2821,7 +2821,7 @@ end = struct
         testf3 : Rt.Float.t;
         testarrayofstring2 : string array;
         testarrayofsortedstruct : Ability.obj array;
-        flex : Rt.UByte.t array;
+        flex : string;
         test5 : Test.obj array;
         vector_of_longs : Rt.Long.t array;
         vector_of_doubles : Rt.Double.t array;
@@ -2838,7 +2838,7 @@ end = struct
         any_ambiguous : AnyAmbiguousAliases.obj;
         vector_of_enums : Color.t array;
         signed_enum : Race.t;
-        testrequirednestedflatbuffer : Rt.UByte.t array;
+        testrequirednestedflatbuffer : string;
         scalar_key_sorted_tables : Stat.obj array;
         native_inline : Test.obj option;
         long_enum_non_enum_default : LongEnum.t;
@@ -3020,14 +3020,14 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         test : Any.obj;
         test4 : Test.obj array;
         testarrayofstring : string array;
         testarrayoftables : obj array;
         enemy : obj option;
-        testnestedflatbuffer : Rt.UByte.t array;
+        testnestedflatbuffer : string;
         testempty : Stat.obj option;
         testbool : Rt.Bool.t;
         testhashs32_fnv1 : Rt.Int.t;
@@ -3044,7 +3044,7 @@ end = struct
         testf3 : Rt.Float.t;
         testarrayofstring2 : string array;
         testarrayofsortedstruct : Ability.obj array;
-        flex : Rt.UByte.t array;
+        flex : string;
         test5 : Test.obj array;
         vector_of_longs : Rt.Long.t array;
         vector_of_doubles : Rt.Double.t array;
@@ -3061,7 +3061,7 @@ end = struct
         any_ambiguous : AnyAmbiguousAliases.obj;
         vector_of_enums : Color.t array;
         signed_enum : Race.t;
-        testrequirednestedflatbuffer : Rt.UByte.t array;
+        testrequirednestedflatbuffer : string;
         scalar_key_sorted_tables : Stat.obj array;
         native_inline : Test.obj option;
         long_enum_non_enum_default : LongEnum.t;
@@ -3081,14 +3081,14 @@ end = struct
         mana = mana b__ o__;
         hp = hp b__ o__;
         name = Rt.String.to_string b__ (name b__ o__);
-        inventory = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (inventory b__ o__);
+        inventory = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (inventory b__ o__);
         color = color b__ o__;
         test = test ~none:`None_ ~monster:(fun x -> `Monster (unpack b__ x)) ~test_simple_table_with_enum:(fun x -> `TestSimpleTableWithEnum (TestSimpleTableWithEnum.unpack b__ x)) ~my_game_example2_monster:(fun x -> `MyGameExample2Monster (Example2.Monster.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
         test4 = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Test.unpack b__ x) (Test.Vector.to_array b__ v)) (test4 b__ o__);
         testarrayofstring = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun s -> Rt.String.to_string b__ s) (Rt.String.Vector.to_array b__ v)) (testarrayofstring b__ o__);
         testarrayoftables = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> unpack b__ x) (Vector.to_array b__ v)) (testarrayoftables b__ o__);
         enemy = Rt.Option.fold ~none:None ~some:(fun x -> Some (unpack b__ x)) (enemy b__ o__);
-        testnestedflatbuffer = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (testnestedflatbuffer b__ o__);
+        testnestedflatbuffer = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (testnestedflatbuffer b__ o__);
         testempty = Rt.Option.fold ~none:None ~some:(fun x -> Some (Stat.unpack b__ x)) (testempty b__ o__);
         testbool = testbool b__ o__;
         testhashs32_fnv1 = testhashs32_fnv1 b__ o__;
@@ -3105,7 +3105,7 @@ end = struct
         testf3 = testf3 b__ o__;
         testarrayofstring2 = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun s -> Rt.String.to_string b__ s) (Rt.String.Vector.to_array b__ v)) (testarrayofstring2 b__ o__);
         testarrayofsortedstruct = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Ability.unpack b__ x) (Ability.Vector.to_array b__ v)) (testarrayofsortedstruct b__ o__);
-        flex = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (flex b__ o__);
+        flex = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (flex b__ o__);
         test5 = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Test.unpack b__ x) (Test.Vector.to_array b__ v)) (test5 b__ o__);
         vector_of_longs = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Long.Vector.to_array b__ v) (vector_of_longs b__ o__);
         vector_of_doubles = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Double.Vector.to_array b__ v) (vector_of_doubles b__ o__);
@@ -3122,7 +3122,7 @@ end = struct
         any_ambiguous = any_ambiguous ~none:`None_ ~m1:(fun x -> `M1 (unpack b__ x)) ~m2:(fun x -> `M2 (unpack b__ x)) ~m3:(fun x -> `M3 (unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
         vector_of_enums = Rt.Option.fold ~none:[||] ~some:(fun v -> Color.Vector.to_array b__ v) (vector_of_enums b__ o__);
         signed_enum = signed_enum b__ o__;
-        testrequirednestedflatbuffer = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (testrequirednestedflatbuffer b__ o__);
+        testrequirednestedflatbuffer = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (testrequirednestedflatbuffer b__ o__);
         scalar_key_sorted_tables = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Stat.unpack b__ x) (Stat.Vector.to_array b__ v)) (scalar_key_sorted_tables b__ o__);
         native_inline = Rt.Option.fold ~none:None ~some:(fun x -> Some (Test.unpack b__ x)) (native_inline b__ o__);
         long_enum_non_enum_default = long_enum_non_enum_default b__ o__;
@@ -3139,7 +3139,7 @@ end = struct
 
       and pack b__ (obj : obj) =
         let name' = Rt.String.create b__ obj.name in
-        let inventory' = if Array.length obj.inventory = 0 then None else Some (Rt.UByte.Vector.create b__ obj.inventory) in
+        let inventory' = if obj.inventory = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.inventory) in
         let test' = match obj.test with
           | `None_ -> None
           | `Monster x -> Some (`Monster, pack b__ x)
@@ -3151,12 +3151,12 @@ end = struct
         let testarrayofstring' = if Array.length obj.testarrayofstring = 0 then None else Some (Rt.String.Vector.create b__ (Array.map (fun s -> Rt.String.create b__ s) obj.testarrayofstring)) in
         let testarrayoftables' = if Array.length obj.testarrayoftables = 0 then None else Some (create_sorted_vector b__ (Array.map (fun x -> pack b__ x) obj.testarrayoftables)) in
         let enemy' = Option.map (fun x -> pack b__ x) obj.enemy in
-        let testnestedflatbuffer' = if Array.length obj.testnestedflatbuffer = 0 then None else Some (Rt.UByte.Vector.create b__ obj.testnestedflatbuffer) in
+        let testnestedflatbuffer' = if obj.testnestedflatbuffer = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.testnestedflatbuffer) in
         let testempty' = Option.map (fun x -> Stat.pack b__ x) obj.testempty in
         let testarrayofbools' = if Array.length obj.testarrayofbools = 0 then None else Some (Rt.Bool.Vector.create b__ obj.testarrayofbools) in
         let testarrayofstring2' = if Array.length obj.testarrayofstring2 = 0 then None else Some (Rt.String.Vector.create b__ (Array.map (fun s -> Rt.String.create b__ s) obj.testarrayofstring2)) in
         let testarrayofsortedstruct' = if Array.length obj.testarrayofsortedstruct = 0 then None else Some (Ability.create_sorted_vector b__ (Array.map Ability.pack obj.testarrayofsortedstruct)) in
-        let flex' = if Array.length obj.flex = 0 then None else Some (Rt.UByte.Vector.create b__ obj.flex) in
+        let flex' = if obj.flex = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.flex) in
         let test5' = if Array.length obj.test5 = 0 then None else Some (Test.Vector.create b__ (Array.map Test.pack obj.test5)) in
         let vector_of_longs' = if Array.length obj.vector_of_longs = 0 then None else Some (Rt.Long.Vector.create b__ obj.vector_of_longs) in
         let vector_of_doubles' = if Array.length obj.vector_of_doubles = 0 then None else Some (Rt.Double.Vector.create b__ obj.vector_of_doubles) in
@@ -3181,7 +3181,7 @@ end = struct
           | `Unknown tag__ -> invalid_arg ("MyGame.Example.AnyAmbiguousAliases: cannot pack unknown union tag " ^ string_of_int tag__)
         in
         let vector_of_enums' = if Array.length obj.vector_of_enums = 0 then None else Some (Color.Vector.create b__ obj.vector_of_enums) in
-        let testrequirednestedflatbuffer' = if Array.length obj.testrequirednestedflatbuffer = 0 then None else Some (Rt.UByte.Vector.create b__ obj.testrequirednestedflatbuffer) in
+        let testrequirednestedflatbuffer' = if obj.testrequirednestedflatbuffer = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.testrequirednestedflatbuffer) in
         let scalar_key_sorted_tables' = if Array.length obj.scalar_key_sorted_tables = 0 then None else Some (Stat.create_sorted_vector b__ (Array.map (fun x -> Stat.pack b__ x) obj.scalar_key_sorted_tables)) in
         let t = Builder.start b__ in
         let t = match obj.pos with None -> t | Some s -> Builder.add_pos (Vec3.pack s) t in

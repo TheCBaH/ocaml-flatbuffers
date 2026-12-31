@@ -21,4 +21,5 @@ val set_int32_le : t -> int -> int32 -> unit
 val set_int64_le : t -> int -> int64 -> unit
 val set_string : t -> int -> string -> unit
 val set_bytes : t -> int -> bytes -> unit
+val set_buf : 'b Primitives.t -> 'b -> t -> int -> int -> unit
 val to_buf : 'b Primitives.t -> t -> off:int -> len:int -> 'b
