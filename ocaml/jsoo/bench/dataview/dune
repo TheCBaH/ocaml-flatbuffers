@@ -1,0 +1,7 @@
+(executable
+ (name main)
+ (modes js)
+ (libraries generated_jsoo))
+
+(copy_files
+ (files ../../../test/bench/js/js_bench.ml))

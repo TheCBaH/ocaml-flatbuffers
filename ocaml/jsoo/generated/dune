@@ -35,3 +35,6 @@
 
 (copy_files
  (files ../../test/generated/required.{ml,mli}))
+
+(copy_files
+ (files ../../test/generated/bench.{ml,mli}))
