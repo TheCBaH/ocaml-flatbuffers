@@ -26,6 +26,22 @@ type _ t =
   | JsDataView : Js_dataview.t t
 #endif
 
+#ifdef BIGSTRING
+(* Bigstringaf's blits are C stubs: none has a Wasm version, and under
+   js_of_ocaml [blit_from_bytes] copies zeros. *)
+let has_bigstring_stubs =
+  match Sys.backend_type with
+  | Other "wasm_of_ocaml" -> false
+  | _ -> true
+;;
+
+let can_blit_from_bytes =
+  match Sys.backend_type with
+  | Native | Bytecode -> true
+  | Other _ -> false
+;;
+#endif
+
 let buf_of_bytes (type b) (prim : b t) b ~off ~len : b =
   match prim with
   | Bytes -> Bytes.sub b off len
@@ -33,7 +49,12 @@ let buf_of_bytes (type b) (prim : b t) b ~off ~len : b =
 #ifdef BIGSTRING
   | Bigstring ->
     let buf = Bigstringaf.create len in
-    Bigstringaf.blit_from_bytes b ~src_off:off buf ~dst_off:0 ~len;
+    if can_blit_from_bytes
+    then Bigstringaf.blit_from_bytes b ~src_off:off buf ~dst_off:0 ~len
+    else
+      for i = 0 to len - 1 do
+        Bigstringaf.set buf i (Bytes.get b (off + i))
+      done;
     buf
 #endif
 #ifdef JSDATAVIEW
@@ -58,7 +79,10 @@ let[@inline] get_string (type b) (prim : b t) (b : b) ~off ~len =
   | Bytes -> Bytes.sub_string b off len
   | String -> String.sub b off len
 #ifdef BIGSTRING
-  | Bigstring -> Bigstringaf.substring b ~off ~len
+  | Bigstring ->
+    if has_bigstring_stubs
+    then Bigstringaf.substring b ~off ~len
+    else String.init len (fun i -> Bigstringaf.get b (off + i))
 #endif
 #ifdef JSDATAVIEW
   | JsDataView -> Js_dataview.substring b ~off ~len

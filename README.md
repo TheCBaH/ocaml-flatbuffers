@@ -30,6 +30,11 @@ The repository is named `ocaml-flatbuffers` and provides these opam packages:
 The runtime packages do not depend on `flatbuffers-tools`; install it to
 generate bindings.
 
+Avoid Bigstringaf's copying functions in JavaScript and Wasm programs: under
+js_of_ocaml `blit_from_bytes` copies zeros, and under Wasm functions such as
+`of_string` and the blits are not implemented. The runtime does not rely on
+them there.
+
 With Melange, depend on `flatbuffers-melange` instead of `flatbuffers`. Its
 top-level module is also `Flatbuffers`, so the same generated code works with
 either:
