@@ -1,4 +1,4 @@
 (library
  (public_name flatbuffers-jsoo)
  (name flatbuffers_jsoo)
- (libraries bigstringaf js_of_ocaml))
+ (libraries flatbuffers bigstringaf js_of_ocaml))
