@@ -6,7 +6,7 @@ FLATBUFFERS_ARCHIVE := flatbuffers.tar.gz
 OCAMLFORMAT := opam exec -- ocamlformat
 # Generated fixtures retain the generator's formatting. The other exclusions
 # contain cppo directives and are formatted after preprocessing by the build.
-OCAMLFORMAT_EXCLUDE := ^ocaml/test/generated/|^ocaml/lib/(primitives\.ml|primitives\.mli|runtime\.ml)$$
+OCAMLFORMAT_EXCLUDE := ^ocaml/test/generated/|^ocaml/examples/schema/|^ocaml/lib/(primitives\.ml|primitives\.mli|runtime\.ml)$$
 OCAMLFORMAT_FILES := $(shell git ls-files 'ocaml/*.ml' 'ocaml/*.mli' 'ocaml/**/*.ml' 'ocaml/**/*.mli' | grep -Ev '$(OCAMLFORMAT_EXCLUDE)')
 
 .PHONY: all patch flatc deps test test-generator-output test-jsoo test-melange test-consumer-melange test-consumer-jsoo test-wasm generate generate-check format format-check bench bench-js bench-ts clean clean-flatc rebuild-patch update-opam check-opam
@@ -65,12 +65,12 @@ test-generator-output: flatc
 	./ocaml/test/flags/test.sh ./$(FLATC)
 
 generate: flatc
-	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names @gen-enums
+	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names @gen-enums @gen-examples
 
 generate-check: generate check-opam
-	@if ! git diff --quiet -- ocaml/test/generated/ '*.opam'; then \
+	@if ! git diff --quiet -- ocaml/test/generated/ ocaml/examples/schema/ '*.opam'; then \
 		echo "Error: generated files are out of date:" >&2; \
-		git diff --stat -- ocaml/test/generated/ '*.opam'; \
+		git diff --stat -- ocaml/test/generated/ ocaml/examples/schema/ '*.opam'; \
 		exit 1; \
 	fi
 	@echo "Generated files are up to date"
@@ -108,13 +108,16 @@ update-opam:
 	echo "Updated flatbuffers-tools.opam: $$SHA"
 
 test-jsoo:
-	opam exec -- dune build --root . --ignore-promoted-rules ocaml/jsoo/test_jsoo.bc.js ocaml/test/js/core_test.bc.js
+	opam exec -- dune build --root . --ignore-promoted-rules ocaml/jsoo/test_jsoo.bc.js ocaml/test/js/core_test.bc.js \
+	  ocaml/examples/jsoo/main.bc.js
 	node _build/default/ocaml/jsoo/test_jsoo.bc.js
 	node _build/default/ocaml/test/js/core_test.bc.js
+	node _build/default/ocaml/examples/jsoo/main.bc.js
 
 test-melange:
-	opam exec -- dune build --root . --ignore-promoted-rules ocaml/melange/
+	opam exec -- dune build --root . --ignore-promoted-rules ocaml/melange/ ocaml/examples/melange/
 	node _build/default/ocaml/melange/output/ocaml/melange/test_melange.js
+	node _build/default/ocaml/examples/melange/output/ocaml/examples/melange/main.js
 
 test-consumer-melange:
 	./ocaml/test/consumer/test.sh melange

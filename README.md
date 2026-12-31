@@ -30,6 +30,19 @@ The repository is named `ocaml-flatbuffers` and provides these opam packages:
 The runtime packages do not depend on `flatbuffers-tools`; install it to
 generate bindings.
 
+No version has been released yet, and none of the packages is in the opam
+repository. To use one from Git, pin it, replacing `REF` with the branch, tag or commit you want:
+
+```bash
+url='git+https://github.com/TheCBaH/ocaml-flatbuffers.git#REF'
+opam pin add flatbuffers "$url" --no-action
+opam pin add flatbuffers-tools "$url" --no-action
+opam install flatbuffers flatbuffers-tools
+```
+
+[CHANGES.md](CHANGES.md) lists the changes that break code written against
+earlier revisions.
+
 Avoid Bigstringaf's copying functions in JavaScript and Wasm programs: under
 js_of_ocaml `blit_from_bytes` copies zeros, and under Wasm functions such as
 `of_string` and the blits are not implemented. The runtime does not rely on
@@ -84,15 +97,84 @@ opam exec -- dune test --ignore-promoted-rules
 
 ## Generate OCaml bindings
 
-After building the compiler, pass an `.fbs` schema to `flatc.ocaml`:
+Pass an `.fbs` schema to `flatc.ocaml`. `flatbuffers-tools` installs it in the
+opam switch; `make flatc` leaves it at the root of a checkout.
 
 ```bash
-./flatc.ocaml --ocaml path/to/schema.fbs
+flatc.ocaml --ocaml path/to/schema.fbs   # or ./flatc.ocaml in a checkout
 ```
 
-This generates OCaml implementation (`.ml`) and interface (`.mli`) files for
-the schema. The generated bindings use the runtime library provided by this
-repository.
+This writes OCaml implementation (`.ml`) and interface (`.mli`) files to the
+current directory, or to the one given with `-o`. To generate them as part of a
+Dune build:
+
+```dune
+(rule
+ (targets inventory.ml inventory.mli)
+ (deps inventory.fbs)
+ (action
+  (run flatc.ocaml --ocaml %{deps})))
+```
+
+## Examples
+
+[`ocaml/examples`](ocaml/examples) holds one schema,
+[`inventory.fbs`](ocaml/examples/schema/inventory.fbs), and a program for each
+target. They are built and run by the tests.
+
+| Program | Shows | `libraries` | Run by |
+| --- | --- | --- | --- |
+| [`native`](ocaml/examples/native/main.ml) | building, verifying, reading, object API, mutation | `flatbuffers` | `make test` |
+| [`jsoo`](ocaml/examples/jsoo/main.ml) | `Uint8Array` and JavaScript strings | `flatbuffers flatbuffers-jsoo js_of_ocaml` | `make test-jsoo` |
+| [`melange`](ocaml/examples/melange/main.ml) | `ArrayBuffer` and JavaScript strings | `flatbuffers-melange` | `make test-melange` |
+
+For the schema
+
+```
+namespace Demo;
+
+table Item {
+  name:string (required);
+  count:int = 1;
+}
+
+table Inventory {
+  owner:string;
+  items:[Item];
+  icon:[ubyte];
+}
+
+root_type Inventory;
+file_identifier "INVT";
+```
+
+building a message and reading it back looks like this:
+
+```ocaml
+module Rt = Inventory.Rt
+open Inventory.Demo
+
+let () =
+  (* Build referenced objects before the object that contains them. *)
+  let b = Rt.Builder.create () in
+  let owner = Rt.String.create b "Orc" in
+  let axe = Item.create ~name:(Rt.String.create b "axe") b in
+  let items = Item.Vector.create b [| axe |] in
+  let root = Inventory.create ~owner ~items b in
+  let buf = Inventory.finish_buf Flatbuffers.Primitives.Bytes b root in
+  (* Verify untrusted input once, then read it in place. *)
+  match Inventory.root_verified Flatbuffers.Primitives.Bytes buf with
+  | Error e -> prerr_endline (Flatbuffers.Verifier.error_to_string e)
+  | Ok (Rt.Root (buf, inventory)) ->
+    let items = Rt.Option.get (Inventory.items buf inventory) in
+    Item.Vector.iter
+      buf
+      (fun item -> print_endline (Rt.String.to_string buf (Item.name buf item)))
+      items
+```
+
+[`ocaml/README.md`](ocaml/README.md) describes the runtime and generated code
+in detail.
 
 ## Generated API
 
@@ -133,6 +215,9 @@ Two generator flags leave out code a program does not use:
 | Path | Purpose |
 | --- | --- |
 | `ocaml/lib/` | OCaml runtime library |
+| `ocaml/jsoo/lib/` | `flatbuffers-jsoo` helpers |
+| `ocaml/melange/flatbuffers/` | Melange runtime |
+| `ocaml/examples/` | Worked examples |
 | `src/` | OCaml `flatc` generator backend |
 | `ocaml/test/` | Runtime and generator tests |
 | `flatbuffers/` | Upstream FlatBuffers submodule |

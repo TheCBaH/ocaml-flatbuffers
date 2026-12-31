@@ -3,32 +3,33 @@
 Runtime library for flatbuffers in ocaml.
 
 ## Building
-Either compile the flatbuffers project first, so the `flatc` binary is available in
-the parent directory, or run dune with `--ignore-promoted-rules`.
+
+Commands run from the repository root. Either build the compiler first with
+`make flatc`, which leaves `flatc.ocaml` there, or run dune with
+`--ignore-promoted-rules`.
 
     opam install . --deps-only -t
-    dune test
+    opam exec -- dune test --ignore-promoted-rules
 
-Includes an ocaml version of the cpp encode/decode benchmark (see `fb_bench.cpp`).
+There is an OCaml version of the upstream C++ encode/decode benchmark
+(`flatbuffers/benchmarks/cpp/flatbuffers/fb_bench.cpp`):
 
-    dune exec --profile=release --display=quiet test/bench/fb_bench.exe
+    dune exec --profile=release --display=quiet ocaml/test/bench/fb_bench.exe
 
 The struct-vector microbenchmark covers indexed traversal, iteration, and
 array/list conversion for both `vector` and `vector64` on Bytes and
 Bigstringaf buffers:
 
-    dune exec --profile=release --display=quiet test/bench/struct_vector_bench.exe
-
-Read performance appears to be close to Java (openjdk 11) using the baseline
-compiler and close to 2x faster with flambda.
+    dune exec --profile=release --display=quiet ocaml/test/bench/struct_vector_bench.exe
 
 ## Usage
-Run flatc with the `--ocaml` flag.
+Run `flatc.ocaml` with the `--ocaml` flag.
 
-    ./flatc --ocaml ./samples/monster.fbs
+    ./flatc.ocaml --ocaml flatbuffers/samples/monster.fbs
 
-This will output `monster.ml` and `monster.mli` in the working directory. No
-additional OCaml-specific flags are currently supported.
+This writes `monster.ml` and `monster.mli` to the working directory. The flags
+`--ocaml-no-object-api` and `--ocaml-no-verifier` leave out code a program does
+not use. Complete programs are in [`examples`](examples).
 
 Generated files deliberately have no `_generated` suffix: their basename is
 the basename of the schema that declares the root table, converted to OCaml's
@@ -86,12 +87,11 @@ let message = Flatbuffers_jsoo.root_of_uint8Array Monster.root bytes
 `flatbuffers-melange` offers the two string functions as
 `Flatbuffers.Js_utf8.create_js_string` and `Flatbuffers.Js_utf8.js_string`.
 
-### Custom builders
+### Building
 
-`Flatbuffers.Builder` exposes complete constructors for tables, vectors, and
-strings. Build referenced objects before the table or vector that contains
-them, and use every returned offset only with the same builder before its next
-`finish` or `reset`.
+Build referenced objects before the table or vector that contains them, and use
+every returned offset only with the same builder before its next `finish` or
+`reset`.
 
 A generated `Builder.finish` raises `Invalid_argument` when a `required` field
 (string keys included) has not been added.
@@ -100,43 +100,52 @@ A generated `Builder.finish` raises `Invalid_argument` when a `required` field
 `f 0` to `f (n - 1)` without an intermediate array. The vector is open while `f`
 runs, so `f` cannot build anything.
 
-Custom inline-struct writers can use the explicitly low-level
-`Builder.Unsafe` setters. The callback receives the start of a region already
-reserved by `create_vector_struct` or `push_slot_struct`; it must stay within
-that region and must not otherwise advance the builder:
-
-```ocaml
-let set_pair b i (x, y) =
-  Flatbuffers.Builder.Unsafe.set_scalar Flatbuffers.Primitives.TInt b i x;
-  Flatbuffers.Builder.Unsafe.set_scalar Flatbuffers.Primitives.TInt b (i + 4) y
-
-let pairs =
-  Flatbuffers.Builder.create_vector_struct set_pair ~size:8 ~align:4 builder values
-```
-
-`Builder.Unsafe.reserve` and its manual vector operations are available for
-specialized generators. They expose the backwards-growing buffer model and
-can corrupt output if indices escape the reserved region, so application code
-should prefer the complete constructors.
-
 `finish_buf` copies the message out of the builder. `finish_view` skips the
 copy and returns the builder's storage, an offset and a length, valid until the
 builder is next used:
 
 ```ocaml
 let view, off, len = Monster.finish_view builder root in
-Out_channel.output oc view off len
+output oc view off len
 ```
 
 The view is `bytes`, or a `DataView` under Melange.
 
 Builders retain their largest backing buffer across `finish` and `reset`,
 which avoids allocation for steady-size reuse. After an exceptional one-off
-large message, call `Builder.trim builder` to return to the capacity requested
-at creation, or `Builder.trim ~capacity:n builder` to retain a different upper
-bound. `Builder.capacity` reports the current retained size. Trimming also
-starts a new build cycle and clears shared-string and vtable caches; like
-`reset`, it requires an idle builder.
+large message, call `Rt.Builder.trim builder` to return to the capacity
+requested at creation, or `Rt.Builder.trim ~capacity:n builder` to retain a
+different upper bound. `Rt.Builder.capacity` reports the current retained size.
+Trimming also starts a new build cycle and clears shared-string and vtable
+caches; like `reset`, it requires an idle builder.
+
+### Low-level builder
+
+`Flatbuffers.Runtime.Builder`, which the generated code is written against,
+has constructors for tables, vectors and strings, for messages built without a
+schema. Its builders are a different type from the abstract `Rt.Builder.t` of a
+generated module, so the two cannot be mixed.
+
+Custom inline-struct writers can use the explicitly low-level
+`Unsafe` setters. The callback receives the start of a region already
+reserved by `create_vector_struct` or `push_slot_struct`; it must stay within
+that region and must not otherwise advance the builder:
+
+```ocaml
+module Builder = Flatbuffers.Runtime.Builder
+
+let set_pair b i (x, y) =
+  Builder.Unsafe.set_scalar Flatbuffers.Primitives.TInt b i x;
+  Builder.Unsafe.set_scalar Flatbuffers.Primitives.TInt b (i + 4) y
+
+let pairs builder values =
+  Builder.create_vector_struct set_pair ~size:8 ~align:4 builder values
+```
+
+`Builder.Unsafe.reserve` and its manual vector operations are available for
+specialized generators. They expose the backwards-growing buffer model and
+can corrupt output if indices escape the reserved region, so application code
+should prefer the complete constructors.
 
 ### Union vectors
 
@@ -262,8 +271,7 @@ over a trusted channel. Handing a hostile or corrupted buffer to `root` and the
 field accessors can raise arbitrary backend exceptions, read unrelated parts of
 the buffer, or loop.
 
-For untrusted input, verify first. The root table module of every schema gains
-two entry points:
+For untrusted input, verify first. Every table module has two entry points:
 
 ```ocaml
 val verify
@@ -397,22 +405,22 @@ reference. This implementation differs in a few places on purpose:
   submodule, which is more build machinery than it is worth here. The
   cross-checking is instead between the OCaml backends, plus the invariant that
   anything verification accepts can be fully walked by the unchecked readers —
-  the corruption sweeps in `test/verifier_test.ml` assert exactly that.
+  the corruption sweeps in `ocaml/test/verifier_test.ml` assert exactly that.
 
 ### Cost
 
 Verification is a single traversal that touches every reachable byte range
 once. It allocates about 1 KB of working state per call, a little more for
 deeply nested data, and 24 bytes for each union discriminator it checks. On the
-benchmark shapes in `test/bench/verify_bench.ml` it is 4 to 11 times slower
+benchmark shapes in `ocaml/test/bench/verify_bench.ml` it is 4 to 11 times slower
 than an unchecked traversal of the same data, depending on the shape, compiler
 and architecture:
 
-    dune exec --profile=release --display=quiet test/bench/verify_bench.exe
+    dune exec --profile=release --display=quiet ocaml/test/bench/verify_bench.exe
 
 The unchecked reader is unaffected: no accessor gained a check, and
-`test/bench/fb_bench.ml` and `test/bench/monster_bench.ml` measure the same
-code paths as before.
+`ocaml/test/bench/fb_bench.ml` and `ocaml/test/bench/monster_bench.ml` measure
+unverified reads.
 
 ## Platform support
 

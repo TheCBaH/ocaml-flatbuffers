@@ -13,3 +13,6 @@
     OCAML:%{ocaml_version}
     %{input-file})))
  (libraries bigstringaf))
+
+(documentation
+ (package flatbuffers))

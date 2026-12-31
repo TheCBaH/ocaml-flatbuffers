@@ -1,0 +1,10 @@
+; The bindings the examples share; "make generate" rebuilds them.
+
+(rule
+ (alias gen-examples)
+ (deps
+  (:schema inventory.fbs))
+ (targets inventory.ml inventory.mli)
+ (mode promote)
+ (action
+  (run flatc.ocaml --ocaml %{schema})))
