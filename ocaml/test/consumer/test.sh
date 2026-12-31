@@ -18,6 +18,9 @@ trap 'rm -rf "$work_dir" "$root/$build_dir"' EXIT HUP INT TERM
 # A build directory outside the source tree leaves its paths in dune-package.
 build_dir=_build_consumer
 cd "$root"
+# A local switch is not found from outside the repository.
+OPAMSWITCH=$(opam switch show)
+export OPAMSWITCH
 opam exec -- dune build -p "$packages" --build-dir "$build_dir" \
   --promote-install-files=false @install
 opam exec -- dune install -p "$packages" --build-dir "$build_dir" \
