@@ -9,7 +9,7 @@ OCAMLFORMAT := opam exec -- ocamlformat
 OCAMLFORMAT_EXCLUDE := ^ocaml/test/generated/|^ocaml/lib/(primitives\.ml|primitives\.mli|runtime\.ml)$$
 OCAMLFORMAT_FILES := $(shell git ls-files 'ocaml/*.ml' 'ocaml/*.mli' 'ocaml/**/*.ml' 'ocaml/**/*.mli' | grep -Ev '$(OCAMLFORMAT_EXCLUDE)')
 
-.PHONY: all patch flatc deps test test-generator-output test-jsoo test-melange test-consumer-melange generate generate-check format format-check bench clean clean-flatc rebuild-patch update-opam check-opam
+.PHONY: all patch flatc deps test test-generator-output test-jsoo test-melange test-consumer-melange test-consumer-jsoo test-wasm generate generate-check format format-check bench clean clean-flatc rebuild-patch update-opam check-opam
 
 all: flatc test
 
@@ -115,6 +115,13 @@ test-melange:
 
 test-consumer-melange:
 	./ocaml/test/consumer/test.sh melange
+
+test-consumer-jsoo:
+	./ocaml/test/consumer/test.sh js
+
+# Needs wasm_of_ocaml, Binaryen and Node 22 or newer.
+test-wasm:
+	./ocaml/test/consumer/test.sh wasm
 
 bench: flatc
 	opam exec -- dune exec --root . --profile=release --display=quiet ocaml/test/bench/fb_bench.exe

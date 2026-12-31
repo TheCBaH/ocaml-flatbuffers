@@ -101,7 +101,7 @@ jobs:
         ${{ env.EXEC }} make test
     - name: test jsoo
       run: |
-        ${{ env.EXEC }} make test-jsoo
+        ${{ env.EXEC }} make test-jsoo test-consumer-jsoo
     - name: test melange
       # Melange requires OCaml 4.14+ and does not support 32-bit x86 or ARM.
       if: matrix.ocaml_version != '4.13.1' && matrix.platform != 'linux/i386' && matrix.platform != 'linux/arm/v7'
@@ -125,3 +125,36 @@ jobs:
           git ls-files --others --exclude-standard -- . ':!flatbuffers'
           exit 1
         fi
+  # A single host job: the devcontainer has neither Binaryen nor the Node
+  # version with WasmGC that wasm_of_ocaml needs.
+  wasm:
+    runs-on: ubuntu-24.04
+    env:
+      BINARYEN: version_123
+    steps:
+    - name: checkout
+      uses: actions/checkout@v7
+    - name: node
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+    - name: binaryen
+      run: |
+        archive="binaryen-$BINARYEN-x86_64-linux.tar.gz"
+        cd "$RUNNER_TEMP"
+        curl -fsSLO "https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN/$archive"
+        echo "e959f2170af4c20c552e9de3a0253704d6a9d2766e8fdb88e4d6ac4bae9388fe  $archive" |
+          sha256sum -c
+        tar xzf "$archive"
+        echo "$RUNNER_TEMP/binaryen-$BINARYEN/bin" >>"$GITHUB_PATH"
+    - name: ocaml
+      uses: ocaml/setup-ocaml@v3
+      with:
+        ocaml-compiler: 5.4.1
+    - name: install ocaml deps
+      # Without depexts: the distribution's binaryen is too old.
+      run: |
+        opam install --no-depexts -y dune bigstringaf cppo js_of_ocaml \
+          js_of_ocaml-compiler js_of_ocaml-ppx wasm_of_ocaml-compiler.6.4.1
+    - name: test wasm
+      run: make test-wasm
