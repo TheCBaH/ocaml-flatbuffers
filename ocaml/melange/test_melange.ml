@@ -1269,9 +1269,13 @@ let test_verify_rejects () =
     |> Monster.finish_buf Primitives.Bytes b
   in
   (* The builder refuses to omit `name`, so drop it from the vtable. *)
-  let root = Int32.to_int (Bytes.get_int32_le no_name 0) in
-  let vtable = root - Int32.to_int (Bytes.get_int32_le no_name root) in
-  Bytes.set_uint16_le no_name (vtable + 10) 0;
+  (* Not [Bytes.get_*_le], which swaps on big-endian hosts. *)
+  let int32 i =
+    Int32.to_int (Primitives.get_scalar Primitives.TInt Primitives.Bytes no_name i)
+  in
+  let root = int32 0 in
+  let vtable = root - int32 root in
+  Primitives.set_int16_le no_name (vtable + 10) 0;
   check
     "missing required field rejected"
     (vkind (verify_backends "required" no_name) = Some Vf.Missing_required_field);

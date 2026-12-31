@@ -267,6 +267,32 @@ let[@inline] set_int64_le b i x =
 ;;
 #endif
 
+(* Melange's [Int64] float conversions use the host's word order, which swaps the
+   halves of a double on big-endian hosts. *)
+#ifdef MELANGE
+module Data_view = Js.Typed_array.DataView
+
+let scratch = Data_view.make (Js.Typed_array.ArrayBuffer.make 8)
+
+let double_of_bits x =
+  Data_view.setInt32LittleEndian 0 (Int32.to_int (Int64.to_int32 x)) scratch;
+  Data_view.setInt32LittleEndian
+    4
+    (Int32.to_int (Int64.to_int32 (Int64.shift_right_logical x 32)))
+    scratch;
+  Data_view.getFloat64LittleEndian 0 scratch
+;;
+
+let bits_of_double x =
+  Data_view.setFloat64LittleEndian 0 x scratch;
+  let word i = Int64.of_int32 (Int32.of_int (Data_view.getInt32LittleEndian i scratch)) in
+  Int64.logor (Int64.logand (word 0) 0xFFFFFFFFL) (Int64.shift_left (word 4) 32)
+;;
+#else
+let[@inline] double_of_bits x = Int64.float_of_bits x
+let[@inline] bits_of_double x = Int64.bits_of_float x
+#endif
+
 let[@inline] get_int16_le b i = Util.as_signed 16 (get_bytes_uint16_le b i)
 
 let[@inline] get_uoffset (type b) (prim : b t) (b : b) i =
@@ -445,8 +471,8 @@ let[@inline] get_scalar (type a b) (t : a ty) (prim : b t) (b : b) (i : int) : a
 #ifdef JSDATAVIEW
   | TFloat, JsDataView -> Js_dataview.get_float32_le b i
 #endif
-  | TDouble, Bytes -> Int64.float_of_bits (get_bytes_int64_le b i)
-  | TDouble, String -> Int64.float_of_bits (get_string_int64_le b i)
+  | TDouble, Bytes -> double_of_bits (get_bytes_int64_le b i)
+  | TDouble, String -> double_of_bits (get_string_int64_le b i)
 #ifdef BIGSTRING
   | TDouble, Bigstring -> Int64.float_of_bits (Bigstringaf.get_int64_le b i)
 #endif
@@ -467,7 +493,7 @@ let[@inline] set_scalar (type a) (t : a ty) b i (x : a) =
   | TLong -> set_int64_le b i x
   | TULong -> set_int64_le b i x
   | TFloat -> set_int32_le b i (Int32.bits_of_float x)
-  | TDouble -> set_int64_le b i (Int64.bits_of_float x)
+  | TDouble -> set_int64_le b i (bits_of_double x)
 ;;
 
 let of_default_bool = Fun.id
