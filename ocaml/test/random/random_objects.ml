@@ -561,9 +561,17 @@ module Flex = struct
 
   let random st = value st 3
 
-  (* Of [to_bytes document], the same on every backend. *)
-  let document_digest = "4ba275ac59a138ca8763eb15d1aaa6d2"
-  let digest buf = Digest.to_hex (Digest.string (Bytes.to_string buf))
+  (* FNV-1a of [to_bytes document], the same on every backend. Not [Digest]:
+     js_of_ocaml's MD5 differs on big-endian hosts. *)
+  let document_digest = 0x35d76dd5l
+
+  let digest buf =
+    let h = ref 0x811c9dc5l in
+    Bytes.iter
+      (fun c -> h := Int32.mul (Int32.logxor !h (Int32.of_int (Char.code c))) 0x01000193l)
+      buf;
+    !h
+  ;;
 end
 
 let flex_failures () =
@@ -579,13 +587,9 @@ let flex_failures () =
       (List.init count (fun i ->
          check (Printf.sprintf "seed %d case %d" seed i) (Flex.random (make seed i)) ()))
   @
-  let bytes = Flex.to_bytes Flex.document in
-  if Flex.digest bytes = Flex.document_digest
+  if Flex.digest (Flex.to_bytes Flex.document) = Flex.document_digest
   then []
-  else (
-    let hex = Buffer.create (2 * Bytes.length bytes) in
-    Bytes.iter (fun c -> Printf.bprintf hex "%02x" (Char.code c)) bytes;
-    [ "flexbuffer document bytes differ: " ^ Buffer.contents hex ])
+  else [ "flexbuffer document bytes differ" ]
 ;;
 
 (* Returns a description of the first failing case of each property. *)
