@@ -1394,6 +1394,9 @@ let () =
   run "verify 64-bit" test_verify_offset64;
   Printf.printf "Melange: FlexBuffers\n%!";
   run "reader and verifier" test_flexbuffers;
+  Printf.printf "Melange: Random objects\n%!";
+  run "pack, verify, unpack" (fun () ->
+    List.iter (fun m -> check m false) (Random_objects.failures ()));
   Printf.printf
     "\nMelange: %d passed, %d failed (of %d)\n%!"
     (!tests_run - !tests_failed)

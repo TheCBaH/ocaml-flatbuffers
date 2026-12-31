@@ -11,7 +11,7 @@
   (file monsterdata_python_wire.mon)
   (file ../../flatbuffers/tests/gold_flexbuffer_example.bin)
   (file generated/union_vector.bin))
- (libraries generated fixtures alcotest)
+ (libraries generated fixtures random_objects alcotest)
  (modes byte exe))
 
 (executable

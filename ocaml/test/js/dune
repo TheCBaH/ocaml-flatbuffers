@@ -4,4 +4,4 @@
 (executable
  (name core_test)
  (modes js)
- (libraries generated flatbuffers bigstringaf))
+ (libraries generated random_objects flatbuffers bigstringaf))

@@ -79,6 +79,7 @@ let () =
   check_scalars "bytes" P.Bytes (Bytes.of_string scalars);
   check_scalars "string" P.String scalars;
   check_scalars "bigstring" P.Bigstring (bigstring scalars);
+  List.iter (fun m -> check m (fun () -> false)) (Random_objects.failures ());
   Printf.printf "int_size %d, %d failures\n" Sys.int_size !failures;
   if !failures > 0 then exit 1
 ;;

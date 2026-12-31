@@ -4,3 +4,6 @@
  (libraries generated_jsoo js_of_ocaml)
  (preprocess
   (pps js_of_ocaml-ppx)))
+
+(copy_files
+ (files ../test/random/random_objects.ml))

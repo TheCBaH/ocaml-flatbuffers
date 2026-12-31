@@ -6,6 +6,7 @@ let () =
   Alcotest.run
     "Flatbuffers"
     [ "Monster_test", Monster_test.test_cases
+    ; "Random_test", Random_test.test_cases
     ; "Arrays_test", Arrays_test.test_cases
     ; "Builder_test", Builder_test.test_cases
     ; "Offset64_test", Offset64_test.test_cases
