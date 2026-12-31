@@ -290,13 +290,13 @@ let[@inline] compare_scalar (type a) (t : a ty) (x : a) (y : a) =
 
 let[@inline] get_scalar (type a b) (t : a ty) (prim : b t) (b : b) (i : int) : a =
   match t, prim with
-  | TBool, Bytes -> Bytes.get b i == '\001'
-  | TBool, String -> String.get b i == '\001'
+  | TBool, Bytes -> Bytes.get b i <> '\000'
+  | TBool, String -> String.get b i <> '\000'
 #ifdef BIGSTRING
-  | TBool, Bigstring -> Bigstringaf.get b i == '\001'
+  | TBool, Bigstring -> Bigstringaf.get b i <> '\000'
 #endif
 #ifdef JSDATAVIEW
-  | TBool, JsDataView -> Js_dataview.get b i == '\001'
+  | TBool, JsDataView -> Js_dataview.get b i <> '\000'
 #endif
   | TByte, Bytes -> Bytes.get_int8 b i
   | TByte, String -> String.get_int8 b i

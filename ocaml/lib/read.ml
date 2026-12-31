@@ -76,7 +76,7 @@ let[@inline] unsafe_get_vec t p b i j = get_val t p b (i + 4 + (sz_val t * j))
 let[@inline] length_vec p b i = Primitives.get_uoffset p b i
 
 let[@inline] get_vec t p b i j =
-  if j < length_vec p b i
+  if j >= 0 && j < length_vec p b i
   then unsafe_get_vec t p b i j
   else invalid_arg "index out of bounds"
 ;;
@@ -115,7 +115,7 @@ let[@inline] unsafe_get_vec_struct ~prefix_size ~element_size i j =
 ;;
 
 let[@inline] get_vec_struct p b i element_size j =
-  if j < length_vec p b i
+  if j >= 0 && j < length_vec p b i
   then unsafe_get_vec_struct ~prefix_size:4 ~element_size i j
   else invalid_arg "index out of bounds"
 ;;
@@ -160,7 +160,7 @@ let[@inline] length_vec64 p b i = Primitives.get_uoffset64 p b i
 let[@inline] unsafe_get_vec64 t p b i j = get_val t p b (i + 8 + (sz_val t * j))
 
 let[@inline] get_vec64 t p b i j =
-  if j < length_vec64 p b i
+  if j >= 0 && j < length_vec64 p b i
   then unsafe_get_vec64 t p b i j
   else invalid_arg "index out of bounds"
 ;;
@@ -192,7 +192,7 @@ let[@inline] iter_vec64 t p b f i =
 ;;
 
 let[@inline] get_vec64_struct p b i element_size j =
-  if j < length_vec64 p b i
+  if j >= 0 && j < length_vec64 p b i
   then unsafe_get_vec_struct ~prefix_size:8 ~element_size i j
   else invalid_arg "index out of bounds"
 ;;

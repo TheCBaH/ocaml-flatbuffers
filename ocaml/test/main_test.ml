@@ -19,5 +19,6 @@ let () =
     ; "Defaults_test", Defaults_test.test_cases
     ; "Identifier_test", Identifier_test.test_cases
     ; "Required_test", Required_test.test_cases
+    ; "Read_test", Read_test.test_cases
     ]
 ;;
