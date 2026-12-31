@@ -217,13 +217,13 @@ end = struct
   }
 
   let pack b__ (obj : obj) =
-    let triples' = Triple.Vector.create b__ (Array.map Triple.pack obj.triples) in
-    let vecs' = Vec3.Vector.create b__ (Array.map Vec3.pack obj.vecs) in
-    let vecs64' = Vec3.Vector64.create b__ (Array.map Vec3.pack obj.vecs64) in
+    let triples' = if Array.length obj.triples = 0 then None else Some (Triple.Vector.create b__ (Array.map Triple.pack obj.triples)) in
+    let vecs' = if Array.length obj.vecs = 0 then None else Some (Vec3.Vector.create b__ (Array.map Vec3.pack obj.vecs)) in
+    let vecs64' = if Array.length obj.vecs64 = 0 then None else Some (Vec3.Vector64.create b__ (Array.map Vec3.pack obj.vecs64)) in
     let t = Builder.start b__ in
     let t = Builder.add_d obj.d t in
-    let t = Builder.add_triples triples' t in
-    let t = Builder.add_vecs vecs' t in
-    let t = Builder.add_vecs64 vecs64' t in
+    let t = match triples' with None -> t | Some off -> Builder.add_triples off t in
+    let t = match vecs' with None -> t | Some off -> Builder.add_vecs off t in
+    let t = match vecs64' with None -> t | Some off -> Builder.add_vecs64 off t in
     Builder.finish t
 end

@@ -498,6 +498,7 @@ module rec MyGame : sig
         | `Monster of Monster.obj
         | `TestSimpleTableWithEnum of TestSimpleTableWithEnum.obj
         | `MyGameExample2Monster of Example2.Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -518,6 +519,7 @@ module rec MyGame : sig
         | `M1 of Monster.obj
         | `M2 of Monster.obj
         | `M3 of Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -538,6 +540,7 @@ module rec MyGame : sig
         | `M of Monster.obj
         | `Ts of TestSimpleTableWithEnum.obj
         | `M2 of Example2.Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -1387,6 +1390,7 @@ end = struct
         | `Monster of Monster.obj
         | `TestSimpleTableWithEnum of TestSimpleTableWithEnum.obj
         | `MyGameExample2Monster of Example2.Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -1407,6 +1411,7 @@ end = struct
         | `M1 of Monster.obj
         | `M2 of Monster.obj
         | `M3 of Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -1427,6 +1432,7 @@ end = struct
         | `M of Monster.obj
         | `Ts of TestSimpleTableWithEnum.obj
         | `M2 of Example2.Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -2159,8 +2165,8 @@ end = struct
       }
 
       let pack b__ (obj : obj) =
-        let v8' = Rt.Byte.Vector.create b__ obj.v8 in
-        let vf64' = Rt.Double.Vector.create b__ obj.vf64 in
+        let v8' = if Array.length obj.v8 = 0 then None else Some (Rt.Byte.Vector.create b__ obj.v8) in
+        let vf64' = if Array.length obj.vf64 = 0 then None else Some (Rt.Double.Vector.create b__ obj.vf64) in
         let t = Builder.start b__ in
         let t = Builder.add_i8 obj.i8 t in
         let t = Builder.add_u8 obj.u8 t in
@@ -2172,8 +2178,8 @@ end = struct
         let t = Builder.add_u64 obj.u64 t in
         let t = Builder.add_f32 obj.f32 t in
         let t = Builder.add_f64 obj.f64 t in
-        let t = Builder.add_v8 v8' t in
-        let t = Builder.add_vf64 vf64' t in
+        let t = match v8' with None -> t | Some off -> Builder.add_v8 off t in
+        let t = match vf64' with None -> t | Some off -> Builder.add_vf64 off t in
         Builder.finish t
     end
 
@@ -2194,6 +2200,7 @@ end = struct
         | `Monster of Monster.obj
         | `TestSimpleTableWithEnum of TestSimpleTableWithEnum.obj
         | `MyGameExample2Monster of Example2.Monster.obj
+        | `Unknown of int
       ]
     end = struct
       type t = Rt.UType.t
@@ -2218,6 +2225,7 @@ end = struct
         | `Monster of Monster.obj
         | `TestSimpleTableWithEnum of TestSimpleTableWithEnum.obj
         | `MyGameExample2Monster of Example2.Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -2238,6 +2246,7 @@ end = struct
         | `M1 of Monster.obj
         | `M2 of Monster.obj
         | `M3 of Monster.obj
+        | `Unknown of int
       ]
     end = struct
       type t = Rt.UType.t
@@ -2262,6 +2271,7 @@ end = struct
         | `M1 of Monster.obj
         | `M2 of Monster.obj
         | `M3 of Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -2282,6 +2292,7 @@ end = struct
         | `M of Monster.obj
         | `Ts of TestSimpleTableWithEnum.obj
         | `M2 of Example2.Monster.obj
+        | `Unknown of int
       ]
     end = struct
       type t = Rt.UType.t
@@ -2306,6 +2317,7 @@ end = struct
         | `M of Monster.obj
         | `Ts of TestSimpleTableWithEnum.obj
         | `M2 of Example2.Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -3071,7 +3083,7 @@ end = struct
         name = Rt.String.to_string b__ (name b__ o__);
         inventory = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (inventory b__ o__);
         color = color b__ o__;
-        test = test ~none:`None_ ~monster:(fun x -> `Monster (unpack b__ x)) ~test_simple_table_with_enum:(fun x -> `TestSimpleTableWithEnum (TestSimpleTableWithEnum.unpack b__ x)) ~my_game_example2_monster:(fun x -> `MyGameExample2Monster (Example2.Monster.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__;
+        test = test ~none:`None_ ~monster:(fun x -> `Monster (unpack b__ x)) ~test_simple_table_with_enum:(fun x -> `TestSimpleTableWithEnum (TestSimpleTableWithEnum.unpack b__ x)) ~my_game_example2_monster:(fun x -> `MyGameExample2Monster (Example2.Monster.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
         test4 = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Test.unpack b__ x) (Test.Vector.to_array b__ v)) (test4 b__ o__);
         testarrayofstring = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun s -> Rt.String.to_string b__ s) (Rt.String.Vector.to_array b__ v)) (testarrayofstring b__ o__);
         testarrayoftables = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> unpack b__ x) (Vector.to_array b__ v)) (testarrayoftables b__ o__);
@@ -3106,8 +3118,8 @@ end = struct
         vector_of_co_owning_references = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.ULong.Vector.to_array b__ v) (vector_of_co_owning_references b__ o__);
         non_owning_reference = non_owning_reference b__ o__;
         vector_of_non_owning_references = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.ULong.Vector.to_array b__ v) (vector_of_non_owning_references b__ o__);
-        any_unique = any_unique ~none:`None_ ~m:(fun x -> `M (unpack b__ x)) ~ts:(fun x -> `Ts (TestSimpleTableWithEnum.unpack b__ x)) ~m2:(fun x -> `M2 (Example2.Monster.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__;
-        any_ambiguous = any_ambiguous ~none:`None_ ~m1:(fun x -> `M1 (unpack b__ x)) ~m2:(fun x -> `M2 (unpack b__ x)) ~m3:(fun x -> `M3 (unpack b__ x)) ~default:(fun _ -> `None_) b__ o__;
+        any_unique = any_unique ~none:`None_ ~m:(fun x -> `M (unpack b__ x)) ~ts:(fun x -> `Ts (TestSimpleTableWithEnum.unpack b__ x)) ~m2:(fun x -> `M2 (Example2.Monster.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
+        any_ambiguous = any_ambiguous ~none:`None_ ~m1:(fun x -> `M1 (unpack b__ x)) ~m2:(fun x -> `M2 (unpack b__ x)) ~m3:(fun x -> `M3 (unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
         vector_of_enums = Rt.Option.fold ~none:[||] ~some:(fun v -> Color.Vector.to_array b__ v) (vector_of_enums b__ o__);
         signed_enum = signed_enum b__ o__;
         testrequirednestedflatbuffer = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (testrequirednestedflatbuffer b__ o__);
@@ -3127,53 +3139,56 @@ end = struct
 
       and pack b__ (obj : obj) =
         let name' = Rt.String.create b__ obj.name in
-        let inventory' = Rt.UByte.Vector.create b__ obj.inventory in
+        let inventory' = if Array.length obj.inventory = 0 then None else Some (Rt.UByte.Vector.create b__ obj.inventory) in
         let test' = match obj.test with
           | `None_ -> None
           | `Monster x -> Some (`Monster, pack b__ x)
           | `TestSimpleTableWithEnum x -> Some (`TestSimpleTableWithEnum, TestSimpleTableWithEnum.pack b__ x)
           | `MyGameExample2Monster x -> Some (`MyGameExample2Monster, Example2.Monster.pack b__ x)
+          | `Unknown tag__ -> invalid_arg ("MyGame.Example.Any: cannot pack unknown union tag " ^ string_of_int tag__)
         in
-        let test4' = Test.Vector.create b__ (Array.map Test.pack obj.test4) in
-        let testarrayofstring' = Rt.String.Vector.create b__ (Array.map (fun s -> Rt.String.create b__ s) obj.testarrayofstring) in
-        let testarrayoftables' = create_sorted_vector b__ (Array.map (fun x -> pack b__ x) obj.testarrayoftables) in
+        let test4' = if Array.length obj.test4 = 0 then None else Some (Test.Vector.create b__ (Array.map Test.pack obj.test4)) in
+        let testarrayofstring' = if Array.length obj.testarrayofstring = 0 then None else Some (Rt.String.Vector.create b__ (Array.map (fun s -> Rt.String.create b__ s) obj.testarrayofstring)) in
+        let testarrayoftables' = if Array.length obj.testarrayoftables = 0 then None else Some (create_sorted_vector b__ (Array.map (fun x -> pack b__ x) obj.testarrayoftables)) in
         let enemy' = Option.map (fun x -> pack b__ x) obj.enemy in
-        let testnestedflatbuffer' = Rt.UByte.Vector.create b__ obj.testnestedflatbuffer in
+        let testnestedflatbuffer' = if Array.length obj.testnestedflatbuffer = 0 then None else Some (Rt.UByte.Vector.create b__ obj.testnestedflatbuffer) in
         let testempty' = Option.map (fun x -> Stat.pack b__ x) obj.testempty in
-        let testarrayofbools' = Rt.Bool.Vector.create b__ obj.testarrayofbools in
-        let testarrayofstring2' = Rt.String.Vector.create b__ (Array.map (fun s -> Rt.String.create b__ s) obj.testarrayofstring2) in
-        let testarrayofsortedstruct' = Ability.create_sorted_vector b__ (Array.map Ability.pack obj.testarrayofsortedstruct) in
-        let flex' = Rt.UByte.Vector.create b__ obj.flex in
-        let test5' = Test.Vector.create b__ (Array.map Test.pack obj.test5) in
-        let vector_of_longs' = Rt.Long.Vector.create b__ obj.vector_of_longs in
-        let vector_of_doubles' = Rt.Double.Vector.create b__ obj.vector_of_doubles in
+        let testarrayofbools' = if Array.length obj.testarrayofbools = 0 then None else Some (Rt.Bool.Vector.create b__ obj.testarrayofbools) in
+        let testarrayofstring2' = if Array.length obj.testarrayofstring2 = 0 then None else Some (Rt.String.Vector.create b__ (Array.map (fun s -> Rt.String.create b__ s) obj.testarrayofstring2)) in
+        let testarrayofsortedstruct' = if Array.length obj.testarrayofsortedstruct = 0 then None else Some (Ability.create_sorted_vector b__ (Array.map Ability.pack obj.testarrayofsortedstruct)) in
+        let flex' = if Array.length obj.flex = 0 then None else Some (Rt.UByte.Vector.create b__ obj.flex) in
+        let test5' = if Array.length obj.test5 = 0 then None else Some (Test.Vector.create b__ (Array.map Test.pack obj.test5)) in
+        let vector_of_longs' = if Array.length obj.vector_of_longs = 0 then None else Some (Rt.Long.Vector.create b__ obj.vector_of_longs) in
+        let vector_of_doubles' = if Array.length obj.vector_of_doubles = 0 then None else Some (Rt.Double.Vector.create b__ obj.vector_of_doubles) in
         let parent_namespace_test' = Option.map (fun x -> InParentNamespace.pack b__ x) obj.parent_namespace_test in
-        let vector_of_referrables' = Referrable.create_sorted_vector b__ (Array.map (fun x -> Referrable.pack b__ x) obj.vector_of_referrables) in
-        let vector_of_weak_references' = Rt.ULong.Vector.create b__ obj.vector_of_weak_references in
-        let vector_of_strong_referrables' = Referrable.create_sorted_vector b__ (Array.map (fun x -> Referrable.pack b__ x) obj.vector_of_strong_referrables) in
-        let vector_of_co_owning_references' = Rt.ULong.Vector.create b__ obj.vector_of_co_owning_references in
-        let vector_of_non_owning_references' = Rt.ULong.Vector.create b__ obj.vector_of_non_owning_references in
+        let vector_of_referrables' = if Array.length obj.vector_of_referrables = 0 then None else Some (Referrable.create_sorted_vector b__ (Array.map (fun x -> Referrable.pack b__ x) obj.vector_of_referrables)) in
+        let vector_of_weak_references' = if Array.length obj.vector_of_weak_references = 0 then None else Some (Rt.ULong.Vector.create b__ obj.vector_of_weak_references) in
+        let vector_of_strong_referrables' = if Array.length obj.vector_of_strong_referrables = 0 then None else Some (Referrable.create_sorted_vector b__ (Array.map (fun x -> Referrable.pack b__ x) obj.vector_of_strong_referrables)) in
+        let vector_of_co_owning_references' = if Array.length obj.vector_of_co_owning_references = 0 then None else Some (Rt.ULong.Vector.create b__ obj.vector_of_co_owning_references) in
+        let vector_of_non_owning_references' = if Array.length obj.vector_of_non_owning_references = 0 then None else Some (Rt.ULong.Vector.create b__ obj.vector_of_non_owning_references) in
         let any_unique' = match obj.any_unique with
           | `None_ -> None
           | `M x -> Some (`M, pack b__ x)
           | `Ts x -> Some (`Ts, TestSimpleTableWithEnum.pack b__ x)
           | `M2 x -> Some (`M2, Example2.Monster.pack b__ x)
+          | `Unknown tag__ -> invalid_arg ("MyGame.Example.AnyUniqueAliases: cannot pack unknown union tag " ^ string_of_int tag__)
         in
         let any_ambiguous' = match obj.any_ambiguous with
           | `None_ -> None
           | `M1 x -> Some (`M1, pack b__ x)
           | `M2 x -> Some (`M2, pack b__ x)
           | `M3 x -> Some (`M3, pack b__ x)
+          | `Unknown tag__ -> invalid_arg ("MyGame.Example.AnyAmbiguousAliases: cannot pack unknown union tag " ^ string_of_int tag__)
         in
-        let vector_of_enums' = Color.Vector.create b__ obj.vector_of_enums in
-        let testrequirednestedflatbuffer' = Rt.UByte.Vector.create b__ obj.testrequirednestedflatbuffer in
-        let scalar_key_sorted_tables' = Stat.create_sorted_vector b__ (Array.map (fun x -> Stat.pack b__ x) obj.scalar_key_sorted_tables) in
+        let vector_of_enums' = if Array.length obj.vector_of_enums = 0 then None else Some (Color.Vector.create b__ obj.vector_of_enums) in
+        let testrequirednestedflatbuffer' = if Array.length obj.testrequirednestedflatbuffer = 0 then None else Some (Rt.UByte.Vector.create b__ obj.testrequirednestedflatbuffer) in
+        let scalar_key_sorted_tables' = if Array.length obj.scalar_key_sorted_tables = 0 then None else Some (Stat.create_sorted_vector b__ (Array.map (fun x -> Stat.pack b__ x) obj.scalar_key_sorted_tables)) in
         let t = Builder.start b__ in
         let t = match obj.pos with None -> t | Some s -> Builder.add_pos (Vec3.pack s) t in
         let t = Builder.add_mana obj.mana t in
         let t = Builder.add_hp obj.hp t in
         let t = Builder.add_name name' t in
-        let t = Builder.add_inventory inventory' t in
+        let t = match inventory' with None -> t | Some off -> Builder.add_inventory off t in
         let t = Builder.add_color obj.color t in
         let t = match test' with
           | None -> t
@@ -3181,11 +3196,11 @@ end = struct
           | Some (`TestSimpleTableWithEnum, off) -> Builder.add_test_test_simple_table_with_enum off t
           | Some (`MyGameExample2Monster, off) -> Builder.add_test_my_game_example2_monster off t
         in
-        let t = Builder.add_test4 test4' t in
-        let t = Builder.add_testarrayofstring testarrayofstring' t in
-        let t = Builder.add_testarrayoftables testarrayoftables' t in
+        let t = match test4' with None -> t | Some off -> Builder.add_test4 off t in
+        let t = match testarrayofstring' with None -> t | Some off -> Builder.add_testarrayofstring off t in
+        let t = match testarrayoftables' with None -> t | Some off -> Builder.add_testarrayoftables off t in
         let t = match enemy' with None -> t | Some off -> Builder.add_enemy off t in
-        let t = Builder.add_testnestedflatbuffer testnestedflatbuffer' t in
+        let t = match testnestedflatbuffer' with None -> t | Some off -> Builder.add_testnestedflatbuffer off t in
         let t = match testempty' with None -> t | Some off -> Builder.add_testempty off t in
         let t = Builder.add_testbool obj.testbool t in
         let t = Builder.add_testhashs32_fnv1 obj.testhashs32_fnv1 t in
@@ -3196,25 +3211,25 @@ end = struct
         let t = Builder.add_testhashu32_fnv1_a obj.testhashu32_fnv1_a t in
         let t = Builder.add_testhashs64_fnv1_a obj.testhashs64_fnv1_a t in
         let t = Builder.add_testhashu64_fnv1_a obj.testhashu64_fnv1_a t in
-        let t = Builder.add_testarrayofbools testarrayofbools' t in
+        let t = match testarrayofbools' with None -> t | Some off -> Builder.add_testarrayofbools off t in
         let t = Builder.add_testf obj.testf t in
         let t = Builder.add_testf2 obj.testf2 t in
         let t = Builder.add_testf3 obj.testf3 t in
-        let t = Builder.add_testarrayofstring2 testarrayofstring2' t in
-        let t = Builder.add_testarrayofsortedstruct testarrayofsortedstruct' t in
-        let t = Builder.add_flex flex' t in
-        let t = Builder.add_test5 test5' t in
-        let t = Builder.add_vector_of_longs vector_of_longs' t in
-        let t = Builder.add_vector_of_doubles vector_of_doubles' t in
+        let t = match testarrayofstring2' with None -> t | Some off -> Builder.add_testarrayofstring2 off t in
+        let t = match testarrayofsortedstruct' with None -> t | Some off -> Builder.add_testarrayofsortedstruct off t in
+        let t = match flex' with None -> t | Some off -> Builder.add_flex off t in
+        let t = match test5' with None -> t | Some off -> Builder.add_test5 off t in
+        let t = match vector_of_longs' with None -> t | Some off -> Builder.add_vector_of_longs off t in
+        let t = match vector_of_doubles' with None -> t | Some off -> Builder.add_vector_of_doubles off t in
         let t = match parent_namespace_test' with None -> t | Some off -> Builder.add_parent_namespace_test off t in
-        let t = Builder.add_vector_of_referrables vector_of_referrables' t in
+        let t = match vector_of_referrables' with None -> t | Some off -> Builder.add_vector_of_referrables off t in
         let t = Builder.add_single_weak_reference obj.single_weak_reference t in
-        let t = Builder.add_vector_of_weak_references vector_of_weak_references' t in
-        let t = Builder.add_vector_of_strong_referrables vector_of_strong_referrables' t in
+        let t = match vector_of_weak_references' with None -> t | Some off -> Builder.add_vector_of_weak_references off t in
+        let t = match vector_of_strong_referrables' with None -> t | Some off -> Builder.add_vector_of_strong_referrables off t in
         let t = Builder.add_co_owning_reference obj.co_owning_reference t in
-        let t = Builder.add_vector_of_co_owning_references vector_of_co_owning_references' t in
+        let t = match vector_of_co_owning_references' with None -> t | Some off -> Builder.add_vector_of_co_owning_references off t in
         let t = Builder.add_non_owning_reference obj.non_owning_reference t in
-        let t = Builder.add_vector_of_non_owning_references vector_of_non_owning_references' t in
+        let t = match vector_of_non_owning_references' with None -> t | Some off -> Builder.add_vector_of_non_owning_references off t in
         let t = match any_unique' with
           | None -> t
           | Some (`M, off) -> Builder.add_any_unique_m off t
@@ -3227,10 +3242,10 @@ end = struct
           | Some (`M2, off) -> Builder.add_any_ambiguous_m2 off t
           | Some (`M3, off) -> Builder.add_any_ambiguous_m3 off t
         in
-        let t = Builder.add_vector_of_enums vector_of_enums' t in
+        let t = match vector_of_enums' with None -> t | Some off -> Builder.add_vector_of_enums off t in
         let t = Builder.add_signed_enum obj.signed_enum t in
-        let t = Builder.add_testrequirednestedflatbuffer testrequirednestedflatbuffer' t in
-        let t = Builder.add_scalar_key_sorted_tables scalar_key_sorted_tables' t in
+        let t = match testrequirednestedflatbuffer' with None -> t | Some off -> Builder.add_testrequirednestedflatbuffer off t in
+        let t = match scalar_key_sorted_tables' with None -> t | Some off -> Builder.add_scalar_key_sorted_tables off t in
         let t = match obj.native_inline with None -> t | Some s -> Builder.add_native_inline (Test.pack s) t in
         let t = Builder.add_long_enum_non_enum_default obj.long_enum_non_enum_default t in
         let t = Builder.add_long_enum_normal_default obj.long_enum_normal_default t in

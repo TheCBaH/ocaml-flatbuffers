@@ -100,6 +100,7 @@ module rec UnionVector : sig
       | `Spell of Spell.obj
       | `Label of string
       | `Point of Point.obj
+      | `Unknown of int
     ]
 
     type wip = [

@@ -493,10 +493,10 @@ end = struct
     }
 
     let pack b__ (obj : obj) =
-      let list' = FooBar.Vector.create b__ (Array.map (fun x -> FooBar.pack b__ x) obj.list) in
+      let list' = if Array.length obj.list = 0 then None else Some (FooBar.Vector.create b__ (Array.map (fun x -> FooBar.pack b__ x) obj.list)) in
       let location' = Option.map (fun s -> Rt.String.create b__ s) obj.location in
       let t = Builder.start b__ in
-      let t = Builder.add_list list' t in
+      let t = match list' with None -> t | Some off -> Builder.add_list off t in
       let t = Builder.add_initialized obj.initialized t in
       let t = Builder.add_fruit obj.fruit t in
       let t = match location' with None -> t | Some off -> Builder.add_location off t in

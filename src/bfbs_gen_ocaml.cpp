@@ -928,6 +928,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           union_def += indent + "  | `" + variant + " of string\n";
         }
       });
+      // A tag added by a newer schema.
+      union_def += indent + "  | `Unknown of int\n";
       union_def += indent + "]\n";
       intf += "\n" + union_def;
       impl += "\n" + union_def;
@@ -1886,8 +1888,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                     ".String.to_string b__ x))";
           }
         });
-        body += " ~default:(fun _ -> `" + ObjVariantName("NONE") +
-                ") b__ o__ i)";
+        body += UnknownTagDefault(enum_def) + " b__ o__ i)";
       } else if (elem == r::String) {
         body = "Array.map (fun s -> " + RuntimeNS +
                ".String.to_string b__ s) (" + vec_ns + ".to_array b__ v)";
@@ -1933,12 +1934,22 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                   RuntimeNS + ".String.to_string b__ x))";
         }
       });
-      expr += " ~default:(fun _ -> `" +
-              ObjVariantName("NONE") + ") b__ o__";
+      expr += UnknownTagDefault(enum_def) + " b__ o__";
       return expr;
     }
 
     return "{{ ERROR TableUnpackExpr }}";
+  }
+
+  std::string UnknownTagDefault(const r::Enum *enum_def) {
+    return " ~default:(fun t__ -> `Unknown (Int64.to_int (" +
+           GenerateImplNs(enum_def->underlying_type()) + ".to_default t__)))";
+  }
+
+  // The payload of an unknown member cannot be copied without its schema.
+  std::string PackUnknownTag(const r::Enum *enum_def) {
+    return "`Unknown tag__ -> invalid_arg (\"" + enum_def->name()->str() +
+           ": cannot pack unknown union tag \" ^ string_of_int tag__)\n";
   }
 
   // Generate table pack prepare (offset creation before Builder.start)
@@ -1987,9 +1998,16 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       bool is_v64 = (bt == r::Vector64);
       std::string vs = is_v64 ? "64" : "";
 
+      // As in C++, an empty vector is omitted unless the field is required.
+      std::string some, end_some;
+      if (!field->required()) {
+        some = "if Array.length obj." + fname + " = 0 then None else Some (";
+        end_some = ")";
+      }
+
       if (elem == r::Union) {
         auto enum_def = GetEnum(field->type(), /*element_type=*/true);
-        impl += ind + "let " + fname + "' = Builder.create_" + fname +
+        impl += ind + "let " + fname + "' = " + some + "Builder.create_" + fname +
                 " b__ (Array.map (function\n";
         ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
           const auto variant = ObjVariantName(e->name()->str());
@@ -2011,19 +2029,21 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                     ".String.create b__ x)\n";
           }
         });
-        impl += ind + ") obj." + fname + ") in\n";
+        impl += ind + "  | " + PackUnknownTag(enum_def);
+        impl += ind + ") obj." + fname + ")" + end_some + " in\n";
       } else if (elem == r::String) {
-        impl += ind + "let " + fname + "' = " + RuntimeNS +
+        impl += ind + "let " + fname + "' = " + some + RuntimeNS +
                 ".String.Vector.create b__ (Array.map (fun s -> " + RuntimeNS +
-                ".String.create b__ s) obj." + fname + ") in\n";
+                ".String.create b__ s) obj." + fname + ")" + end_some +
+                " in\n";
       } else if (IsScalar(elem)) {
         std::string sns;
         if (field->type()->index() >= 0)
           sns = GenerateIntfNs(field->type(), in_ns, true);
         else
           sns = RuntimeNS + "." + r::EnumNameBaseType(elem);
-        impl += ind + "let " + fname + "' = " + sns + ".Vector" + vs +
-                ".create b__ obj." + fname + " in\n";
+        impl += ind + "let " + fname + "' = " + some + sns + ".Vector" + vs +
+                ".create b__ obj." + fname + end_some + " in\n";
       } else if (elem == r::Obj) {
         auto obj = GetObject(field->type(), true);
         auto rel = NamespaceRelComponents(obj->name()->str(), in_ns);
@@ -2033,12 +2053,13 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         const std::string create_fn =
             sorted ? NsRef(rel, "create_sorted_vector") : vec_mod + ".create";
         if (obj->is_struct()) {
-          impl += ind + "let " + fname + "' = " + create_fn +
-                  " b__ (Array.map " + pack_fn + " obj." + fname + ") in\n";
+          impl += ind + "let " + fname + "' = " + some + create_fn +
+                  " b__ (Array.map " + pack_fn + " obj." + fname + ")" +
+                  end_some + " in\n";
         } else {
-          impl += ind + "let " + fname + "' = " + create_fn +
-                  " b__ (Array.map (fun x -> " + pack_fn +
-                  " b__ x) obj." + fname + ") in\n";
+          impl += ind + "let " + fname + "' = " + some + create_fn +
+                  " b__ (Array.map (fun x -> " + pack_fn + " b__ x) obj." +
+                  fname + ")" + end_some + " in\n";
         }
       }
       return;
@@ -2071,6 +2092,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                   ".String.create b__ x)\n";
         }
       });
+      impl += ind + "  | " + PackUnknownTag(enum_def);
       impl += ind + "in\n";
       return;
     }
@@ -2142,8 +2164,14 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
     // Vector (prepared offset)
     if (bt == r::Vector || bt == r::Vector64) {
-      impl += ind + "let t = Builder.add_" + fname + " " + fname +
-              "' t in\n";
+      if (field->required()) {
+        impl += ind + "let t = Builder.add_" + fname + " " + fname +
+                "' t in\n";
+      } else {
+        impl += ind + "let t = match " + fname +
+                "' with None -> t | Some off -> Builder.add_" + fname +
+                " off t in\n";
+      }
       return;
     }
 

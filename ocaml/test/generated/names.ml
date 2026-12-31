@@ -176,6 +176,7 @@ module rec Names : sig
       | `I of String_.obj
       | `O of String_.obj
       | `T of String_.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -464,6 +465,7 @@ end = struct
       | `I of String_.obj
       | `O of String_.obj
       | `T of String_.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -499,6 +501,7 @@ end = struct
       | `I of String_.obj
       | `O of String_.obj
       | `T of String_.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -677,8 +680,8 @@ end = struct
     }
 
     let unpack b__ o__ : obj = {
-      any = any ~none:`None_ ~b:(fun x -> `B (String_.unpack b__ x)) ~i:(fun x -> `I (String_.unpack b__ x)) ~o:(fun x -> `O (String_.unpack b__ x)) ~t:(fun x -> `T (String_.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__;
-      many = Array.init (many_length b__ o__) (fun i -> many ~none:`None_ ~b:(fun x -> `B (String_.unpack b__ x)) ~i:(fun x -> `I (String_.unpack b__ x)) ~o:(fun x -> `O (String_.unpack b__ x)) ~t:(fun x -> `T (String_.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__ i);
+      any = any ~none:`None_ ~b:(fun x -> `B (String_.unpack b__ x)) ~i:(fun x -> `I (String_.unpack b__ x)) ~o:(fun x -> `O (String_.unpack b__ x)) ~t:(fun x -> `T (String_.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
+      many = Array.init (many_length b__ o__) (fun i -> many ~none:`None_ ~b:(fun x -> `B (String_.unpack b__ x)) ~i:(fun x -> `I (String_.unpack b__ x)) ~o:(fun x -> `O (String_.unpack b__ x)) ~t:(fun x -> `T (String_.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
       keys = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Keyed.unpack b__ x) (Keyed.Vector.to_array b__ v)) (keys b__ o__);
       other = Rt.Option.fold ~none:None ~some:(fun x -> Some (Flatbuffers_.unpack b__ x)) (other b__ o__);
       color = color b__ o__;
@@ -691,15 +694,17 @@ end = struct
         | `I x -> Some (`I, String_.pack b__ x)
         | `O x -> Some (`O, String_.pack b__ x)
         | `T x -> Some (`T, String_.pack b__ x)
+        | `Unknown tag__ -> invalid_arg ("Names.Any: cannot pack unknown union tag " ^ string_of_int tag__)
       in
-      let many' = Builder.create_many b__ (Array.map (function
+      let many' = if Array.length obj.many = 0 then None else Some (Builder.create_many b__ (Array.map (function
         | `None_ -> `None_
         | `B x -> `B (String_.pack b__ x)
         | `I x -> `I (String_.pack b__ x)
         | `O x -> `O (String_.pack b__ x)
         | `T x -> `T (String_.pack b__ x)
-      ) obj.many) in
-      let keys' = Keyed.create_sorted_vector b__ (Array.map (fun x -> Keyed.pack b__ x) obj.keys) in
+        | `Unknown tag__ -> invalid_arg ("Names.Any: cannot pack unknown union tag " ^ string_of_int tag__)
+      ) obj.many)) in
+      let keys' = if Array.length obj.keys = 0 then None else Some (Keyed.create_sorted_vector b__ (Array.map (fun x -> Keyed.pack b__ x) obj.keys)) in
       let other' = Option.map (fun x -> Flatbuffers_.pack b__ x) obj.other in
       let t = Builder.start b__ in
       let t = match any' with
@@ -709,8 +714,8 @@ end = struct
         | Some (`O, off) -> Builder.add_any_o off t
         | Some (`T, off) -> Builder.add_any_t off t
       in
-      let t = Builder.add_many many' t in
-      let t = Builder.add_keys keys' t in
+      let t = match many' with None -> t | Some off -> Builder.add_many off t in
+      let t = match keys' with None -> t | Some off -> Builder.add_keys off t in
       let t = match other' with None -> t | Some off -> Builder.add_other off t in
       let t = Builder.add_color obj.color t in
       Builder.finish t

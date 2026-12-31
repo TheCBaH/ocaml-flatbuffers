@@ -109,6 +109,7 @@ and Content : sig
     | `None_
     | `Greeting of Greeting.obj
     | `Name of string
+    | `Unknown of int
   ]
 end = struct
   type t = Rt.UType.t
@@ -130,6 +131,7 @@ end = struct
     | `None_
     | `Greeting of Greeting.obj
     | `Name of string
+    | `Unknown of int
   ]
 end
 
@@ -201,7 +203,7 @@ end = struct
   }
 
   let unpack b__ o__ : obj = {
-    content = content ~none:`None_ ~greeting:(fun x -> `Greeting (Greeting.unpack b__ x)) ~name:(fun x -> `Name (Rt.String.to_string b__ x)) ~default:(fun _ -> `None_) b__ o__;
+    content = content ~none:`None_ ~greeting:(fun x -> `Greeting (Greeting.unpack b__ x)) ~name:(fun x -> `Name (Rt.String.to_string b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
   }
 
   let pack b__ (obj : obj) =
@@ -209,6 +211,7 @@ end = struct
       | `None_ -> None
       | `Greeting x -> Some (`Greeting, Greeting.pack b__ x)
       | `Name x -> Some (`Name, Rt.String.create b__ x)
+      | `Unknown tag__ -> invalid_arg ("Content: cannot pack unknown union tag " ^ string_of_int tag__)
     in
     let t = Builder.start b__ in
     let t = match content' with

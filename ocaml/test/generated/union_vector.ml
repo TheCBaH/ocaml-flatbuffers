@@ -161,6 +161,7 @@ module rec UnionVector : sig
       | `Spell of Spell.obj
       | `Label of string
       | `Point of Point.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -403,6 +404,7 @@ end = struct
       | `Spell of Spell.obj
       | `Label of string
       | `Point of Point.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -438,6 +440,7 @@ end = struct
       | `Spell of Spell.obj
       | `Label of string
       | `Point of Point.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -609,25 +612,27 @@ end = struct
     }
 
     let unpack b__ o__ : obj = {
-      items = Array.init (items_length b__ o__) (fun i -> items ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__ i);
-      required_items = Array.init (required_items_length b__ o__) (fun i -> required_items ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__ i);
-      featured = featured ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__;
+      items = Array.init (items_length b__ o__) (fun i -> items ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
+      required_items = Array.init (required_items_length b__ o__) (fun i -> required_items ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
+      featured = featured ~none:`None_ ~sword:(fun x -> `Sword (Sword.unpack b__ x)) ~spell:(fun x -> `Spell (Spell.unpack b__ x)) ~label:(fun x -> `Label (Rt.String.to_string b__ x)) ~point:(fun x -> `Point (Point.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
     }
 
     let pack b__ (obj : obj) =
-      let items' = Builder.create_items b__ (Array.map (function
+      let items' = if Array.length obj.items = 0 then None else Some (Builder.create_items b__ (Array.map (function
         | `None_ -> `None_
         | `Sword x -> `Sword (Sword.pack b__ x)
         | `Spell x -> `Spell (Spell.pack b__ x)
         | `Label x -> `Label (Rt.String.create b__ x)
         | `Point x -> `Point (Point.create b__ (Point.pack x))
-      ) obj.items) in
+        | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
+      ) obj.items)) in
       let required_items' = Builder.create_required_items b__ (Array.map (function
         | `None_ -> `None_
         | `Sword x -> `Sword (Sword.pack b__ x)
         | `Spell x -> `Spell (Spell.pack b__ x)
         | `Label x -> `Label (Rt.String.create b__ x)
         | `Point x -> `Point (Point.create b__ (Point.pack x))
+        | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
       ) obj.required_items) in
       let featured' = match obj.featured with
         | `None_ -> None
@@ -635,9 +640,10 @@ end = struct
         | `Spell x -> Some (`Spell, Spell.pack b__ x)
         | `Label x -> Some (`Label, Rt.String.create b__ x)
         | `Point x -> Some (`Point, Point.create b__ (Point.pack x))
+        | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
       in
       let t = Builder.start b__ in
-      let t = Builder.add_items items' t in
+      let t = match items' with None -> t | Some off -> Builder.add_items off t in
       let t = Builder.add_required_items required_items' t in
       let t = match featured' with
         | None -> t

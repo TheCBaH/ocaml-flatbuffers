@@ -64,6 +64,7 @@ module rec Required : sig
     type obj = [
       | `None_
       | `Item of Item.obj
+      | `Unknown of int
     ]
 
     type wip = [

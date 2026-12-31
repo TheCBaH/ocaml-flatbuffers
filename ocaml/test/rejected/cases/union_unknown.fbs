@@ -1,0 +1,4 @@
+table I {}
+union U { Unknown: I }
+table T { u:U; }
+root_type T;

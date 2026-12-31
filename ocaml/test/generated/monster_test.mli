@@ -293,6 +293,7 @@ module rec MyGame : sig
         | `Monster of Monster.obj
         | `TestSimpleTableWithEnum of TestSimpleTableWithEnum.obj
         | `MyGameExample2Monster of Example2.Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -313,6 +314,7 @@ module rec MyGame : sig
         | `M1 of Monster.obj
         | `M2 of Monster.obj
         | `M3 of Monster.obj
+        | `Unknown of int
       ]
     end
 
@@ -333,6 +335,7 @@ module rec MyGame : sig
         | `M of Monster.obj
         | `Ts of TestSimpleTableWithEnum.obj
         | `M2 of Example2.Monster.obj
+        | `Unknown of int
       ]
     end
 

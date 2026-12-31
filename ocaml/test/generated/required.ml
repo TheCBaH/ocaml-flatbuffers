@@ -114,6 +114,7 @@ module rec Required : sig
     type obj = [
       | `None_
       | `Item of Item.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -284,6 +285,7 @@ end = struct
     type obj = [
       | `None_
       | `Item of Item.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -307,6 +309,7 @@ end = struct
     type obj = [
       | `None_
       | `Item of Item.obj
+      | `Unknown of int
     ]
 
     type wip = [
@@ -458,8 +461,8 @@ end = struct
       item = Item.unpack b__ (item b__ o__);
       pos = Pos.unpack b__ (pos b__ o__);
       nums = (let v = nums b__ o__ in Rt.Int.Vector.to_array b__ v);
-      any = any ~none:`None_ ~item:(fun x -> `Item (Item.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__;
-      many = Array.init (many_length b__ o__) (fun i -> many ~none:`None_ ~item:(fun x -> `Item (Item.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__ i);
+      any = any ~none:`None_ ~item:(fun x -> `Item (Item.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
+      many = Array.init (many_length b__ o__) (fun i -> many ~none:`None_ ~item:(fun x -> `Item (Item.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
       note = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (note b__ o__);
     }
 
@@ -470,10 +473,12 @@ end = struct
       let any' = match obj.any with
         | `None_ -> None
         | `Item x -> Some (`Item, Item.pack b__ x)
+        | `Unknown tag__ -> invalid_arg ("Required.Any: cannot pack unknown union tag " ^ string_of_int tag__)
       in
       let many' = Builder.create_many b__ (Array.map (function
         | `None_ -> `None_
         | `Item x -> `Item (Item.pack b__ x)
+        | `Unknown tag__ -> invalid_arg ("Required.Any: cannot pack unknown union tag " ^ string_of_int tag__)
       ) obj.many) in
       let note' = Option.map (fun s -> Rt.String.create b__ s) obj.note in
       let t = Builder.start b__ in

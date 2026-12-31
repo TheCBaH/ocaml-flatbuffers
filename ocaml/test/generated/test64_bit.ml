@@ -133,9 +133,9 @@ end = struct
   }
 
   let pack b__ (obj : obj) =
-    let vector' = Rt.Byte.Vector.create b__ obj.vector in
+    let vector' = if Array.length obj.vector = 0 then None else Some (Rt.Byte.Vector.create b__ obj.vector) in
     let t = Builder.start b__ in
-    let t = Builder.add_vector vector' t in
+    let t = match vector' with None -> t | Some off -> Builder.add_vector off t in
     Builder.finish t
 end
 
@@ -279,27 +279,27 @@ end = struct
   }
 
   let pack b__ (obj : obj) =
-    let far_vector' = Rt.UByte.Vector.create b__ obj.far_vector in
+    let far_vector' = if Array.length obj.far_vector = 0 then None else Some (Rt.UByte.Vector.create b__ obj.far_vector) in
     let far_string' = Option.map (fun s -> Rt.String.create b__ s) obj.far_string in
-    let big_bool_vector' = Rt.UByte.Vector64.create b__ obj.big_bool_vector in
-    let big_vector' = Rt.UByte.Vector64.create b__ obj.big_vector in
+    let big_bool_vector' = if Array.length obj.big_bool_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.big_bool_vector) in
+    let big_vector' = if Array.length obj.big_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.big_vector) in
     let near_string' = Option.map (fun s -> Rt.String.create b__ s) obj.near_string in
-    let nested_root' = Rt.UByte.Vector64.create b__ obj.nested_root in
-    let far_struct_vector' = LeafStruct.Vector.create b__ (Array.map LeafStruct.pack obj.far_struct_vector) in
-    let big_struct_vector' = LeafStruct.Vector64.create b__ (Array.map LeafStruct.pack obj.big_struct_vector) in
-    let many_vectors' = WrapperTable.Vector.create b__ (Array.map (fun x -> WrapperTable.pack b__ x) obj.many_vectors) in
-    let forced_aligned_vector' = Rt.UByte.Vector64.create b__ obj.forced_aligned_vector in
+    let nested_root' = if Array.length obj.nested_root = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.nested_root) in
+    let far_struct_vector' = if Array.length obj.far_struct_vector = 0 then None else Some (LeafStruct.Vector.create b__ (Array.map LeafStruct.pack obj.far_struct_vector)) in
+    let big_struct_vector' = if Array.length obj.big_struct_vector = 0 then None else Some (LeafStruct.Vector64.create b__ (Array.map LeafStruct.pack obj.big_struct_vector)) in
+    let many_vectors' = if Array.length obj.many_vectors = 0 then None else Some (WrapperTable.Vector.create b__ (Array.map (fun x -> WrapperTable.pack b__ x) obj.many_vectors)) in
+    let forced_aligned_vector' = if Array.length obj.forced_aligned_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.forced_aligned_vector) in
     let t = Builder.start b__ in
-    let t = Builder.add_far_vector far_vector' t in
+    let t = match far_vector' with None -> t | Some off -> Builder.add_far_vector off t in
     let t = Builder.add_a obj.a t in
     let t = match far_string' with None -> t | Some off -> Builder.add_far_string off t in
-    let t = Builder.add_big_bool_vector big_bool_vector' t in
-    let t = Builder.add_big_vector big_vector' t in
+    let t = match big_bool_vector' with None -> t | Some off -> Builder.add_big_bool_vector off t in
+    let t = match big_vector' with None -> t | Some off -> Builder.add_big_vector off t in
     let t = match near_string' with None -> t | Some off -> Builder.add_near_string off t in
-    let t = Builder.add_nested_root nested_root' t in
-    let t = Builder.add_far_struct_vector far_struct_vector' t in
-    let t = Builder.add_big_struct_vector big_struct_vector' t in
-    let t = Builder.add_many_vectors many_vectors' t in
-    let t = Builder.add_forced_aligned_vector forced_aligned_vector' t in
+    let t = match nested_root' with None -> t | Some off -> Builder.add_nested_root off t in
+    let t = match far_struct_vector' with None -> t | Some off -> Builder.add_far_struct_vector off t in
+    let t = match big_struct_vector' with None -> t | Some off -> Builder.add_big_struct_vector off t in
+    let t = match many_vectors' with None -> t | Some off -> Builder.add_many_vectors off t in
+    let t = match forced_aligned_vector' with None -> t | Some off -> Builder.add_forced_aligned_vector off t in
     Builder.finish t
 end

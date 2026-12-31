@@ -22,5 +22,6 @@ let () =
     ; "Read_test", Read_test.test_cases
     ; "Names_test", Names_test.test_cases
     ; "Nested_test", Nested_test.test_cases
+    ; "Object_api_test", Object_api_test.test_cases
     ]
 ;;

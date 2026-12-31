@@ -51,6 +51,10 @@ Generation also fails when two schema names map to the same OCaml name, for
 example `foo_bar` and `fooBar`. Types named like a module the generated code
 uses (`String`, `Option`, `Array` and so on) get a `_` suffix.
 
+In the object API a union tag unknown to the schema unpacks as `` `Unknown of
+int ``, which `pack` rejects, and `pack` omits empty vectors that are not
+`required`.
+
 ### Custom builders
 
 `Flatbuffers.Builder` exposes complete constructors for tables, vectors, and

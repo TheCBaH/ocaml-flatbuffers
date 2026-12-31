@@ -442,15 +442,15 @@ end = struct
       }
 
       let pack b__ (obj : obj) =
-        let local' = Rt.UByte.Vector.create b__ obj.local in
-        let qualified' = Rt.UByte.Vector.create b__ obj.qualified in
-        let other' = Rt.UByte.Vector.create b__ obj.other in
-        let partial' = Rt.UByte.Vector.create b__ obj.partial in
+        let local' = if Array.length obj.local = 0 then None else Some (Rt.UByte.Vector.create b__ obj.local) in
+        let qualified' = if Array.length obj.qualified = 0 then None else Some (Rt.UByte.Vector.create b__ obj.qualified) in
+        let other' = if Array.length obj.other = 0 then None else Some (Rt.UByte.Vector.create b__ obj.other) in
+        let partial' = if Array.length obj.partial = 0 then None else Some (Rt.UByte.Vector.create b__ obj.partial) in
         let t = Builder.start b__ in
-        let t = Builder.add_local local' t in
-        let t = Builder.add_qualified qualified' t in
-        let t = Builder.add_other other' t in
-        let t = Builder.add_partial partial' t in
+        let t = match local' with None -> t | Some off -> Builder.add_local off t in
+        let t = match qualified' with None -> t | Some off -> Builder.add_qualified off t in
+        let t = match other' with None -> t | Some off -> Builder.add_other off t in
+        let t = match partial' with None -> t | Some off -> Builder.add_partial off t in
         Builder.finish t
     end
   end (* Outer *)

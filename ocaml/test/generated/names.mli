@@ -116,6 +116,7 @@ module rec Names : sig
       | `I of String_.obj
       | `O of String_.obj
       | `T of String_.obj
+      | `Unknown of int
     ]
 
     type wip = [

@@ -87,6 +87,7 @@ module rec MyGame : sig
       type obj = [
         | `None_
         | `Weapon of Weapon.obj
+        | `Unknown of int
       ]
     end
 

@@ -36,6 +36,7 @@ for schema in field enum type derived_name; do
 done
 assert_rejected union_default.fbs "name collision"
 assert_rejected union_none.fbs "name collision"
+assert_rejected union_unknown.fbs "name collision"
 assert_rejected nested_struct.fbs "nested_flatbuffer"
 
 echo "OCaml generator rejection tests passed"

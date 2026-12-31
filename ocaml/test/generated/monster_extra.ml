@@ -222,8 +222,8 @@ end = struct
     }
 
     let pack b__ (obj : obj) =
-      let dvec' = Rt.Double.Vector.create b__ obj.dvec in
-      let fvec' = Rt.Float.Vector.create b__ obj.fvec in
+      let dvec' = if Array.length obj.dvec = 0 then None else Some (Rt.Double.Vector.create b__ obj.dvec) in
+      let fvec' = if Array.length obj.fvec = 0 then None else Some (Rt.Float.Vector.create b__ obj.fvec) in
       let t = Builder.start b__ in
       let t = Builder.add_d0 obj.d0 t in
       let t = Builder.add_d1 obj.d1 t in
@@ -233,8 +233,8 @@ end = struct
       let t = Builder.add_f1 obj.f1 t in
       let t = Builder.add_f2 obj.f2 t in
       let t = Builder.add_f3 obj.f3 t in
-      let t = Builder.add_dvec dvec' t in
-      let t = Builder.add_fvec fvec' t in
+      let t = match dvec' with None -> t | Some off -> Builder.add_dvec off t in
+      let t = match fvec' with None -> t | Some off -> Builder.add_fvec off t in
       Builder.finish t
   end
 end (* MyGame *)
