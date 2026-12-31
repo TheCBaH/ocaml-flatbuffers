@@ -39,7 +39,8 @@ uses the stable fallback names `flatc_output.ml` and `flatc_output.mli`.
 
 The generated code covers tables, structs, enums, unions, fixed-size arrays,
 `offset64`/`vector64` fields, and `nested_flatbuffer` fields (which get an
-`<field>_as_<type>` accessor returning a root of the nested type). Alongside
+`<field>_as_<type>` accessor returning a root of the nested type, read in place
+in the parent buffer). Alongside
 the zero-copy accessors it emits a builder, an allocating object API
 (`unpack`/`pack`), `lookup_by_key` for tables and structs carrying a `key`
 field, and the verification entry points described below.

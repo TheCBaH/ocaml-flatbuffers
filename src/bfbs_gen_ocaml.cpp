@@ -1263,7 +1263,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                   " b o = " + RuntimeNS + ".Option.fold" +
                   " ~none:None" +
                   " ~some:(fun v -> Some (" + RuntimeNS +
-                  ".get_nested_root b v))" +
+                  (field_type == r::Vector64 ? ".get_nested_root64"
+                                             : ".get_nested_root") +
+                  " b v))" +
                   " (" + namer_.Function(field_name) + " b o)\n";
         }
 

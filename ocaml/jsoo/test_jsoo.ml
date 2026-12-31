@@ -1354,6 +1354,8 @@ let () =
     List.iter
       (fun m -> check m false)
       (Random_objects.failures ()
+       @ Random_objects.nested_failures "bytes" Primitives.Bytes Fun.id
+       @ Random_objects.nested_failures "bigstring" Primitives.Bigstring to_bigstring
        @ Random_objects.byte_vector_failures "bytes" Primitives.Bytes Fun.id
        @ Random_objects.byte_vector_failures "bigstring" Primitives.Bigstring to_bigstring
       ));

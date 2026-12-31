@@ -475,3 +475,53 @@ let byte_vector_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
    check "vector64" (T.Rt.UByte.Vector64.to_string buf v = data));
   List.rev !failed
 ;;
+
+(* Nested roots read the parent buffer, so their positions are within it. *)
+let nested_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok =
+    if not ok then failed := ("nested root, " ^ name ^ ": " ^ what) :: !failed
+  in
+  let inner =
+    let b = Rt.Builder.create () in
+    let name = Rt.String.create b "inner" in
+    M.Monster.Builder.(start b |> add_name name |> add_hp 42 |> finish)
+    |> M.Monster.finish_buf P.Bytes b
+  in
+  let b = Rt.Builder.create () in
+  let outer_name = Rt.String.create b "outer" in
+  let nested = Rt.create_nested_vector b inner in
+  let root =
+    M.Monster.Builder.(
+      start b |> add_name outer_name |> add_testnestedflatbuffer nested |> finish)
+  in
+  let buf = of_bytes (M.Monster.finish_buf P.Bytes b root) in
+  let (Rt.Root (buf', m)) = M.Monster.root p buf in
+  let vector = Rt.Option.get (M.Monster.testnestedflatbuffer buf' m) in
+  let start, length = Rt.UByte.Vector.position buf' vector in
+  let (Rt.Root (nested_buf, inner_root)) =
+    Option.get (M.Monster.testnestedflatbuffer_as_monster buf' m)
+  in
+  check "value" (M.Monster.hp nested_buf inner_root = 42);
+  let off, len = Rt.String.position nested_buf (M.Monster.name nested_buf inner_root) in
+  check "non-zero offset" (start > 0);
+  check "position" (off > start && off + len <= start + length);
+  check "bytes" (P.get_string p buf ~off ~len = "inner");
+  (let module T = Test64_bit in
+   let inner =
+     let b = T.Rt.Builder.create () in
+     T.RootTable.Builder.(start b |> add_a 7l |> finish)
+     |> T.RootTable.finish_buf P.Bytes b
+   in
+   let b = T.Rt.Builder.create () in
+   let nested = T.Rt.UByte.Vector64.create_of_bytes b inner in
+   let root = T.RootTable.Builder.(start b |> add_nested_root nested |> finish) in
+   let buf = of_bytes (T.RootTable.finish_buf P.Bytes b root) in
+   let (T.Rt.Root (buf, r)) = T.RootTable.root p buf in
+   let (T.Rt.Root (nested_buf, inner_root)) =
+     Option.get (T.RootTable.nested_root_as_root_table buf r)
+   in
+   check "vector64" (T.RootTable.a nested_buf inner_root = 7l));
+  List.rev !failed
+;;

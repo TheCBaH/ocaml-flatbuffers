@@ -23,6 +23,7 @@ type 'b vt =
   ; sub_string : 'b -> off:int -> len:int -> string
   ; blit_to_bytes : 'b -> off:int -> bytes -> dst_off:int -> len:int -> unit
   ; get_flexbuffer_root : 'b -> Read.offset -> Flexbuffers.t
+  ; root : 'b -> Read.offset -> Read.offset
   (* scalar *)
   ; VT_SCALAR_SIGS(bool, Primitives.T.bool)
   ; VT_SCALAR_SIGS(byte, Primitives.T.byte)
@@ -134,6 +135,7 @@ end
   ; sub_string = (fun b ~off ~len -> Primitives.get_string prim_ b ~off ~len) \
   ; blit_to_bytes = (fun b ~off dst ~dst_off ~len -> Primitives.blit_to_bytes prim_ b ~off dst ~dst_off ~len) \
   ; get_flexbuffer_root = (fun b i -> Flexbuffers.root ~off:(i + 4) ~len:(Read.length_vec prim_ b i) prim_ b) \
+  ; root = (fun b i -> Read.get_val TRef prim_ b i) \
   ; VT_SCALAR_FNS(bool, Primitives.TBool, prim_) \
   ; VT_SCALAR_FNS(byte, Primitives.TByte, prim_) \
   ; VT_SCALAR_FNS(ubyte, Primitives.TUByte, prim_) \
@@ -398,9 +400,18 @@ let get_identifier ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (b: 
   else Primitives.get_string t b ~off:ident_start ~len:4
 ;;
 
-let[@inline] get_nested_root (type b) (Buf (vt, b) : b buf) (vec_off : Read.offset) : 'a root =
-  let s = vt.get_string b vec_off in
-  get_root Primitives.String s
+(* A nested buffer is read where it is: its root offset follows the length. *)
+let[@inline] nested_root vt b ~start ~length =
+  if length < 4 then invalid_arg "nested buffer too short";
+  Root (Buf (vt, b), vt.root b start)
+;;
+
+let get_nested_root (Buf (vt, b)) vec_off =
+  nested_root vt b ~start:(vec_off + 4) ~length:(vt.length_vec b vec_off)
+;;
+
+let get_nested_root64 (Buf (vt, b)) vec_off =
+  nested_root vt b ~start:(vec_off + 8) ~length:(vt.length_vec64 b vec_off)
 ;;
 
 let[@inline] get_flexbuffer_root (Buf (vt, b)) vec_off = vt.get_flexbuffer_root b vec_off

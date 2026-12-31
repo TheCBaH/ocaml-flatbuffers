@@ -1575,6 +1575,8 @@ let () =
     List.iter
       (fun m -> check m false)
       (Random_objects.failures ()
+       @ Random_objects.nested_failures "bytes" Primitives.Bytes Fun.id
+       @ Random_objects.nested_failures "dataview" Primitives.JsDataView to_dv
        @ Random_objects.byte_vector_failures "bytes" Primitives.Bytes Fun.id
        @ Random_objects.byte_vector_failures "dataview" Primitives.JsDataView to_dv));
   run "same bytes as the native builder" test_matches_native;
