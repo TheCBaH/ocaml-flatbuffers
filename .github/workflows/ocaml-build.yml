@@ -1,7 +1,9 @@
 name: OCaml Build
 
+# Other branches are tested through their pull request.
 on:
   push:
+    branches: [devel, master]
   pull_request:
   workflow_dispatch:
 

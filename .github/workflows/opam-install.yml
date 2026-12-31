@@ -6,8 +6,10 @@ name: opam pin install
 # flatbuffers-tools.opam declares an extra-source for the flatbuffers C++
 # archive so opam downloads it during the pre-sandbox fetch phase.
 
+# Other branches are tested through their pull request.
 on:
   push:
+    branches: [devel, master]
   pull_request:
   workflow_dispatch:
 
