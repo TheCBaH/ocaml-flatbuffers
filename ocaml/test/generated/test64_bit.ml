@@ -42,6 +42,7 @@ module Verify = struct
          )
 end
 
+module Gen__ = struct
 (* Struct LeafStruct (//test_64bit.fbs) *)
 module rec LeafStruct : sig
   type t = (Rt.Int.t * Rt.Double.t)
@@ -91,6 +92,12 @@ and WrapperTable : sig
 
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
+  val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+  val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+  val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+
   val vector : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Byte.Vector.t) Rt.fbopt
 
   module Builder : sig
@@ -113,6 +120,16 @@ end = struct
   module Vector = Rt.Ref.Vector
 
   module Vector64 = Rt.Ref64.Vector
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_wrapper_table__1
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
   let[@inline] vector b o = Rt.Ref64.read_table_opt b o 4
 
@@ -147,8 +164,6 @@ and RootTable : sig
 
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-  val extension : string option
-  val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
@@ -209,17 +224,15 @@ end = struct
 
   module Vector64 = Rt.Ref64.Vector
 
-  let extension = None
-  let identifier = None
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let verify ?options ?size_prefixed ?off p b =
-    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root_table__0
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_root_table__0
   let root_verified ?options ?size_prefixed ?off p b =
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
   let[@inline] far_vector b o = Rt.Ref64.read_table_opt b o 4
   let[@inline] a b o = Rt.Int.(read_table_default b o 6 ~default:(of_default 0L))
@@ -305,3 +318,12 @@ end = struct
     let t = match forced_aligned_vector' with None -> t | Some off -> Builder.add_forced_aligned_vector off t in
     Builder.finish t
 end
+end
+
+module LeafStruct = Gen__.LeafStruct
+module RootTable = struct
+  include Gen__.RootTable
+  let extension = None
+  let identifier = None
+end
+module WrapperTable = Gen__.WrapperTable

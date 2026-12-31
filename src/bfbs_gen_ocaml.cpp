@@ -168,7 +168,7 @@ std::set<std::string> OCamlKeywords() {
            // Generator-synthesized identifiers (snake_case — fields/functions)
            "obj", "unpack", "pack", "to_string", "extension", "identifier",
            "root", "finish_buf", "has_identifier", "lookup_by_key",
-           "verify", "root_verified",
+           "finish_view", "verify", "root_verified",
            // Modules the generated code refers to
            "Array", "Flatbuffers", "Int64", "List", "Option", "String",
            // Generator-synthesized identifiers (UpperCamel — modules)
@@ -953,6 +953,76 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     }
   }
 
+  // `root`, `verify` and `finish_buf` of one table. Only the schema's root
+  // table has a file identifier and extension; their values are added by
+  // EmitFacade, outside the recursive modules.
+  void GenerateEntryPoints(const r::Object *object, int level,
+                           std::string &intf, std::string &impl) {
+    const std::string indent = Indent(level);
+    const bool is_root = schema_->root_table() == object;
+    const auto ident = is_root ? schema_->file_ident()->str() : std::string();
+    const std::string identifier =
+        ident.empty() ? "?identifier:None"
+                      : "~identifier:" + StringLiteral(ident);
+
+    if (is_root) {
+      intf += indent + "val extension : string option\n";
+      intf += indent + "val identifier : string option\n";
+    }
+    if (!ident.empty()) {
+      intf += indent +
+              "val has_identifier : ?size_prefixed:bool -> ?off:int -> "
+              "'b Flatbuffers.Primitives.t -> 'b -> bool\n";
+      impl += indent +
+              "let has_identifier ?(size_prefixed = false) ?(off = 0) p b = " +
+              RuntimeNS +
+              ".get_identifier p b ~size_prefixed ~off = " +
+              StringLiteral(ident) + "\n";
+    }
+
+    intf += indent +
+            "val root : ?size_prefixed:bool -> ?off:int -> 'b "
+            "Flatbuffers.Primitives.t "
+            "-> 'b -> t " +
+            RuntimeNS + ".root\n";
+    impl += indent +
+            "let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = " +
+            RuntimeNS + ".get_root p b ~size_prefixed ~off\n";
+
+    // Structural verification of an untrusted buffer. `root` stays unchecked
+    // and unchanged; `root_verified` verifies once and then hands back the
+    // very same zero-copy root.
+    const std::string verifier_ns = "Flatbuffers.Verifier";
+    const std::string verify_args =
+        "?options:" + verifier_ns + ".options -> ?size_prefixed:bool -> "
+        "?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> ";
+    intf += indent + "val verify : " + verify_args + "(unit, " + verifier_ns +
+            ".error) result\n";
+    impl += indent + "let verify ?options ?size_prefixed ?off p b =\n" +
+            indent + "  " + verifier_ns +
+            ".verify_root ?options ?size_prefixed ?off " + identifier +
+            " p b Verify." + TableVerifyIdent(object) + "\n";
+    intf += indent + "val root_verified : " + verify_args + "(t " + RuntimeNS +
+            ".root, " + verifier_ns + ".error) result\n";
+    impl += indent + "let root_verified ?options ?size_prefixed ?off p b =\n" +
+            indent +
+            "  match verify ?options ?size_prefixed ?off p b with\n" + indent +
+            "  | Ok () -> Ok (root ?size_prefixed ?off p b)\n" + indent +
+            "  | Error e -> Error e\n";
+
+    intf += indent +
+            "val finish_buf : ?size_prefixed:bool -> 'a "
+            "Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a\n";
+    impl += indent + "let finish_buf ?(size_prefixed = false) = " + RuntimeNS +
+            ".Builder.finish " + identifier + " ~size_prefixed\n";
+
+    intf += indent +
+            "val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t "
+            "Rt.wip -> Rt.Builder.view * int * int\n\n";
+    impl += indent + "let finish_view ?(size_prefixed = false) = " + RuntimeNS +
+            ".Builder.finish_view " + identifier + " ~size_prefixed\n\n";
+  }
+
   void GenerateObject(const r::Object *object, int level, std::string &intf,
                       std::string &impl) {
     const std::string indent = Indent(level);
@@ -1008,79 +1078,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       impl += indent + "module Vector64 = " + RuntimeNS + ".Ref64.Vector\n\n";
     }
 
-    // root table
-    if (schema_->root_table() == object) {
-      intf += indent + "val extension : string option\n";
-      auto ext = schema_->file_ext()->str();
-      impl += indent + "let extension = " +
-              (ext.empty() ? "None" : "Some " + StringLiteral(ext)) + "\n";
-
-      intf += indent + "val identifier : string option\n";
-      auto ident = schema_->file_ident()->str();
-      impl += indent + "let identifier = " +
-              (ident.empty() ? "None" : "Some " + StringLiteral(ident)) + "\n";
-
-      if (!ident.empty()) {
-        intf += indent +
-                "val has_identifier : ?size_prefixed:bool -> ?off:int -> "
-                "'b Flatbuffers.Primitives.t -> 'b -> bool\n";
-        impl +=
-            indent +
-            "let has_identifier ?(size_prefixed = false) ?(off = 0) p b = " +
-            RuntimeNS +
-            ".get_identifier p b ~size_prefixed ~off = Option.get identifier\n";
-      }
-
-      intf += indent +
-              "val root : ?size_prefixed:bool -> ?off:int -> 'b "
-              "Flatbuffers.Primitives.t "
-              "-> 'b -> t " +
-              RuntimeNS + ".root\n";
-      impl += indent +
-              "let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = " +
-              RuntimeNS + ".get_root p b ~size_prefixed ~off\n";
-
-      // Structural verification of an untrusted buffer. `root` stays unchecked
-      // and unchanged; `root_verified` verifies once and then hands back the
-      // very same zero-copy root.
-      const std::string verifier_ns = "Flatbuffers.Verifier";
-      const std::string verify_args =
-          "?options:" + verifier_ns + ".options -> ?size_prefixed:bool -> "
-          "?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> ";
-      intf += indent + "val verify : " + verify_args + "(unit, " + verifier_ns +
-              ".error) result\n";
-      impl += indent +
-              "let verify ?options ?size_prefixed ?off p b =\n" + indent +
-              "  " + verifier_ns +
-              ".verify_root ?options ?size_prefixed ?off ?identifier p b "
-              "Verify." +
-              TableVerifyIdent(object) + "\n";
-      intf += indent + "val root_verified : " + verify_args + "(t " +
-              RuntimeNS + ".root, " + verifier_ns + ".error) result\n";
-      impl += indent +
-              "let root_verified ?options ?size_prefixed ?off p b =\n" +
-              indent +
-              "  match verify ?options ?size_prefixed ?off p b with\n" +
-              indent + "  | Ok () -> Ok (root ?size_prefixed ?off p b)\n" +
-              indent + "  | Error e -> Error e\n";
-
-      if (schema_->root_table() == object) {
-        intf +=
-            indent +
-            "val finish_buf : ?size_prefixed:bool -> 'a "
-            "Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a\n";
-        impl += indent +
-                "let finish_buf ?(size_prefixed = false) = " + RuntimeNS +
-                ".Builder.finish ?identifier ~size_prefixed\n";
-
-        intf += indent +
-                "val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t "
-                "Rt.wip -> Rt.Builder.view * int * int\n\n";
-        impl += indent +
-                "let finish_view ?(size_prefixed = false) = " + RuntimeNS +
-                ".Builder.finish_view ?identifier ~size_prefixed\n\n";
-      }
-    }
+    if (!object->is_struct()) GenerateEntryPoints(object, level, intf, impl);
 
     // create all the field accessors.
     ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
@@ -2744,6 +2742,56 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     return result;
   }
 
+  // The values EmitFacade adds are not part of the recursive signatures.
+  static std::string StripFileValues(std::string sig) {
+    for (const char *name : { "extension", "identifier" }) {
+      const std::string line =
+          std::string("val ") + name + " : string option\n";
+      size_t pos;
+      while ((pos = sig.find(line)) != std::string::npos) {
+        const size_t begin = sig.rfind('\n', pos) + 1;
+        sig.erase(begin, pos + line.size() - begin);
+      }
+    }
+    return sig;
+  }
+
+  bool ContainsRootTable(const Node &node) const {
+    if (node.object && node.object == schema_->root_table()) return true;
+    for (const auto &child : node.nodes) {
+      if (ContainsRootTable(child)) return true;
+    }
+    return false;
+  }
+
+  // Rebuilds the modules on the path to the root table around the recursive
+  // ones, to hold the values: a recursive module of functions only is safe to
+  // take part in any cycle.
+  void EmitFacade(const Node &node, const std::string &path,
+                  std::string &impl) {
+    for (const auto &child : node.nodes) {
+      const std::string indent = Indent(child.level);
+      const std::string source = path + "." + child.name;
+      if (ContainsRootTable(child)) {
+        impl += indent + "module " + child.name + " = struct\n" + indent +
+                "  include " + source + "\n";
+        EmitFacade(child, source, impl);
+        if (child.object == schema_->root_table()) {
+          auto ext = schema_->file_ext()->str();
+          impl += indent + "  let extension = " +
+                  (ext.empty() ? "None" : "Some " + StringLiteral(ext)) + "\n";
+          auto ident = schema_->file_ident()->str();
+          impl += indent + "  let identifier = " +
+                  (ident.empty() ? "None" : "Some " + StringLiteral(ident)) +
+                  "\n";
+        }
+        impl += indent + "end\n";
+      } else if (&node == &root_node_) {
+        impl += indent + "module " + child.name + " = " + source + "\n";
+      }
+    }
+  }
+
   // Returns {sig_content, impl_content} for a module's body
   std::pair<std::string, std::string> EmitModuleContent(const Node &node) {
     std::string sig, impl;
@@ -2779,7 +2827,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         // .ml: module rec X : sig ... end = struct ... end
         // Strip 'private' from inline sig so types are transparent
         // within the module rec group
-        std::string ml_sig = StripPrivate(child_content.first);
+        std::string ml_sig = StripFileValues(StripPrivate(child_content.first));
         impl += (first ? "" : "\n") + doc + indent + kw + child.name +
                 " : sig\n" + ml_sig + indent +
                 "end = struct\n" + child_content.second + indent + "end" +
@@ -2795,7 +2843,12 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   void EmitCode(std::string &intf, std::string &impl) {
     auto content = EmitModuleContent(root_node_);
     intf += content.first;
-    impl += content.second;
+    if (!ContainsRootTable(root_node_)) {
+      impl += content.second;
+      return;
+    }
+    impl += "module Gen__ = struct\n" + content.second + "end\n\n";
+    EmitFacade(root_node_, "Gen__", impl);
   }
 
   void WriteFiles(const std::string &intf, const std::string &impl) {

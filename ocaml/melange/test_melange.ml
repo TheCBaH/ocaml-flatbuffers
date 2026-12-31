@@ -1578,6 +1578,7 @@ let () =
        @ Random_objects.compare_failures "bytes" Primitives.Bytes Fun.id
        @ Random_objects.compare_failures "dataview" Primitives.JsDataView to_dv
        @ Random_objects.create_init_failures ()
+       @ Random_objects.api_failures ()
        @ Random_objects.finish_view_failures Primitives.JsDataView
        @ Random_objects.nested_failures "bytes" Primitives.Bytes Fun.id
        @ Random_objects.nested_failures "dataview" Primitives.JsDataView to_dv

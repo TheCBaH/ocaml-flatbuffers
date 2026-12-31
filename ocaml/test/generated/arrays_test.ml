@@ -48,6 +48,7 @@ module Verify = struct
          )
 end
 
+module Gen__ = struct
 module rec MyGame : sig
   module rec Example : sig
     (* Enum MyGame.Example.TestEnum (//arrays_test.fbs) *)
@@ -162,8 +163,6 @@ module rec MyGame : sig
 
       module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-      val extension : string option
-      val identifier : string option
       val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
       val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
@@ -303,8 +302,6 @@ end = struct
 
       module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-      val extension : string option
-      val identifier : string option
       val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
       val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
@@ -561,8 +558,6 @@ end = struct
 
       module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-      val extension : string option
-      val identifier : string option
       val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
       val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
@@ -593,18 +588,16 @@ end = struct
 
       module Vector64 = Rt.Ref64.Vector
 
-      let extension = Some "mon"
-      let identifier = Some "ARRT"
-      let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = Option.get identifier
+      let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "ARRT"
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let verify ?options ?size_prefixed ?off p b =
-        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_array_table__0
+        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"ARRT" p b Verify.table_array_table__0
       let root_verified ?options ?size_prefixed ?off p b =
         match verify ?options ?size_prefixed ?off p b with
         | Ok () -> Ok (root ?size_prefixed ?off p b)
         | Error e -> Error e
-      let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+      let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ~identifier:"ARRT" ~size_prefixed
+      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ~identifier:"ARRT" ~size_prefixed
 
       let[@inline] a b o = Rt.Struct.read_table_opt b o 4
 
@@ -631,3 +624,16 @@ end = struct
     end
   end (* Example *)
 end (* MyGame *)
+end
+
+module MyGame = struct
+  include Gen__.MyGame
+  module Example = struct
+    include Gen__.MyGame.Example
+    module ArrayTable = struct
+      include Gen__.MyGame.Example.ArrayTable
+      let extension = Some "mon"
+      let identifier = Some "ARRT"
+    end
+  end
+end

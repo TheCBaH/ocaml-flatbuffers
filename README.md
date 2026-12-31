@@ -94,6 +94,13 @@ This generates OCaml implementation (`.ml`) and interface (`.mli`) files for
 the schema. The generated bindings use the runtime library provided by this
 repository.
 
+## Generated API
+
+Every table has `root`, `verify`, `root_verified`, `finish_buf` and
+`finish_view`, so any table can be the message of a buffer. The schema's file
+identifier is written and checked only for its `root_type`, which also has
+`identifier`, `extension` and `has_identifier`.
+
 ## Repository layout
 
 | Path | Purpose |

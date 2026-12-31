@@ -612,3 +612,37 @@ let create_init_failures () =
      | exception Invalid_argument _ -> false);
   List.rev !failed
 ;;
+
+(* Every table has the entry points, not only the root one. *)
+let entry_point_failures () =
+  let module Rt = Monster_test.Rt in
+  let module Stat = M.Stat in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("entry points: " ^ what) :: !failed in
+  let b = Rt.Builder.create () in
+  List.iter
+    (fun size_prefixed ->
+       let build () =
+         let id = Rt.String.create b "stat" in
+         Stat.Builder.(start b |> add_id id |> add_val_ 7L |> finish)
+       in
+       let buf = Stat.finish_buf ~size_prefixed P.Bytes b (build ()) in
+       check "verify" (Result.is_ok (Stat.verify ~size_prefixed P.Bytes buf));
+       (* No identifier is written, so the root table's verifier refuses it. *)
+       check "identifier" (Result.is_error (M.Monster.verify ~size_prefixed P.Bytes buf));
+       (match Stat.root_verified ~size_prefixed P.Bytes buf with
+        | Ok (Rt.Root (buf, s)) -> check "read" (Stat.val_ buf s = 7L)
+        | Error _ -> check "root_verified" false);
+       let (Rt.Root (view, s)) = Stat.root ~size_prefixed P.Bytes buf in
+       check "root" (Rt.String.to_string view (Rt.Option.get (Stat.id view s)) = "stat");
+       let _, off, len = Stat.finish_view ~size_prefixed b (build ()) in
+       check "finish_view" (off >= 0 && len = Bytes.length buf))
+    [ false; true ];
+  check
+    "root identifier"
+    (M.Monster.identifier = Some "MONS" && M.Monster.extension = Some "mon");
+  List.rev !failed
+;;
+
+(* The checks of the generated API shared by every backend. *)
+let api_failures () = entry_point_failures ()

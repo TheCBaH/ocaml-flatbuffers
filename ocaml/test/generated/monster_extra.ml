@@ -27,6 +27,7 @@ module Verify = struct
          )
 end
 
+module Gen__ = struct
 module rec MyGame : sig
   (* Table MyGame.MonsterExtra (//monster_extra.fbs) *)
   module rec MonsterExtra : sig
@@ -36,8 +37,6 @@ module rec MyGame : sig
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-    val extension : string option
-    val identifier : string option
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
@@ -98,8 +97,6 @@ end = struct
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-    val extension : string option
-    val identifier : string option
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
@@ -157,18 +154,16 @@ end = struct
 
     module Vector64 = Rt.Ref64.Vector
 
-    let extension = Some "mon"
-    let identifier = Some "MONE"
-    let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = Option.get identifier
+    let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "MONE"
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_monster_extra__0
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"MONE" p b Verify.table_monster_extra__0
     let root_verified ?options ?size_prefixed ?off p b =
       match verify ?options ?size_prefixed ?off p b with
       | Ok () -> Ok (root ?size_prefixed ?off p b)
       | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ~identifier:"MONE" ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ~identifier:"MONE" ~size_prefixed
 
     let[@inline] d0 b o = Rt.Double.(read_table_default b o 4 ~default:(of_default nan))
     let[@inline] d1 b o = Rt.Double.(read_table_default b o 6 ~default:(of_default nan))
@@ -241,3 +236,13 @@ end = struct
       Builder.finish t
   end
 end (* MyGame *)
+end
+
+module MyGame = struct
+  include Gen__.MyGame
+  module MonsterExtra = struct
+    include Gen__.MyGame.MonsterExtra
+    let extension = Some "mon"
+    let identifier = Some "MONE"
+  end
+end
