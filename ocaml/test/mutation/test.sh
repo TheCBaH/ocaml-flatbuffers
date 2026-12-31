@@ -32,7 +32,8 @@ rejected() {
     echo "$1: expected a type error" >&2
     exit 1
   fi
-  case "$output" in
+  # OCaml 5.2 quotes identifiers in messages.
+  case "$(printf '%s' "$output" | tr -d '"')" in
     *"$2"*) ;;
     *)
       echo "$1: expected '$2', got: $output" >&2
