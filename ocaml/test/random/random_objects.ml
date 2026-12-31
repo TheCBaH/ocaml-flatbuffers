@@ -548,3 +548,22 @@ let finish_view_failures (p : P.view P.t) =
     [ false; true ];
   List.rev !failed
 ;;
+
+(* [compare_cstring], used for FlexBuffers keys, orders as [String.compare]. *)
+let compare_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
+  let strings = [ ""; "a"; "a\000"; "ab"; "abcdefgh"; "abcdefgi"; "abcdefghi"; "\xff" ] in
+  let sign n = Int.compare n 0 in
+  List.concat_map
+    (fun stored ->
+       let buf = of_bytes (Bytes.of_string ("??" ^ stored ^ "\000")) in
+       let limit = String.length stored + 3 in
+       List.filter_map
+         (fun key ->
+            if
+              sign (P.compare_cstring p buf ~off:2 ~limit key)
+              = sign (String.compare stored key)
+            then None
+            else Some (Printf.sprintf "compare, %s: %S with %S" name stored key))
+         strings)
+    (List.filter (fun s -> not (String.contains s '\000')) strings)
+;;

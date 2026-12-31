@@ -114,6 +114,32 @@ let blit_to_bytes (type b) (prim : b t) (b : b) ~off dst ~dst_off ~len =
 #endif
 ;;
 
+let[@inline] get_byte (type b) (prim : b t) (b : b) i =
+  match prim with
+  | Bytes -> Bytes.get b i
+  | String -> String.get b i
+#ifdef BIGSTRING
+  | Bigstring -> Bigstringaf.get b i
+#endif
+#ifdef JSDATAVIEW
+  | JsDataView -> Js_dataview.get b i
+#endif
+;;
+
+let compare_cstring prim b ~off ~limit s =
+  let n = String.length s in
+  let rec loop i =
+    if off + i >= limit then invalid_arg "unterminated key";
+    match get_byte prim b (off + i) with
+    | '\000' -> if i = n then 0 else -1
+    | _ when i = n -> 1
+    | c ->
+      let d = Char.compare c (String.unsafe_get s i) in
+      if d = 0 then loop (i + 1) else d
+  in
+  loop 0
+;;
+
 (* Melange's JavaScript byte primitives always use little-endian layout, but
    its generated [Sys.big_endian] value reflects the architecture on which the
    Melange compiler itself was built.  On s390x this makes the standard

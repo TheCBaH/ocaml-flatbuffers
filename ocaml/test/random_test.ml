@@ -6,6 +6,15 @@ let check () =
     "no failures"
     []
     (Random_objects.failures ()
+     @ Random_objects.compare_failures "bytes" Flatbuffers.Primitives.Bytes Fun.id
+     @ Random_objects.compare_failures
+         "string"
+         Flatbuffers.Primitives.String
+         Bytes.to_string
+     @ Random_objects.compare_failures
+         "bigstring"
+         Flatbuffers.Primitives.Bigstring
+         (fun b -> Bigstringaf.of_string (Bytes.to_string b) ~off:0 ~len:(Bytes.length b))
      @ Random_objects.finish_view_failures Flatbuffers.Primitives.Bytes
      @ Random_objects.nested_failures "bytes" Flatbuffers.Primitives.Bytes Fun.id
      @ Random_objects.nested_failures

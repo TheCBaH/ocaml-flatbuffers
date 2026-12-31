@@ -46,6 +46,11 @@ val blit_to_bytes
   -> len:int
   -> unit
 
+(** [compare_cstring p b ~off ~limit s] is [String.compare] of the
+    NUL-terminated string at [off] with [s], without copying it. The terminator
+    must come before [limit]. *)
+val compare_cstring : 'b t -> 'b -> off:int -> limit:int -> string -> int
+
 val get_int16_le : bytes -> int -> int
 val set_int16_le : bytes -> int -> int -> unit
 val set_int32_le : bytes -> int -> int32 -> unit
