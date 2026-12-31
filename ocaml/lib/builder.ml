@@ -297,11 +297,15 @@ let validate_slot_id name table id =
          table.n_fields)
 ;;
 
+let[@inline] record_slot b id =
+  if id >= b.cur_vtable_len then b.cur_vtable_len <- id + 1;
+  b.cur_vtable.(id) <- b.length
+;;
+
 let save_slot ~id b =
   let table = require_table "save_slot" b in
   validate_slot_id "save_slot" table id;
-  if id >= b.cur_vtable_len then b.cur_vtable_len <- id + 1;
-  b.cur_vtable.(id) <- b.length
+  record_slot b id
 ;;
 
 let require_slot b id name =
@@ -322,13 +326,19 @@ let set_uoffset b i o =
   Store.set_int32_le b' i' (Int32.of_int (relative_offset "set_uoffset" ~width:4 b i o))
 ;;
 
+(* The callers have validated [f] against the open table. *)
+let[@inline] write_scalar t f x b =
+  let size = Primitives.size_scalar t in
+  prealign b size ~additional_bytes:size;
+  b.length <- b.length + size;
+  set_scalar t b 0 x;
+  record_slot b f;
+  b
+;;
+
 let push_slot_scalar t f x b =
   validate_slot_id "push_slot_scalar" (require_table "push_slot_scalar" b) f;
-  let size = Primitives.size_scalar t in
-  prep ~align:size ~bytes:size b;
-  set_scalar t b 0 x;
-  save_slot ~id:f b;
-  b
+  write_scalar t f x b
 ;;
 
 let push_slot_scalar_default t f ~default x b =
@@ -337,16 +347,17 @@ let push_slot_scalar_default t f ~default x b =
     (require_table "push_slot_scalar_default" b)
     f;
   (* nan <> nan, and Melange's polymorphic [compare] does not order NaN. *)
-  if Primitives.compare_scalar t x default = 0 then b else push_slot_scalar t f x b
+  if Primitives.compare_scalar t x default = 0 then b else write_scalar t f x b
 ;;
 
 let push_slot_ref f x b =
   validate_slot_id "push_slot_ref" (require_table "push_slot_ref" b) f;
   validate_offset "push_slot_ref" b x;
   let size = 4 in
-  prep ~align:size ~bytes:size b;
+  prealign b size ~additional_bytes:size;
+  b.length <- b.length + size;
   set_uoffset b 0 x;
-  save_slot ~id:f b;
+  record_slot b f;
   b
 ;;
 
@@ -365,7 +376,7 @@ let push_slot_ref64 f x b =
   b.has_64_bit <- true;
   b.length <- b.length + size;
   set_uoffset64 b 0 x;
-  save_slot ~id:f b;
+  record_slot b f;
   b
 ;;
 
@@ -377,10 +388,11 @@ let[@inline] push_slot_union ft fo t o b =
   let size = 4 in
   prep ~align:1 ~bytes:1 b;
   set_scalar TUByte b 0 t;
-  save_slot ~id:ft b;
-  prep ~align:size ~bytes:size b;
+  record_slot b ft;
+  prealign b size ~additional_bytes:size;
+  b.length <- b.length + size;
   set_uoffset b 0 o;
-  save_slot ~id:fo b;
+  record_slot b fo;
   b
 ;;
 
