@@ -44,6 +44,9 @@ the zero-copy accessors it emits a builder, an allocating object API
 (`unpack`/`pack`), `lookup_by_key` for tables and structs carrying a `key`
 field, and the verification entry points described below.
 
+String defaults other than `""` are rejected, because the binary schema the
+generator reads does not carry them.
+
 ### Custom builders
 
 `Flatbuffers.Builder` exposes complete constructors for tables, vectors, and
