@@ -151,31 +151,45 @@ let[@inline] set_int64_le b i x =
   Bytes.unsafe_set b (i + 7) (Char.chr (byte 56))
 ;;
 #else
-#ifdef ARCH_s390x
 external swap16 : int -> int = "%bswap16"
 external swap32 : int32 -> int32 = "%bswap_int32"
 external swap64 : int64 -> int64 = "%bswap_int64"
 
-let[@inline] get_bytes_uint16_le b i = swap16 (Bytes.get_uint16_ne b i)
-let[@inline] get_string_uint16_le b i = swap16 (String.get_uint16_ne b i)
-let[@inline] get_bytes_int32_le b i = swap32 (Bytes.get_int32_ne b i)
-let[@inline] get_string_int32_le b i = swap32 (String.get_int32_ne b i)
-let[@inline] get_bytes_int64_le b i = swap64 (Bytes.get_int64_ne b i)
-let[@inline] get_string_int64_le b i = swap64 (String.get_int64_ne b i)
-let[@inline] set_int16_le b i x = Bytes.set_int16_ne b i (swap16 x)
-let[@inline] set_int32_le b i x = Bytes.set_int32_ne b i (swap32 x)
-let[@inline] set_int64_le b i x = Bytes.set_int64_ne b i (swap64 x)
-#else
-let[@inline] get_bytes_uint16_le b i = Bytes.get_uint16_ne b i
-let[@inline] get_string_uint16_le b i = String.get_uint16_ne b i
-let[@inline] get_bytes_int32_le b i = Bytes.get_int32_ne b i
-let[@inline] get_string_int32_le b i = String.get_int32_ne b i
-let[@inline] get_bytes_int64_le b i = Bytes.get_int64_ne b i
-let[@inline] get_string_int64_le b i = String.get_int64_ne b i
-let[@inline] set_int16_le b i x = Bytes.set_int16_ne b i x
-let[@inline] set_int32_le b i x = Bytes.set_int32_ne b i x
-let[@inline] set_int64_le b i x = Bytes.set_int64_ne b i x
-#endif
+let[@inline] get_bytes_uint16_le b i =
+  if Sys.big_endian then swap16 (Bytes.get_uint16_ne b i) else Bytes.get_uint16_ne b i
+;;
+
+let[@inline] get_string_uint16_le b i =
+  if Sys.big_endian then swap16 (String.get_uint16_ne b i) else String.get_uint16_ne b i
+;;
+
+let[@inline] get_bytes_int32_le b i =
+  if Sys.big_endian then swap32 (Bytes.get_int32_ne b i) else Bytes.get_int32_ne b i
+;;
+
+let[@inline] get_string_int32_le b i =
+  if Sys.big_endian then swap32 (String.get_int32_ne b i) else String.get_int32_ne b i
+;;
+
+let[@inline] get_bytes_int64_le b i =
+  if Sys.big_endian then swap64 (Bytes.get_int64_ne b i) else Bytes.get_int64_ne b i
+;;
+
+let[@inline] get_string_int64_le b i =
+  if Sys.big_endian then swap64 (String.get_int64_ne b i) else String.get_int64_ne b i
+;;
+
+let[@inline] set_int16_le b i x =
+  Bytes.set_int16_ne b i (if Sys.big_endian then swap16 x else x)
+;;
+
+let[@inline] set_int32_le b i x =
+  Bytes.set_int32_ne b i (if Sys.big_endian then swap32 x else x)
+;;
+
+let[@inline] set_int64_le b i x =
+  Bytes.set_int64_ne b i (if Sys.big_endian then swap64 x else x)
+;;
 #endif
 
 let[@inline] get_int16_le b i = Util.as_signed 16 (get_bytes_uint16_le b i)

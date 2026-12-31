@@ -1,0 +1,7 @@
+; The installed library compiled to JavaScript, unlike ocaml/jsoo which
+; tests a separately preprocessed copy.
+
+(executable
+ (name core_test)
+ (modes js)
+ (libraries generated flatbuffers bigstringaf))

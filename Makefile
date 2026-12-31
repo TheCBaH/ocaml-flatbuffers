@@ -99,8 +99,9 @@ update-opam:
 	echo "Updated flatbuffers-tools.opam: $$SHA"
 
 test-jsoo:
-	opam exec -- dune build --root . --ignore-promoted-rules ocaml/jsoo/test_jsoo.bc.js
+	opam exec -- dune build --root . --ignore-promoted-rules ocaml/jsoo/test_jsoo.bc.js ocaml/test/js/core_test.bc.js
 	node _build/default/ocaml/jsoo/test_jsoo.bc.js
+	node _build/default/ocaml/test/js/core_test.bc.js
 
 test-melange:
 	opam exec -- dune build --root . --ignore-promoted-rules ocaml/melange/

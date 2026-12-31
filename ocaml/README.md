@@ -328,13 +328,12 @@ allocation totals stay in `int64` where a 31-bit OCaml `int` cannot hold the
 value. Melange remains skipped because it does not support 32-bit architectures.
 
 Big-endian hosts are supported and covered by `linux/s390x` CI. FlatBuffers
-remain little-endian on the wire: native s390x builds select unconditional byte
-swaps at preprocessing time, while the JavaScript backends use explicit
-little-endian access independent of the compiler host.
+remain little-endian on the wire: native code tests `Sys.big_endian` to swap
+bytes, while the JavaScript backends use explicit little-endian access.
 
-Code that has to care about the width of an `int` is selected at preprocessing
-time using `TARGET_INT_SIZE`: 31 for native 32-bit targets, 63 for native
-64-bit targets, and 32 for the JavaScript backends. Such code must not write
+Code that has to care about the width of an `int` tests `Sys.int_size`, so one
+installed library serves native code (31 or 63 bits) and the JavaScript and
+Wasm backends. Such code must not write
 integer literals above `max_int` for the narrowest supported target
 (1073741823) — those are a compile error on 31-bit, not a truncation. The
 verifier follows both rules: a 32- or 64-bit value from the buffer that cannot
