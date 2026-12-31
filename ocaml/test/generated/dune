@@ -61,3 +61,10 @@
  (targets struct_vectors.ml struct_vectors.mli)
  (mode promote)
  (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-defaults)
+ (deps (:schema defaults.fbs))
+ (targets defaults.ml defaults.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))

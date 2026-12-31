@@ -20,6 +20,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include <iterator>
 #include <map>
@@ -2008,7 +2010,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       return NumToString(x) + "L";
   }
 
-  std::string FloatToString(float x) const {
+  // The shortest literal that reads back as x, always a float in OCaml.
+  std::string FloatToString(double x) const {
     if (x != x)
       return "nan";
     else if (x == std::numeric_limits<double>::infinity())
@@ -2016,10 +2019,15 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     else if (x == -std::numeric_limits<double>::infinity())
       return "neg_infinity";
 
-    if (x < 0.0)
-      return "(" + NumToString(x) + ")";
-    else
-      return NumToString(x);
+    char buf[32];
+    for (int precision = 1; precision <= 17; ++precision) {
+      snprintf(buf, sizeof(buf), "%.*g", precision, x);
+      if (strtod(buf, nullptr) == x) break;
+    }
+    std::string literal = buf;
+    if (literal.find_first_of(".e") == std::string::npos) literal += ".0";
+    if (literal[0] == '-') return "(" + literal + ")";
+    return literal;
   }
 
   std::string GenerateDefault(const r::Field *field) const {
@@ -2029,8 +2037,12 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       return f + (field->default_integer() ? "true" : "false");
     else if (IsInteger(base_type))
       return f + Int64ToString(field->default_integer());
-    else if (IsFloatingPoint(base_type))
-      return f + FloatToString(field->default_real());
+    else if (IsFloatingPoint(base_type)) {
+      double value = field->default_real();
+      // Widen from binary32 so it equals the value read from a buffer.
+      if (base_type == r::Float) value = static_cast<float>(value);
+      return f + FloatToString(value);
+    }
     else
       // should be unreachable
       return "{{ ERROR GenerateDefault }}";
