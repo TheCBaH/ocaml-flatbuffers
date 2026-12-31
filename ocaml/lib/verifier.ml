@@ -27,6 +27,7 @@ type options =
   ; check_string_terminator : bool
   ; check_nested_flatbuffers : bool
   ; check_flexbuffers : bool
+  ; flexbuffers : Flexbuffers.options
   ; reject_unknown_union_tags : bool
   }
 
@@ -40,6 +41,7 @@ let default_options =
   ; check_string_terminator = true
   ; check_nested_flatbuffers = true
   ; check_flexbuffers = true
+  ; flexbuffers = Flexbuffers.default_options
   ; reject_unknown_union_tags = false
   }
 ;;
@@ -173,7 +175,8 @@ type reader =
   ; u32 : int -> int (* unsigned 32-bit, or -1 *)
   ; u64 : int -> int (* unsigned 64-bit, or -1 *)
   ; sub : int -> int -> string
-  ; verify_flexbuffer : off:int -> len:int -> (unit, Flexbuffers.error) result
+  ; verify_flexbuffer :
+      options:Flexbuffers.options -> off:int -> len:int -> (int, Flexbuffers.error) result
   }
 
 (* Reading an unsigned 32-bit field needs care about the width of [int].
@@ -215,7 +218,8 @@ let reader (type b) (p : b Primitives.t) (b : b) =
   ; u32 = u32_reader p b
   ; u64 = (fun i -> u64_to_int (Primitives.get_scalar Primitives.TLong p b i))
   ; sub = (fun off len -> Primitives.get_string p b ~off ~len)
-  ; verify_flexbuffer = (fun ~off ~len -> Flexbuffers.verify ~off ~len p b)
+  ; verify_flexbuffer =
+      (fun ~options ~off ~len -> Flexbuffers.verify_charged ~options ~off ~len p b)
   }
 ;;
 
@@ -782,9 +786,19 @@ let field_flexbuffer v ~name ~voff ~required ~off64 ~vec64 =
         let data = t + len_size in
         let len = vector_length v t ~len_size in
         push_path v path_kind_flexbuffer "" 0;
+        let limits = v.opts.flexbuffers in
+        let options =
+          { limits with
+            max_depth = Int.min limits.max_depth (v.opts.max_depth - v.depth)
+          ; max_apparent_size =
+              Int.min limits.max_apparent_size (v.opts.max_apparent_size - v.apparent)
+          }
+        in
         let result =
-          match v.rd.verify_flexbuffer ~off:data ~len with
-          | Ok () -> true
+          match v.rd.verify_flexbuffer ~options ~off:data ~len with
+          | Ok used ->
+            v.apparent <- v.apparent + used;
+            true
           | Error error -> fail v (Invalid_flexbuffer error) error.offset
         in
         pop_path v;

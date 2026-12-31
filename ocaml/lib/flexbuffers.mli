@@ -137,6 +137,16 @@ val verify
   -> 'b
   -> (unit, error) result
 
+(** As {!verify}, also returning the apparent size visited, for callers that
+    share a budget. [options.max_depth] may be 0. *)
+val verify_charged
+  :  options:options
+  -> off:int
+  -> len:int
+  -> 'b Primitives.t
+  -> 'b
+  -> (int, error) result
+
 val root_verified
   :  ?options:options
   -> ?off:int

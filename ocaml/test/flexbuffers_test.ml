@@ -209,6 +209,100 @@ let check_generated_accessor () =
       error
 ;;
 
+(* A typed key vector whose [n] entries all share one key of [len] bytes. *)
+let shared_key_buffer ~n ~len =
+  let data = ((len + 4) / 4 * 4) + 4 in
+  let buf = Bytes.make (data + (4 * n) + 6) '\000' in
+  Bytes.fill buf 0 len 'k';
+  set_uint_le buf (data - 4) 4 (Int64.of_int n);
+  for i = 0 to n - 1 do
+    set_uint_le buf (data + (4 * i)) 4 (Int64.of_int (data + (4 * i)))
+  done;
+  set_uint_le buf (data + (4 * n)) 4 (Int64.of_int (4 * n));
+  Bytes.set_uint8 buf (data + (4 * n) + 4) ((14 lsl 2) lor 2);
+  Bytes.set_uint8 buf (data + (4 * n) + 5) 4;
+  buf
+;;
+
+let flex_monster ?(longs = 0) flex =
+  let module M = Fixtures.Monster_test.MyGame.Example.Monster in
+  let module Rt = Fixtures.Monster_test.Rt in
+  let builder = Rt.Builder.create () in
+  let name = Rt.String.create builder "Flex" in
+  let flex =
+    Rt.UByte.Vector.create builder (Array.init (Bytes.length flex) (Bytes.get flex))
+  in
+  let longs = Rt.Long.Vector.create builder (Array.make longs 0L) in
+  M.Builder.(
+    start builder |> add_name name |> add_flex flex |> add_vector_of_longs longs |> finish)
+  |> M.finish_buf Flatbuffers.Primitives.Bytes builder
+;;
+
+let check_monster ?options what expected buf =
+  let module M = Fixtures.Monster_test.MyGame.Example.Monster in
+  let module V = Flatbuffers.Verifier in
+  let actual =
+    match M.verify ?options Flatbuffers.Primitives.Bytes buf with
+    | Ok () -> "ok"
+    | Error { kind = V.Apparent_size_limit_exceeded; _ } -> "size"
+    | Error
+        { kind = V.Invalid_flexbuffer { kind = F.Apparent_size_limit_exceeded; _ }; _ } ->
+      "size"
+    | Error { kind = V.Invalid_flexbuffer { kind = F.Depth_limit_exceeded; _ }; _ } ->
+      "depth"
+    | Error error -> V.error_to_string error
+  in
+  Alcotest.(check string) what expected actual
+;;
+
+let check_shared_key_amplification () =
+  Alcotest.(check bool)
+    "finite default budget"
+    true
+    (F.default_options.max_apparent_size
+     <= Flatbuffers.Verifier.default_options.max_apparent_size);
+  let flex = shared_key_buffer ~n:1000 ~len:10_000 in
+  ignore (verify_ok Flatbuffers.Primitives.Bytes flex : F.t);
+  let buf = flex_monster flex in
+  check_monster "default budget" "ok" buf;
+  let options =
+    { Flatbuffers.Verifier.default_options with max_apparent_size = 1_000_000 }
+  in
+  check_monster ~options "outer budget bounds nested work" "size" buf
+;;
+
+let check_shared_budget () =
+  let flex = shared_key_buffer ~n:10 ~len:1000 in
+  let options =
+    { Flatbuffers.Verifier.default_options with max_apparent_size = 16_000 }
+  in
+  check_monster ~options "flexbuffer alone" "ok" (flex_monster flex);
+  check_monster
+    ~options
+    "nested work is charged to the outer budget"
+    "size"
+    (flex_monster ~longs:1000 flex);
+  let options = { Flatbuffers.Verifier.default_options with max_depth = 1 } in
+  check_monster ~options "outer depth bounds nested depth" "depth" (flex_monster flex);
+  let options =
+    { Flatbuffers.Verifier.default_options with
+      flexbuffers = { F.default_options with max_values = 5 }
+    }
+  in
+  match
+    Fixtures.Monster_test.MyGame.Example.Monster.verify
+      ~options
+      Flatbuffers.Primitives.Bytes
+      (flex_monster flex)
+  with
+  | Error
+      { kind =
+          Flatbuffers.Verifier.Invalid_flexbuffer { kind = F.Value_limit_exceeded; _ }
+      ; _
+      } -> ()
+  | _ -> Alcotest.fail "flexbuffers options were not applied"
+;;
+
 let test_cases =
   Alcotest.
     [ test_case "upstream golden buffer" `Quick check_gold
@@ -216,5 +310,7 @@ let test_cases =
     ; test_case "truncation and mutation sweep" `Quick check_corruption_sweep
     ; test_case "region and work limits" `Quick check_region_and_limits
     ; test_case "generated accessor and verifier" `Quick check_generated_accessor
+    ; test_case "shared key amplification" `Quick check_shared_key_amplification
+    ; test_case "outer limits apply to FlexBuffers" `Quick check_shared_budget
     ]
 ;;

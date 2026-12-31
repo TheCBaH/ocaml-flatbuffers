@@ -264,6 +264,7 @@ type options =
   ; check_string_terminator : bool      (* default true *)
   ; check_nested_flatbuffers : bool     (* default true *)
   ; check_flexbuffers : bool            (* default true *)
+  ; flexbuffers : Flexbuffers.options
   ; reject_unknown_union_tags : bool    (* default false *)
   }
 ```
@@ -273,6 +274,8 @@ recursion and total work. `max_apparent_size` bounds the total number of bytes
 the traversal claims to visit; because a DAG can reference the same sub-object
 many times, `max_tables` alone does not bound that. All three are configurable,
 and each produces its own error kind so a rejection can be attributed.
+FlexBuffer fields additionally obey `flexbuffers`; their depth and apparent size
+are limited to what the outer limits leave and count against them.
 
 The four `check_*` flags exist because those checks are format policy rather
 than memory safety; turning them off keeps the traversal safe but accepts more
