@@ -3151,7 +3151,7 @@ end = struct
           | `MyGameExample2Monster x -> Some (`MyGameExample2Monster, Example2.Monster.pack b__ x)
           | `Unknown tag__ -> invalid_arg ("MyGame.Example.Any: cannot pack unknown union tag " ^ string_of_int tag__)
         in
-        let test4' = if Array.length obj.test4 = 0 then None else Some (Test.Vector.create b__ (Array.map Test.pack obj.test4)) in
+        let test4' = if Array.length obj.test4 = 0 then None else Some (Test.Vector.create_init b__ (Array.length obj.test4) (fun i -> Test.pack obj.test4.(i))) in
         let testarrayofstring' = if Array.length obj.testarrayofstring = 0 then None else Some (Rt.String.Vector.create b__ (Array.map (fun s -> Rt.String.create b__ s) obj.testarrayofstring)) in
         let testarrayoftables' = if Array.length obj.testarrayoftables = 0 then None else Some (create_sorted_vector b__ (Array.map (fun x -> pack b__ x) obj.testarrayoftables)) in
         let enemy' = Option.map (fun x -> pack b__ x) obj.enemy in
@@ -3161,7 +3161,7 @@ end = struct
         let testarrayofstring2' = if Array.length obj.testarrayofstring2 = 0 then None else Some (Rt.String.Vector.create b__ (Array.map (fun s -> Rt.String.create b__ s) obj.testarrayofstring2)) in
         let testarrayofsortedstruct' = if Array.length obj.testarrayofsortedstruct = 0 then None else Some (Ability.create_sorted_vector b__ (Array.map Ability.pack obj.testarrayofsortedstruct)) in
         let flex' = if obj.flex = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.flex) in
-        let test5' = if Array.length obj.test5 = 0 then None else Some (Test.Vector.create b__ (Array.map Test.pack obj.test5)) in
+        let test5' = if Array.length obj.test5 = 0 then None else Some (Test.Vector.create_init b__ (Array.length obj.test5) (fun i -> Test.pack obj.test5.(i))) in
         let vector_of_longs' = if Array.length obj.vector_of_longs = 0 then None else Some (Rt.Long.Vector.create b__ obj.vector_of_longs) in
         let vector_of_doubles' = if Array.length obj.vector_of_doubles = 0 then None else Some (Rt.Double.Vector.create b__ obj.vector_of_doubles) in
         let parent_namespace_test' = Option.map (fun x -> InParentNamespace.pack b__ x) obj.parent_namespace_test in

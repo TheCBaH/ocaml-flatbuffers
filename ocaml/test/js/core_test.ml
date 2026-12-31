@@ -94,6 +94,7 @@ let () =
      @ Random_objects.compare_failures "string" P.String Bytes.to_string
      @ Random_objects.compare_failures "bigstring" P.Bigstring (fun b ->
        bigstring (Bytes.to_string b))
+     @ Random_objects.create_init_failures ()
      @ Random_objects.finish_view_failures P.Bytes
      @ Random_objects.nested_failures "bytes" P.Bytes Fun.id
      @ Random_objects.nested_failures "string" P.String Bytes.to_string

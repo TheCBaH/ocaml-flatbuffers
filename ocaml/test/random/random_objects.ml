@@ -567,3 +567,48 @@ let compare_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
          strings)
     (List.filter (fun s -> not (String.contains s '\000')) strings)
 ;;
+
+(* [create_init] builds what [create] builds from the same elements. *)
+let create_init_failures () =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("create_init: " ^ what) :: !failed in
+  let message add =
+    let b = Rt.Builder.create ~init_capacity:16 () in
+    let name = Rt.String.create b "m" in
+    let add = add b in
+    M.Monster.Builder.(start b |> add_name name |> add |> finish)
+    |> M.Monster.finish_buf P.Bytes b
+  in
+  List.iter
+    (fun n ->
+       let long i = Int64.of_int (i * 3) in
+       check
+         "scalars"
+         (message (fun b ->
+            M.Monster.Builder.add_vector_of_longs
+              (Rt.Long.Vector.create b (Array.init n long)))
+          = message (fun b ->
+            M.Monster.Builder.add_vector_of_longs (Rt.Long.Vector.create_init b n long)));
+       let test i = i, i land 127 in
+       check
+         "structs"
+         (message (fun b ->
+            M.Monster.Builder.add_test4 (M.Test.Vector.create b (Array.init n test)))
+          = message (fun b ->
+            M.Monster.Builder.add_test4 (M.Test.Vector.create_init b n test))))
+    [ 0; 1; 100 ];
+  let b = Rt.Builder.create () in
+  let raised =
+    match Rt.Long.Vector.create_init b 4 (fun _ -> raise Exit) with
+    | _ -> false
+    | exception Exit -> true
+  in
+  check "raising" raised;
+  check
+    "idle afterwards"
+    (match Rt.String.create b "s" with
+     | _ -> true
+     | exception Invalid_argument _ -> false);
+  List.rev !failed
+;;

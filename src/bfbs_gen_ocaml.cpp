@@ -2078,7 +2078,11 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         const bool sorted = !is_v64 && FindKeyField(obj) != nullptr;
         const std::string create_fn =
             sorted ? NsRef(rel, "create_sorted_vector") : vec_mod + ".create";
-        if (obj->is_struct()) {
+        if (obj->is_struct() && !sorted) {
+          impl += ind + "let " + fname + "' = " + some + create_fn +
+                  "_init b__ (Array.length obj." + fname + ") (fun i -> " +
+                  pack_fn + " obj." + fname + ".(i))" + end_some + " in\n";
+        } else if (obj->is_struct()) {
           impl += ind + "let " + fname + "' = " + some + create_fn +
                   " b__ (Array.map " + pack_fn + " obj." + fname + ")" +
                   end_some + " in\n";

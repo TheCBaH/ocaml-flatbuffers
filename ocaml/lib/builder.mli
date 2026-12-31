@@ -147,6 +147,32 @@ val create_vector_struct
   -> 'a array
   -> offset
 
+(** [create_vector_init ty b n f] is [create_vector ty b (Array.init n f)]
+    without the array. [f] is called in index order while the vector is open, so
+    it cannot build anything; if it raises, the builder is idle again. The
+    struct and [64] forms follow their array counterparts. *)
+val create_vector_init : 'a Primitives.ty -> t -> int -> (int -> 'a) -> offset
+
+val create_vector_struct_init
+  :  (t -> int -> 'a -> unit)
+  -> size:int
+  -> align:int
+  -> t
+  -> int
+  -> (int -> 'a)
+  -> offset
+
+val create_vector64_init : 'a Primitives.ty -> t -> int -> (int -> 'a) -> offset
+
+val create_vector64_struct_init
+  :  (t -> int -> 'a -> unit)
+  -> size:int
+  -> align:int
+  -> t
+  -> int
+  -> (int -> 'a)
+  -> offset
+
 (** Byte vectors copied in bulk. [create_of_buf] copies a whole buffer of any
     backend. The [64] forms build vectors with a 64-bit length. *)
 val create_of_string : t -> string -> offset

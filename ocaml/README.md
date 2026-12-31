@@ -94,6 +94,10 @@ them, and use every returned offset only with the same builder before its next
 A generated `Builder.finish` raises `Invalid_argument` when a `required` field
 (string keys included) has not been added.
 
+`Vector.create_init builder n f` builds a vector of scalars or structs from
+`f 0` to `f (n - 1)` without an intermediate array. The vector is open while `f`
+runs, so `f` cannot build anything.
+
 Custom inline-struct writers can use the explicitly low-level
 `Builder.Unsafe` setters. The callback receives the start of a region already
 reserved by `create_vector_struct` or `push_slot_struct`; it must stay within

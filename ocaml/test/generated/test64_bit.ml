@@ -287,8 +287,8 @@ end = struct
     let big_vector' = if obj.big_vector = "" then None else Some (Rt.UByte.Vector64.create_of_string b__ obj.big_vector) in
     let near_string' = Option.map (fun s -> Rt.String.create b__ s) obj.near_string in
     let nested_root' = if obj.nested_root = "" then None else Some (Rt.UByte.Vector64.create_of_string b__ obj.nested_root) in
-    let far_struct_vector' = if Array.length obj.far_struct_vector = 0 then None else Some (LeafStruct.Vector.create b__ (Array.map LeafStruct.pack obj.far_struct_vector)) in
-    let big_struct_vector' = if Array.length obj.big_struct_vector = 0 then None else Some (LeafStruct.Vector64.create b__ (Array.map LeafStruct.pack obj.big_struct_vector)) in
+    let far_struct_vector' = if Array.length obj.far_struct_vector = 0 then None else Some (LeafStruct.Vector.create_init b__ (Array.length obj.far_struct_vector) (fun i -> LeafStruct.pack obj.far_struct_vector.(i))) in
+    let big_struct_vector' = if Array.length obj.big_struct_vector = 0 then None else Some (LeafStruct.Vector64.create_init b__ (Array.length obj.big_struct_vector) (fun i -> LeafStruct.pack obj.big_struct_vector.(i))) in
     let many_vectors' = if Array.length obj.many_vectors = 0 then None else Some (WrapperTable.Vector.create b__ (Array.map (fun x -> WrapperTable.pack b__ x) obj.many_vectors)) in
     let forced_aligned_vector' = if obj.forced_aligned_vector = "" then None else Some (Rt.UByte.Vector64.create_of_string b__ obj.forced_aligned_vector) in
     let t = Builder.start b__ in

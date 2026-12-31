@@ -96,6 +96,7 @@ module type VectorS = sig
   val to_array : 'b buf -> ('b, t) fb -> 'b elt array
   val to_seq : 'b buf -> ('b, t) fb -> 'b elt Seq.t
   val create : Builder.t -> builder_elt array -> t wip
+  val create_init : Builder.t -> int -> (int -> builder_elt) -> t wip
 end
 
 module type ByteVectorS = sig
@@ -231,6 +232,7 @@ module name_ = struct \
     let[@inline] to_seq (Buf (vt, b)) i = vt.CONCAT(to_seq_vec_,ty_) b i \
     let[@inline] iter (Buf (vt, b)) f i = vt.CONCAT(iter_vec_,ty_) b f i \
     let[@inline] create b a = Builder.create_vector CONCAT(T,name_) b a \
+    let[@inline] create_init b n f = Builder.create_vector_init CONCAT(T,name_) b n f \
   end \
   module Vector64 = struct \
     type t \
@@ -242,6 +244,7 @@ module name_ = struct \
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec64 tag_ b i \
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec64 tag_ b f i \
     let[@inline] create b a = Builder.create_vector64 CONCAT(T,name_) b a \
+    let[@inline] create_init b n f = Builder.create_vector64_init CONCAT(T,name_) b n f \
   end \
 end
 
@@ -320,6 +323,7 @@ module Struct = struct
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec_struct b i T.size
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec_struct b f i T.size
     let[@inline] create b a = Builder.create_vector_struct T.set ~size:T.size ~align:T.minalign b a
+    let[@inline] create_init b n f = Builder.create_vector_struct_init T.set ~size:T.size ~align:T.minalign b n f
   end
 
   module Vector64 (T : sig
@@ -338,6 +342,7 @@ module Struct = struct
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec64_struct b i T.size
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec64_struct b f i T.size
     let[@inline] create b a = Builder.create_vector64_struct T.set ~size:T.size ~align:T.minalign b a
+    let[@inline] create_init b n f = Builder.create_vector64_struct_init T.set ~size:T.size ~align:T.minalign b n f
   end
 
 end
@@ -357,6 +362,7 @@ module Ref = struct
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec_ref b i
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec_ref b f i
     let[@inline] create b a = Builder.create_vector_ref b a
+    let create_init b n f = create b (Array.init n f)
   end
 end
 
@@ -374,6 +380,7 @@ module Ref64 = struct
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec_ref64 b i
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec_ref64 b f i
     let[@inline] create b a = Builder.create_vector_ref64 b a
+    let create_init b n f = create b (Array.init n f)
   end
 end
 

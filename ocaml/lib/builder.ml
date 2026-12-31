@@ -502,6 +502,28 @@ let create_of_buf prim b src =
   end_vector b
 ;;
 
+(* [f] may raise, or misuse the builder, while the vector is open. *)
+let init_elements b ~elt_size set n f =
+  let start = b.length in
+  match
+    for i = 0 to n - 1 do
+      set b (i * elt_size) (f i)
+    done
+  with
+  | () -> ()
+  | exception e ->
+    b.length <- start;
+    b.state <- Idle;
+    raise e
+;;
+
+let create_vector_init t b n f =
+  let size = Primitives.size_scalar t in
+  start_vector b ~n_elts:n ~elt_size:size;
+  init_elements b ~elt_size:size (set_scalar t) n f;
+  end_vector b
+;;
+
 (* 64-bit length vector *)
 let vector64_len_size = 8
 
@@ -722,6 +744,25 @@ let create_vector_struct set ~size ~align b a =
     set b (i * size) a.(i)
   done;
   end_vector b
+;;
+
+let create_vector_struct_init set ~size ~align b n f =
+  start_vector_aligned b ~align ~n_elts:n ~elt_size:size;
+  init_elements b ~elt_size:size set n f;
+  end_vector b
+;;
+
+let create_vector64_init t b n f =
+  let size = Primitives.size_scalar t in
+  start_vector64 b ~n_elts:n ~elt_size:size;
+  init_elements b ~elt_size:size (set_scalar t) n f;
+  end_vector64 b
+;;
+
+let create_vector64_struct_init set ~size ~align b n f =
+  start_vector64_aligned b ~align ~n_elts:n ~elt_size:size;
+  init_elements b ~elt_size:size set n f;
+  end_vector64 b
 ;;
 
 let create_struct set ~size ~align b value =

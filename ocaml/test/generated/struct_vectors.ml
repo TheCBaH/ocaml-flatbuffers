@@ -219,9 +219,9 @@ end = struct
   }
 
   let pack b__ (obj : obj) =
-    let triples' = if Array.length obj.triples = 0 then None else Some (Triple.Vector.create b__ (Array.map Triple.pack obj.triples)) in
-    let vecs' = if Array.length obj.vecs = 0 then None else Some (Vec3.Vector.create b__ (Array.map Vec3.pack obj.vecs)) in
-    let vecs64' = if Array.length obj.vecs64 = 0 then None else Some (Vec3.Vector64.create b__ (Array.map Vec3.pack obj.vecs64)) in
+    let triples' = if Array.length obj.triples = 0 then None else Some (Triple.Vector.create_init b__ (Array.length obj.triples) (fun i -> Triple.pack obj.triples.(i))) in
+    let vecs' = if Array.length obj.vecs = 0 then None else Some (Vec3.Vector.create_init b__ (Array.length obj.vecs) (fun i -> Vec3.pack obj.vecs.(i))) in
+    let vecs64' = if Array.length obj.vecs64 = 0 then None else Some (Vec3.Vector64.create_init b__ (Array.length obj.vecs64) (fun i -> Vec3.pack obj.vecs64.(i))) in
     let t = Builder.start b__ in
     let t = Builder.add_d obj.d t in
     let t = match triples' with None -> t | Some off -> Builder.add_triples off t in

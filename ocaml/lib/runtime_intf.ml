@@ -49,6 +49,10 @@ module type Intf = sig
     val to_array : 'b buf -> ('b, t) fb -> 'b elt array
     val to_seq : 'b buf -> ('b, t) fb -> 'b elt Seq.t
     val create : Builder.t -> builder_elt array -> t wip
+
+    (** [create_init b n f] is [create b (Array.init n f)]. Vectors of scalars
+        and structs skip the array: [f] then cannot build anything. *)
+    val create_init : Builder.t -> int -> (int -> builder_elt) -> t wip
   end
 
   module type ByteVectorS = sig
@@ -187,6 +191,10 @@ module type Intf_impl = sig
     val to_array : 'b buf -> ('b, t) fb -> 'b elt array
     val to_seq : 'b buf -> ('b, t) fb -> 'b elt Seq.t
     val create : Builder.t -> builder_elt array -> t wip
+
+    (** [create_init b n f] is [create b (Array.init n f)]. Vectors of scalars
+        and structs skip the array: [f] then cannot build anything. *)
+    val create_init : Builder.t -> int -> (int -> builder_elt) -> t wip
   end
 
   module type ByteVectorS = sig

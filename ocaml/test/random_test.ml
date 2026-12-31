@@ -15,6 +15,7 @@ let check () =
          "bigstring"
          Flatbuffers.Primitives.Bigstring
          (fun b -> Bigstringaf.of_string (Bytes.to_string b) ~off:0 ~len:(Bytes.length b))
+     @ Random_objects.create_init_failures ()
      @ Random_objects.finish_view_failures Flatbuffers.Primitives.Bytes
      @ Random_objects.nested_failures "bytes" Flatbuffers.Primitives.Bytes Fun.id
      @ Random_objects.nested_failures

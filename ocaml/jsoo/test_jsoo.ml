@@ -1356,6 +1356,7 @@ let () =
       (Random_objects.failures ()
        @ Random_objects.compare_failures "bytes" Primitives.Bytes Fun.id
        @ Random_objects.compare_failures "bigstring" Primitives.Bigstring to_bigstring
+       @ Random_objects.create_init_failures ()
        @ Random_objects.finish_view_failures Primitives.Bytes
        @ Random_objects.nested_failures "bytes" Primitives.Bytes Fun.id
        @ Random_objects.nested_failures "bigstring" Primitives.Bigstring to_bigstring

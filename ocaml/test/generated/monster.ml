@@ -657,7 +657,7 @@ end = struct
           | `Weapon x -> Some (`Weapon, Weapon.pack b__ x)
           | `Unknown tag__ -> invalid_arg ("MyGame.Sample.Equipment: cannot pack unknown union tag " ^ string_of_int tag__)
         in
-        let path' = if Array.length obj.path = 0 then None else Some (Vec3.Vector.create b__ (Array.map Vec3.pack obj.path)) in
+        let path' = if Array.length obj.path = 0 then None else Some (Vec3.Vector.create_init b__ (Array.length obj.path) (fun i -> Vec3.pack obj.path.(i))) in
         let t = Builder.start b__ in
         let t = match obj.pos with None -> t | Some s -> Builder.add_pos (Vec3.pack s) t in
         let t = Builder.add_mana obj.mana t in
