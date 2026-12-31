@@ -29,7 +29,8 @@ static void Print(const char *name, const flatbuffers::String *s) {
     std::printf("absent\n");
     return;
   }
-  for (const char c : s->str())
+  // Not size(): upstream stores a default's length in host byte order.
+  for (const char c : std::string(s->c_str()))
     std::printf("%02x", static_cast<unsigned char>(c));
   std::printf("\n");
 }
