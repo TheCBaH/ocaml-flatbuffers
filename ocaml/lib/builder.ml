@@ -338,8 +338,8 @@ let push_slot_scalar_default t f ~default x b =
     "push_slot_scalar_default"
     (require_table "push_slot_scalar_default" b)
     f;
-  (* use compare since nan <> nan *)
-  if compare x default = 0 then b else push_slot_scalar t f x b
+  (* nan <> nan, and Melange's polymorphic [compare] does not order NaN. *)
+  if Primitives.compare_scalar t x default = 0 then b else push_slot_scalar t f x b
 ;;
 
 let push_slot_ref f x b =

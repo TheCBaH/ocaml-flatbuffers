@@ -136,6 +136,21 @@ let test_dataview_bytes () =
     [ -1, 1; 0, 19991; 19990, 1 ]
 ;;
 
+let test_nan_default () =
+  let open Monster_test in
+  let module M = MyGame.Example.Monster in
+  let b = Rt.Builder.create () in
+  let build add =
+    let name = Rt.String.create b "n" in
+    let t = M.Builder.(start b |> add_name name) in
+    Bytes.to_string (M.finish_buf Primitives.Bytes b (M.Builder.finish (add t)))
+  in
+  check_eq
+    "NaN equal to its default is elided"
+    ~expected:(build Fun.id)
+    (build (M.Builder.add_nan_default Float.nan))
+;;
+
 let test_little_endian_primitives () =
   let buf = Bytes.make 14 '\000' in
   Primitives.set_int16_le buf 0 0x1234;
@@ -1420,6 +1435,7 @@ let () =
   run "unsigned uoffset boundaries" test_unsigned_uoffset_boundaries;
   run "DataView floats" test_dataview_floats;
   run "DataView byte copies" test_dataview_bytes;
+  run "NaN default" test_nan_default;
   Printf.printf "Melange: Monster sample\n%!";
   run "sample build+read" test_monster_sample;
   Printf.printf "Melange: Monster test\n%!";
