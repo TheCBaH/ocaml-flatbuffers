@@ -368,10 +368,11 @@ reference. This implementation differs in a few places on purpose:
 ### Cost
 
 Verification is a single traversal that touches every reachable byte range
-once. It allocates a fixed ~1 KB of working state per call, independent of
-buffer size, plus a little more for deeply nested data. On the benchmark shapes
-in `test/bench/verify_bench.ml` it runs at roughly a quarter to a fifth of the
-speed of an unchecked traversal of the same data:
+once. It allocates about 1 KB of working state per call, a little more for
+deeply nested data, and 24 bytes for each union discriminator it checks. On the
+benchmark shapes in `test/bench/verify_bench.ml` it is 4 to 11 times slower
+than an unchecked traversal of the same data, depending on the shape, compiler
+and architecture:
 
     dune exec --profile=release --display=quiet test/bench/verify_bench.exe
 
