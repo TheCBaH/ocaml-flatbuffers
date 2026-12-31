@@ -78,5 +78,6 @@ No version has been released. Breaking changes are relative to commit
 
 - Struct vector alignment, and the precision of float and double defaults.
 - The installed library under js_of_ocaml and Wasm.
+- References between a table and the namespace of the same name.
 - A schema file named without a directory produced files called `.ml` and
   `.mli`.

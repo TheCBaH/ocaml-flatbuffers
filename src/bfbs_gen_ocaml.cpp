@@ -2939,17 +2939,18 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     }
 
     std::vector<std::string> name_components = NamespaceComponents(full_name);
-    std::vector<std::string> ns_components = NamespaceComponents(ns);
-
-    auto namei = name_components.begin();
-    auto nsi = ns_components.begin();
-    while (namei != name_components.end() && nsi != ns_components.end() &&
-           *namei == *nsi) {
-      namei++;
-      nsi++;
+    if (full_name == def_ && ns == def_) return {};
+    // The definition's signature sees its ancestors and their siblings, but
+    // not its own children except by its full name.
+    const std::vector<std::string> scope = NamespaceComponents(def_);
+    size_t common = 0;
+    while (common + 1 < name_components.size() && common + 1 < scope.size() &&
+           name_components[common] == scope[common]) {
+      ++common;
     }
 
-    return std::vector<std::string>(namei, name_components.end());
+    return std::vector<std::string>(name_components.begin() + common,
+                                    name_components.end());
   }
 
   Node *AddNode(const std::string &full_name) {
@@ -3156,6 +3157,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
   void GenerateNode(const Node &node, int level, std::string &intf,
                     std::string &impl) {
+    def_ = FullName(node);
     if (node.enum_def) {
       GenerateEnum(node.enum_def, level, intf, impl);
     } else if (node.object) {
@@ -3329,6 +3331,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   std::map<std::string, std::string> enum_reader_idents_;
   std::map<std::string, std::string> union_vector_reader_idents_;
   std::map<std::string, std::string> verify_idents_;
+  // The definition being emitted.
+  std::string def_;
   std::string current_;
   std::set<std::string> refs_;
   const std::string flatc_version_;

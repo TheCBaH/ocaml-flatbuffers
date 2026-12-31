@@ -42,12 +42,15 @@ table Tree {
 // A table that is also a namespace.
 table Owner {
   x: int;
+  part: Cycles.Owner.Part;
+  parts: [Cycles.Owner.Part];
 }
 
 namespace Cycles.Owner;
 
 table Part {
   x: int;
+  up: Cycles.Owner;
 }
 
 // Names that joining with "__" would confuse.

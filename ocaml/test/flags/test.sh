@@ -25,6 +25,7 @@ generate() {
     "$upstream/samples/monster.fbs" "$upstream/tests/monster_test.fbs" \
     "$upstream/tests/arrays_test.fbs" "$upstream/tests/64bit/test_64bit.fbs" \
     "$generated"/*.fbs "$script_dir/cycles.fbs"
+  cp "$script_dir/cycles_use.ml" "$dir"
   printf '(library\n (name flags_%s)\n (libraries flatbuffers))\n' \
     "$(basename "$dir")" >"$dir/dune"
 }
