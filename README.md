@@ -114,6 +114,10 @@ no value for required fields that form a cycle.
 let weapon = Weapon.create ~name:(Rt.String.create b "Axe") ~damage:5 b
 ```
 
+Enums and union tags have `all` and `of_string`, the inverse of `to_string`.
+A `bit_flags` enum also has `empty`, `union`, `mem`, `to_list` and `of_list`. A
+value with one of these names gets a trailing underscore.
+
 A builder omits scalars equal to their default.
 `Rt.Builder.create ~force_defaults:true ()` writes them all.
 

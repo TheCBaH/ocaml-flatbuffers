@@ -894,6 +894,76 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     impl += "\n" + union_def;
   }
 
+  static bool IsBitFlags(const r::Enum *enum_def) {
+    auto attrs = enum_def->attributes();
+    return attrs && attrs->LookupByKey("bit_flags");
+  }
+
+  // The name of a value's constant, renamed when a helper has it.
+  std::string EnumConstant(const r::Enum *enum_def, const r::EnumVal *e) {
+    const std::string name = namer_.Variant(e->name()->str());
+    bool taken = name == "all" || name == "of_string";
+    if (IsBitFlags(enum_def)) {
+      for (const char *helper :
+           { "empty", "union", "mem", "to_list", "of_list" }) {
+        if (name == helper) taken = true;
+      }
+    }
+    return taken ? name + "_" : name;
+  }
+
+  // `to_default` of a `uint` sign-extends the int32 that holds it.
+  std::string EnumLiteral(const r::Enum *enum_def, const r::EnumVal *e) const {
+    int64_t value = e->value();
+    if (enum_def->underlying_type()->base_type() == r::UInt) {
+      value = static_cast<int32_t>(value);
+    }
+    return Int64ToString(value);
+  }
+
+  void GenerateEnumHelpers(const r::Enum *enum_def, int level,
+                           std::string &intf, std::string &impl) {
+    const auto indent = Indent(level);
+    const std::string ns = GenerateImplNs(enum_def->underlying_type());
+
+    intf += "\n" + indent + "(** Every value, as declared. *)\n" + indent +
+            "val all : t list\n\n" + indent +
+            "(** The inverse of [to_string] on [all]. *)\n" + indent +
+            "val of_string : string -> t option\n";
+    std::string all;
+    ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
+      all += (all.empty() ? " " : "; ") + EnumConstant(enum_def, e);
+    });
+    impl += "\n" + indent + "let all = [" + all + " ]\n";
+    impl += "\n" + indent + "let of_string = function\n";
+    ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
+      impl += indent + "  | \"" + namer_.Variant(e->name()->str()) +
+              "\" -> Some " + EnumConstant(enum_def, e) + "\n";
+    });
+    impl += indent + "  | _ -> None\n";
+
+    if (!IsBitFlags(enum_def)) return;
+    intf += "\n" + indent + "(** No flag set. *)\n" + indent +
+            "val empty : t\n\n" + indent + "val union : t -> t -> t\n\n" +
+            indent +
+            "(** [mem flags x] is true when [x] has every bit of [flags]. *)\n" +
+            indent + "val mem : t -> t -> bool\n\n" + indent +
+            "(** The flags of [all] set in a value. *)\n" + indent +
+            "val to_list : t -> t list\n\n" + indent +
+            "val of_list : t list -> t\n";
+    impl += "\n" + indent + "let empty = " + ns + ".of_default 0L\n";
+    impl += "\n" + indent + "let union a b =\n" + indent + "  " + ns +
+            ".of_default (Int64.logor (" + ns + ".to_default a) (" + ns +
+            ".to_default b))\n";
+    impl += "\n" + indent + "let mem flags x =\n" + indent +
+            "  let bits = " + ns + ".to_default flags in\n" + indent +
+            "  Int64.equal (Int64.logand (" + ns +
+            ".to_default x) bits) bits\n";
+    impl += "\n" + indent +
+            "let to_list x = List.filter (fun flag -> mem flag x) all\n";
+    impl += indent + "let of_list flags = List.fold_left union empty flags\n";
+  }
+
   void GenerateEnum(const r::Enum *enum_def, int level, std::string &intf,
                     std::string &impl) {
     const auto indent = Indent(level);
@@ -907,8 +977,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     ForAllEnumValues(enum_def, [&](const reflection::EnumVal *e) {
       const auto comment = GenerateDocumentation(e->documentation(), level);
       if (!comment.empty()) intf += "\n" + comment;
-      intf += indent + "val " + namer_.Variant(e->name()->str()) + " : t\n";
-      impl += indent + "let " + namer_.Variant(e->name()->str()) + " = " + ns +
+      intf += indent + "val " + EnumConstant(enum_def, e) + " : t\n";
+      impl += indent + "let " + EnumConstant(enum_def, e) + " = " + ns +
               ".of_default " + Int64ToString(e->value()) + "\n";
     });
 
@@ -921,11 +991,13 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     impl += "\n" + indent + "let to_string e =\n";
     impl += indent + "  match " + ns + ".to_default e with\n";
     ForAllEnumValues(enum_def, [&](const reflection::EnumVal *e) {
-      impl += indent + "  | " + Int64ToString(e->value()) + " -> \"" +
+      impl += indent + "  | " + EnumLiteral(enum_def, e) + " -> \"" +
               namer_.Variant(e->name()->str()) + "\"\n";
     });
     impl += indent + "  | x -> \"<" + enum_def->name()->str() +
             ": \" ^ (Int64.to_string x) ^ \">\"\n";
+
+    GenerateEnumHelpers(enum_def, level, intf, impl);
 
     if (!enum_def->is_union()) {
       // vector module
@@ -1463,8 +1535,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
             const auto variant = ObjVariantName(e->name()->str());
             impl += indent2 + "    | `" + variant;
             if (e->union_type()->base_type() != r::None) impl += " _";
-            impl += " -> " + union_ns + "." +
-                    namer_.Variant(e->name()->str()) + "\n";
+            impl += " -> " + union_ns + "." + EnumConstant(enum_def, e) + "\n";
           });
           impl += indent2 + "  ) values in\n";
           impl += indent2 + "  let offsets = Array.map (function\n";
@@ -1495,8 +1566,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                     variant_name + " = Rt.Ref.push_union " +
                     NumToString(field->id() - 1) + " " +
                     NumToString(field->id()) + " " +
-                    GenerateIntfNs(field->type(), obj_ns) + "." + variant_name +
-                    "\n";
+                    GenerateIntfNs(field->type(), obj_ns) + "." +
+                    EnumConstant(GetEnum(field->type()), e) + "\n";
             intf += indent2 + "val add_" + namer_.Function(field_name) + "_" +
                     variant_name + " : " +
                     GenerateUnionBuilderType(e->union_type(), obj_ns) +

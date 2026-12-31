@@ -341,6 +341,12 @@ module rec MyGame : sig
       val of_underlying : Rt.Long.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
     end
@@ -551,6 +557,12 @@ module rec MyGame : sig
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       type obj = [
         | `None_
         | `Monster of Monster.obj
@@ -579,6 +591,12 @@ module rec MyGame : sig
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       type obj = [
         | `None_
         | `M1 of Monster.obj
@@ -606,6 +624,12 @@ module rec MyGame : sig
 
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
 
       type obj = [
         | `None_
@@ -644,6 +668,25 @@ module rec MyGame : sig
       val of_underlying : Rt.UByte.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
+      (** No flag set. *)
+      val empty : t
+
+      val union : t -> t -> t
+
+      (** [mem flags x] is true when [x] has every bit of [flags]. *)
+      val mem : t -> t -> bool
+
+      (** The flags of [all] set in a value. *)
+      val to_list : t -> t list
+
+      val of_list : t list -> t
+
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
     end
@@ -658,6 +701,25 @@ module rec MyGame : sig
 
       val of_underlying : Rt.ULong.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
+      (** No flag set. *)
+      val empty : t
+
+      val union : t -> t -> t
+
+      (** [mem flags x] is true when [x] has every bit of [flags]. *)
+      val mem : t -> t -> bool
+
+      (** The flags of [all] set in a value. *)
+      val to_list : t -> t list
+
+      val of_list : t list -> t
 
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
@@ -674,6 +736,12 @@ module rec MyGame : sig
 
       val of_underlying : Rt.Byte.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
 
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
@@ -1245,6 +1313,12 @@ end = struct
       val of_underlying : Rt.Long.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
     end
@@ -1381,6 +1455,12 @@ end = struct
       val of_underlying : Rt.Long.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
     end = struct
@@ -1394,6 +1474,12 @@ end = struct
         match Rt.Long.to_default e with
         | 0L -> "include_val"
         | x -> "<MyGame.OtherNameSpace.FromInclude: " ^ (Int64.to_string x) ^ ">"
+
+      let all = [ include_val ]
+
+      let of_string = function
+        | "include_val" -> Some include_val
+        | _ -> None
 
       module Vector = Rt.Long.Vector
       module Vector64 = Rt.Long.Vector64
@@ -1605,6 +1691,12 @@ end = struct
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       type obj = [
         | `None_
         | `Monster of Monster.obj
@@ -1633,6 +1725,12 @@ end = struct
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       type obj = [
         | `None_
         | `M1 of Monster.obj
@@ -1660,6 +1758,12 @@ end = struct
 
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
 
       type obj = [
         | `None_
@@ -1698,6 +1802,25 @@ end = struct
       val of_underlying : Rt.UByte.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
+      (** No flag set. *)
+      val empty : t
+
+      val union : t -> t -> t
+
+      (** [mem flags x] is true when [x] has every bit of [flags]. *)
+      val mem : t -> t -> bool
+
+      (** The flags of [all] set in a value. *)
+      val to_list : t -> t list
+
+      val of_list : t list -> t
+
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
     end
@@ -1712,6 +1835,25 @@ end = struct
 
       val of_underlying : Rt.ULong.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
+      (** No flag set. *)
+      val empty : t
+
+      val union : t -> t -> t
+
+      (** [mem flags x] is true when [x] has every bit of [flags]. *)
+      val mem : t -> t -> bool
+
+      (** The flags of [all] set in a value. *)
+      val to_list : t -> t list
+
+      val of_list : t list -> t
 
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
@@ -1728,6 +1870,12 @@ end = struct
 
       val of_underlying : Rt.Byte.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
 
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
@@ -2567,6 +2715,12 @@ end = struct
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       type obj = [
         | `None_
         | `Monster of Monster.obj
@@ -2599,6 +2753,15 @@ end = struct
         | 3L -> "my_game_example2_monster"
         | x -> "<MyGame.Example.Any: " ^ (Int64.to_string x) ^ ">"
 
+      let all = [ none; monster; test_simple_table_with_enum; my_game_example2_monster ]
+
+      let of_string = function
+        | "none" -> Some none
+        | "monster" -> Some monster
+        | "test_simple_table_with_enum" -> Some test_simple_table_with_enum
+        | "my_game_example2_monster" -> Some my_game_example2_monster
+        | _ -> None
+
       type obj = [
         | `None_
         | `Monster of Monster.obj
@@ -2626,6 +2789,12 @@ end = struct
 
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
 
       type obj = [
         | `None_
@@ -2659,6 +2828,15 @@ end = struct
         | 3L -> "m3"
         | x -> "<MyGame.Example.AnyAmbiguousAliases: " ^ (Int64.to_string x) ^ ">"
 
+      let all = [ none; m1; m2; m3 ]
+
+      let of_string = function
+        | "none" -> Some none
+        | "m1" -> Some m1
+        | "m2" -> Some m2
+        | "m3" -> Some m3
+        | _ -> None
+
       type obj = [
         | `None_
         | `M1 of Monster.obj
@@ -2686,6 +2864,12 @@ end = struct
 
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
 
       type obj = [
         | `None_
@@ -2718,6 +2902,15 @@ end = struct
         | 2L -> "ts"
         | 3L -> "m2"
         | x -> "<MyGame.Example.AnyUniqueAliases: " ^ (Int64.to_string x) ^ ">"
+
+      let all = [ none; m; ts; m2 ]
+
+      let of_string = function
+        | "none" -> Some none
+        | "m" -> Some m
+        | "ts" -> Some ts
+        | "m2" -> Some m2
+        | _ -> None
 
       type obj = [
         | `None_
@@ -2756,6 +2949,25 @@ end = struct
       val of_underlying : Rt.UByte.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
+      (** No flag set. *)
+      val empty : t
+
+      val union : t -> t -> t
+
+      (** [mem flags x] is true when [x] has every bit of [flags]. *)
+      val mem : t -> t -> bool
+
+      (** The flags of [all] set in a value. *)
+      val to_list : t -> t list
+
+      val of_list : t list -> t
+
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
     end = struct
@@ -2774,6 +2986,26 @@ end = struct
         | 8L -> "blue"
         | x -> "<MyGame.Example.Color: " ^ (Int64.to_string x) ^ ">"
 
+      let all = [ red; green; blue ]
+
+      let of_string = function
+        | "red" -> Some red
+        | "green" -> Some green
+        | "blue" -> Some blue
+        | _ -> None
+
+      let empty = Rt.UByte.of_default 0L
+
+      let union a b =
+        Rt.UByte.of_default (Int64.logor (Rt.UByte.to_default a) (Rt.UByte.to_default b))
+
+      let mem flags x =
+        let bits = Rt.UByte.to_default flags in
+        Int64.equal (Int64.logand (Rt.UByte.to_default x) bits) bits
+
+      let to_list x = List.filter (fun flag -> mem flag x) all
+      let of_list flags = List.fold_left union empty flags
+
       module Vector = Rt.UByte.Vector
       module Vector64 = Rt.UByte.Vector64
     end
@@ -2788,6 +3020,25 @@ end = struct
 
       val of_underlying : Rt.ULong.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
+      (** No flag set. *)
+      val empty : t
+
+      val union : t -> t -> t
+
+      (** [mem flags x] is true when [x] has every bit of [flags]. *)
+      val mem : t -> t -> bool
+
+      (** The flags of [all] set in a value. *)
+      val to_list : t -> t list
+
+      val of_list : t list -> t
 
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
@@ -2807,6 +3058,26 @@ end = struct
         | 1099511627776L -> "long_big"
         | x -> "<MyGame.Example.LongEnum: " ^ (Int64.to_string x) ^ ">"
 
+      let all = [ long_one; long_two; long_big ]
+
+      let of_string = function
+        | "long_one" -> Some long_one
+        | "long_two" -> Some long_two
+        | "long_big" -> Some long_big
+        | _ -> None
+
+      let empty = Rt.ULong.of_default 0L
+
+      let union a b =
+        Rt.ULong.of_default (Int64.logor (Rt.ULong.to_default a) (Rt.ULong.to_default b))
+
+      let mem flags x =
+        let bits = Rt.ULong.to_default flags in
+        Int64.equal (Int64.logand (Rt.ULong.to_default x) bits) bits
+
+      let to_list x = List.filter (fun flag -> mem flag x) all
+      let of_list flags = List.fold_left union empty flags
+
       module Vector = Rt.ULong.Vector
       module Vector64 = Rt.ULong.Vector64
     end
@@ -2822,6 +3093,12 @@ end = struct
 
       val of_underlying : Rt.Byte.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
 
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
@@ -2842,6 +3119,15 @@ end = struct
         | 1L -> "dwarf"
         | 2L -> "elf"
         | x -> "<MyGame.Example.Race: " ^ (Int64.to_string x) ^ ">"
+
+      let all = [ none; human; dwarf; elf ]
+
+      let of_string = function
+        | "none" -> Some none
+        | "human" -> Some human
+        | "dwarf" -> Some dwarf
+        | "elf" -> Some elf
+        | _ -> None
 
       module Vector = Rt.Byte.Vector
       module Vector64 = Rt.Byte.Vector64

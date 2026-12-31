@@ -779,10 +779,55 @@ let default_obj_failures () =
   List.rev !failed
 ;;
 
+(* Every value, and every combination of flags, round trips. *)
+let enum_failures () =
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("enum: " ^ what) :: !failed in
+  let named name all to_string of_string =
+    check name (List.for_all (fun v -> of_string (to_string v) = Some v) all);
+    check (name ^ " unknown") (of_string "nope" = None)
+  in
+  let flags name all empty union mem to_list of_list =
+    let combinations =
+      List.fold_left (fun sets flag -> sets @ List.map (union flag) sets) [ empty ] all
+    in
+    check (name ^ " lists") (List.for_all (fun x -> of_list (to_list x) = x) combinations);
+    check
+      (name ^ " members")
+      (List.for_all (fun f -> mem f (of_list all) && not (mem f empty)) all);
+    check (name ^ " count") (List.length combinations = 1 lsl List.length all)
+  in
+  let module E = Enums.Enums in
+  let module F = E.Flags in
+  named "uint flags" F.all F.to_string F.of_string;
+  flags "uint flags" F.all F.empty F.union F.mem F.to_list F.of_list;
+  check "top bit" (F.to_string F.high = "high" && F.of_string "high" = Some F.high);
+  check "both" (F.to_list (F.union F.high F.low) = [ F.low; F.high ]);
+  let module S = E.Scope in
+  named "renamed" S.all S.to_string S.of_string;
+  check "renamed values" (S.all = [ S.all_; S.of_string_ ]);
+  let module P = E.Perm in
+  named "renamed flags" P.all P.to_string P.of_string;
+  flags "renamed flags" P.all P.empty P.union P.mem P.to_list P.of_list;
+  check
+    "renamed flag values"
+    (P.all = [ P.empty_; P.union_; P.mem_; P.to_list_; P.of_list_ ]);
+  check "union tags" (E.Item.all = [ E.Item.none; E.Item.all_ ]);
+  let module Me = M.Color in
+  named "color" Me.all Me.to_string Me.of_string;
+  flags "color" Me.all Me.empty Me.union Me.mem Me.to_list Me.of_list;
+  let module L = M.LongEnum in
+  named "long flags" L.all L.to_string L.of_string;
+  flags "long flags" L.all L.empty L.union L.mem L.to_list L.of_list;
+  named "race" M.Race.all M.Race.to_string M.Race.of_string;
+  List.rev !failed
+;;
+
 (* The checks of the generated API shared by every backend. *)
 let api_failures () =
   entry_point_failures ()
   @ unsigned_failures ()
   @ force_defaults_failures ()
   @ default_obj_failures ()
+  @ enum_failures ()
 ;;

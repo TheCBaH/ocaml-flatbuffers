@@ -175,6 +175,12 @@ module rec UnionVector : sig
     val of_underlying : Rt.UType.t -> t
     val to_string : t -> string
 
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
+
     type obj = [
       | `None_
       | `Sword of Sword.obj
@@ -479,6 +485,12 @@ end = struct
     val of_underlying : Rt.UType.t -> t
     val to_string : t -> string
 
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
+
     type obj = [
       | `None_
       | `Sword of Sword.obj
@@ -514,6 +526,16 @@ end = struct
       | 3L -> "label"
       | 4L -> "point"
       | x -> "<UnionVector.Item: " ^ (Int64.to_string x) ^ ">"
+
+    let all = [ none; sword; spell; label; point ]
+
+    let of_string = function
+      | "none" -> Some none
+      | "sword" -> Some sword
+      | "spell" -> Some spell
+      | "label" -> Some label
+      | "point" -> Some point
+      | _ -> None
 
     type obj = [
       | `None_

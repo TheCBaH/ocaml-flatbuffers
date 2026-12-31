@@ -137,6 +137,12 @@ module rec Names : sig
     val of_underlying : Rt.UType.t -> t
     val to_string : t -> string
 
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
+
     type obj = [
       | `None_
       | `B of String_.obj
@@ -169,6 +175,12 @@ module rec Names : sig
 
     val of_underlying : Rt.Byte.t -> t
     val to_string : t -> string
+
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
 
     module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
     module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t

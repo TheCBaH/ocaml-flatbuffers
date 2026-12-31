@@ -161,6 +161,12 @@ module rec Required : sig
     val of_underlying : Rt.UType.t -> t
     val to_string : t -> string
 
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
+
     type obj = [
       | `None_
       | `Item of Item.obj
@@ -446,6 +452,12 @@ end = struct
     val of_underlying : Rt.UType.t -> t
     val to_string : t -> string
 
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
+
     type obj = [
       | `None_
       | `Item of Item.obj
@@ -469,6 +481,13 @@ end = struct
       | 0L -> "none"
       | 1L -> "item"
       | x -> "<Required.Any: " ^ (Int64.to_string x) ^ ">"
+
+    let all = [ none; item ]
+
+    let of_string = function
+      | "none" -> Some none
+      | "item" -> Some item
+      | _ -> None
 
     type obj = [
       | `None_

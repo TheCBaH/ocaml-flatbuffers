@@ -64,7 +64,7 @@ test-generator-output: flatc
 	./ocaml/test/flags/test.sh ./$(FLATC)
 
 generate: flatc
-	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names
+	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names @gen-enums
 
 generate-check: generate check-opam
 	@if ! git diff --quiet -- ocaml/test/generated/ '*.opam'; then \

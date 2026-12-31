@@ -52,6 +52,12 @@ and Content : sig
   val of_underlying : Rt.UType.t -> t
   val to_string : t -> string
 
+  (** Every value, as declared. *)
+  val all : t list
+
+  (** The inverse of [to_string] on [all]. *)
+  val of_string : string -> t option
+
   type obj = [
     | `None_
     | `Greeting of Greeting.obj
