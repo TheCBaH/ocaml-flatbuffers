@@ -10,7 +10,7 @@ module Rt = Flatbuffers.Runtime
 
 module Struct = struct
 
-  let set_leaf_struct__16 b i (a_, b_) =
+  let set_leaf_struct__0 b i (a_, b_) =
     Rt.Builder.Unsafe.set_scalar TInt b (i + 0) a_;
     Rt.Builder.Unsafe.set_padding b (i + 4) 4;
     Rt.Builder.Unsafe.set_scalar TDouble b (i + 8) b_;
@@ -20,7 +20,7 @@ end
 module Verify = struct
   module V = Flatbuffers.Verifier
 
-  let rec table_root_table__19 v pos =
+  let rec table_root_table__0 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_vector v ~name:"far_vector" ~voff:4 ~required:false ~off64:true ~vec64:false ~elem_size:1
@@ -29,13 +29,13 @@ module Verify = struct
          && V.field_vector v ~name:"big_bool_vector" ~voff:10 ~required:false ~off64:true ~vec64:true ~elem_size:1
          && V.field_vector v ~name:"big_vector" ~voff:12 ~required:false ~off64:true ~vec64:true ~elem_size:1
          && V.field_string v ~name:"near_string" ~voff:14 ~required:false ~off64:false
-         && V.field_nested_buffer v ~name:"nested_root" ~voff:16 ~required:false ~off64:true ~vec64:true table_root_table__19
+         && V.field_nested_buffer v ~name:"nested_root" ~voff:16 ~required:false ~off64:true ~vec64:true table_root_table__0
          && V.field_vector v ~name:"far_struct_vector" ~voff:18 ~required:false ~off64:true ~vec64:false ~elem_size:16
          && V.field_vector v ~name:"big_struct_vector" ~voff:20 ~required:false ~off64:true ~vec64:true ~elem_size:16
-         && V.field_vector_table v ~name:"many_vectors" ~voff:22 ~required:false ~off64:false ~vec64:false table_wrapper_table__20
+         && V.field_vector_table v ~name:"many_vectors" ~voff:22 ~required:false ~off64:false ~vec64:false table_wrapper_table__1
          && V.field_vector v ~name:"forced_aligned_vector" ~voff:24 ~required:false ~off64:true ~vec64:true ~elem_size:1
          )
-  and table_wrapper_table__20 v pos =
+  and table_wrapper_table__1 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_vector v ~name:"vector" ~voff:4 ~required:false ~off64:true ~vec64:false ~elem_size:1
@@ -63,9 +63,9 @@ module rec LeafStruct : sig
 end = struct
   type t = (Rt.Int.t * Rt.Double.t)
 
-  module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__16 end)
+  module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__0 end)
 
-  module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__16 end)
+  module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__0 end)
 
   let[@inline] a b s = Rt.Int.read_offset b s 0
   let[@inline] b b s = Rt.Double.read_offset b s 8
@@ -212,7 +212,7 @@ end = struct
   let identifier = None
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let verify ?options ?size_prefixed ?off p b =
-    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root_table__19
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root_table__0
   let root_verified ?options ?size_prefixed ?off p b =
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)

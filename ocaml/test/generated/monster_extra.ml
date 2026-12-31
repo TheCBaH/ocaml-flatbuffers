@@ -11,7 +11,7 @@ module Rt = Flatbuffers.Runtime
 module Verify = struct
   module V = Flatbuffers.Verifier
 
-  let rec table_monster_extra__17 v pos =
+  let rec table_monster_extra__0 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_inline v ~name:"d0" ~voff:4 ~required:false ~size:8 ~align:8
@@ -160,7 +160,7 @@ end = struct
     let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = Option.get identifier
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_monster_extra__17
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_monster_extra__0
     let root_verified ?options ?size_prefixed ?off p b =
       match verify ?options ?size_prefixed ?off p b with
       | Ok () -> Ok (root ?size_prefixed ?off p b)

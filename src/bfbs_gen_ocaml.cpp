@@ -216,6 +216,13 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   Status GenerateFromSchema(const r::Schema *schema,
                             const CodeGenOptions &options) FLATBUFFERS_OVERRIDE {
     options_ = options;
+    // One generator serves every schema of a flatc run.
+    root_node_ = {};
+    ident_counter_ = 0;
+    verify_counter_ = 0;
+    enum_reader_idents_.clear();
+    union_vector_reader_idents_.clear();
+    verify_idents_.clear();
     // build single module tree for all definitions
     ForAllObjects(schema->objects(), [&](const r::Object *object) {
       auto node = AddNode(object->name()->str());
@@ -241,7 +248,6 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     if (collision.empty()) collision = FindUnionMemberCollision();
     if (!collision.empty()) {
       status_detail = ": OCaml name collision: " + collision;
-      root_node_ = {};
       return ERROR;
     }
 
@@ -2743,8 +2749,6 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     const std::string intf_path = options_.output_path + intf_file;
     options_.file_saver->SaveFile(intf_path.c_str(), intf, false);
     options_.file_saver->SaveFile(impl_path.c_str(), impl, false);
-
-    root_node_ = {};
   }
 
   Node root_node_;

@@ -10,28 +10,28 @@ module Rt = Flatbuffers.Runtime
 
 module Struct = struct
 
-  let set_ability__4 b i (id_, distance_) =
+  let set_ability__0 b i (id_, distance_) =
     Rt.Builder.Unsafe.set_scalar TUInt b (i + 0) id_;
     Rt.Builder.Unsafe.set_scalar TUInt b (i + 4) distance_;
     ()
 
-  let set_test__5 b i (a_, b_) =
+  let set_test__1 b i (a_, b_) =
     Rt.Builder.Unsafe.set_scalar TShort b (i + 0) a_;
     Rt.Builder.Unsafe.set_scalar TByte b (i + 2) b_;
     Rt.Builder.Unsafe.set_padding b (i + 3) 1;
     ()
 
-  let set_struct_of_structs__6 b i (a_, b_, c_) =
-    set_ability__4 b (i + 0) a_;
-    set_test__5 b (i + 8) b_;
-    set_ability__4 b (i + 12) c_;
+  let set_struct_of_structs__2 b i (a_, b_, c_) =
+    set_ability__0 b (i + 0) a_;
+    set_test__1 b (i + 8) b_;
+    set_ability__0 b (i + 12) c_;
     ()
 
-  let set_struct_of_structs_of_structs__7 b i (a_) =
-    set_struct_of_structs__6 b (i + 0) a_;
+  let set_struct_of_structs_of_structs__3 b i (a_) =
+    set_struct_of_structs__2 b (i + 0) a_;
     ()
 
-  let set_vec3__8 b i (x_, y_, z_, test1_, test2_, test3_) =
+  let set_vec3__4 b i (x_, y_, z_, test1_, test2_, test3_) =
     Rt.Builder.Unsafe.set_scalar TFloat b (i + 0) x_;
     Rt.Builder.Unsafe.set_scalar TFloat b (i + 4) y_;
     Rt.Builder.Unsafe.set_scalar TFloat b (i + 8) z_;
@@ -39,17 +39,17 @@ module Struct = struct
     Rt.Builder.Unsafe.set_scalar TDouble b (i + 16) test1_;
     Rt.Builder.Unsafe.set_scalar TUByte b (i + 24) test2_;
     Rt.Builder.Unsafe.set_padding b (i + 25) 1;
-    set_test__5 b (i + 26) test3_;
+    set_test__1 b (i + 26) test3_;
     Rt.Builder.Unsafe.set_padding b (i + 30) 2;
     ()
 
-  let set_unused__9 b i (a_) =
+  let set_unused__5 b i (a_) =
     Rt.Builder.Unsafe.set_scalar TInt b (i + 0) a_;
     ()
 end
 
 module Union = struct
-  let read_table_any__10 ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default b__ i__ t__ o__ =
+  let read_table_any__6 ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default b__ i__ t__ o__ =
     match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
     | 1L when Option.is_some monster -> Option.get monster (Rt.Ref.read_table b__ o__ i__)
@@ -57,7 +57,7 @@ module Union = struct
     | 3L when Option.is_some my_game_example2_monster -> Option.get my_game_example2_monster (Rt.Ref.read_table b__ o__ i__)
     | _ -> default t__
 
-  let read_table_any_ambiguous_aliases__11 ?none ?m1 ?m2 ?m3 ~default b__ i__ t__ o__ =
+  let read_table_any_ambiguous_aliases__7 ?none ?m1 ?m2 ?m3 ~default b__ i__ t__ o__ =
     match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
     | 1L when Option.is_some m1 -> Option.get m1 (Rt.Ref.read_table b__ o__ i__)
@@ -65,7 +65,7 @@ module Union = struct
     | 3L when Option.is_some m3 -> Option.get m3 (Rt.Ref.read_table b__ o__ i__)
     | _ -> default t__
 
-  let read_table_any_unique_aliases__12 ?none ?m ?ts ?m2 ~default b__ i__ t__ o__ =
+  let read_table_any_unique_aliases__8 ?none ?m ?ts ?m2 ~default b__ i__ t__ o__ =
     match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
     | 1L when Option.is_some m -> Option.get m (Rt.Ref.read_table b__ o__ i__)
@@ -77,7 +77,7 @@ end
 module Verify = struct
   module V = Flatbuffers.Verifier
 
-  let rec table_monster__5 v pos =
+  let rec table_monster__0 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_inline v ~name:"pos" ~voff:4 ~required:false ~size:32 ~align:8
@@ -86,13 +86,13 @@ module Verify = struct
          && V.field_string v ~name:"name" ~voff:10 ~required:true ~off64:false
          && V.field_vector v ~name:"inventory" ~voff:14 ~required:false ~off64:false ~vec64:false ~elem_size:1
          && V.field_inline v ~name:"color" ~voff:16 ~required:false ~size:1 ~align:1
-         && V.field_union v ~name:"test" ~type_voff:18 ~voff:20 ~required:false ~tag_size:1 union_any__14
+         && V.field_union v ~name:"test" ~type_voff:18 ~voff:20 ~required:false ~tag_size:1 union_any__9
          && V.field_vector v ~name:"test4" ~voff:22 ~required:false ~off64:false ~vec64:false ~elem_size:4
          && V.field_vector_string v ~name:"testarrayofstring" ~voff:24 ~required:false ~off64:false ~vec64:false
-         && V.field_vector_table v ~name:"testarrayoftables" ~voff:26 ~required:false ~off64:false ~vec64:false table_monster__5
-         && V.field_table v ~name:"enemy" ~voff:28 ~required:false ~off64:false table_monster__5
-         && V.field_nested_buffer v ~name:"testnestedflatbuffer" ~voff:30 ~required:false ~off64:false ~vec64:false table_monster__5
-         && V.field_table v ~name:"testempty" ~voff:32 ~required:false ~off64:false table_stat__7
+         && V.field_vector_table v ~name:"testarrayoftables" ~voff:26 ~required:false ~off64:false ~vec64:false table_monster__0
+         && V.field_table v ~name:"enemy" ~voff:28 ~required:false ~off64:false table_monster__0
+         && V.field_nested_buffer v ~name:"testnestedflatbuffer" ~voff:30 ~required:false ~off64:false ~vec64:false table_monster__0
+         && V.field_table v ~name:"testempty" ~voff:32 ~required:false ~off64:false table_stat__2
          && V.field_inline v ~name:"testbool" ~voff:34 ~required:false ~size:1 ~align:1
          && V.field_inline v ~name:"testhashs32_fnv1" ~voff:36 ~required:false ~size:4 ~align:4
          && V.field_inline v ~name:"testhashu32_fnv1" ~voff:38 ~required:false ~size:4 ~align:4
@@ -112,21 +112,21 @@ module Verify = struct
          && V.field_vector v ~name:"test5" ~voff:66 ~required:false ~off64:false ~vec64:false ~elem_size:4
          && V.field_vector v ~name:"vector_of_longs" ~voff:68 ~required:false ~off64:false ~vec64:false ~elem_size:8
          && V.field_vector v ~name:"vector_of_doubles" ~voff:70 ~required:false ~off64:false ~vec64:false ~elem_size:8
-         && V.field_table v ~name:"parent_namespace_test" ~voff:72 ~required:false ~off64:false table_in_parent_namespace__11
-         && V.field_vector_table v ~name:"vector_of_referrables" ~voff:74 ~required:false ~off64:false ~vec64:false table_referrable__6
+         && V.field_table v ~name:"parent_namespace_test" ~voff:72 ~required:false ~off64:false table_in_parent_namespace__6
+         && V.field_vector_table v ~name:"vector_of_referrables" ~voff:74 ~required:false ~off64:false ~vec64:false table_referrable__1
          && V.field_inline v ~name:"single_weak_reference" ~voff:76 ~required:false ~size:8 ~align:8
          && V.field_vector v ~name:"vector_of_weak_references" ~voff:78 ~required:false ~off64:false ~vec64:false ~elem_size:8
-         && V.field_vector_table v ~name:"vector_of_strong_referrables" ~voff:80 ~required:false ~off64:false ~vec64:false table_referrable__6
+         && V.field_vector_table v ~name:"vector_of_strong_referrables" ~voff:80 ~required:false ~off64:false ~vec64:false table_referrable__1
          && V.field_inline v ~name:"co_owning_reference" ~voff:82 ~required:false ~size:8 ~align:8
          && V.field_vector v ~name:"vector_of_co_owning_references" ~voff:84 ~required:false ~off64:false ~vec64:false ~elem_size:8
          && V.field_inline v ~name:"non_owning_reference" ~voff:86 ~required:false ~size:8 ~align:8
          && V.field_vector v ~name:"vector_of_non_owning_references" ~voff:88 ~required:false ~off64:false ~vec64:false ~elem_size:8
-         && V.field_union v ~name:"any_unique" ~type_voff:90 ~voff:92 ~required:false ~tag_size:1 union_any_unique_aliases__16
-         && V.field_union v ~name:"any_ambiguous" ~type_voff:94 ~voff:96 ~required:false ~tag_size:1 union_any_ambiguous_aliases__15
+         && V.field_union v ~name:"any_unique" ~type_voff:90 ~voff:92 ~required:false ~tag_size:1 union_any_unique_aliases__11
+         && V.field_union v ~name:"any_ambiguous" ~type_voff:94 ~voff:96 ~required:false ~tag_size:1 union_any_ambiguous_aliases__10
          && V.field_vector v ~name:"vector_of_enums" ~voff:98 ~required:false ~off64:false ~vec64:false ~elem_size:1
          && V.field_inline v ~name:"signed_enum" ~voff:100 ~required:false ~size:1 ~align:1
-         && V.field_nested_buffer v ~name:"testrequirednestedflatbuffer" ~voff:102 ~required:false ~off64:false ~vec64:false table_monster__5
-         && V.field_vector_table v ~name:"scalar_key_sorted_tables" ~voff:104 ~required:false ~off64:false ~vec64:false table_stat__7
+         && V.field_nested_buffer v ~name:"testrequirednestedflatbuffer" ~voff:102 ~required:false ~off64:false ~vec64:false table_monster__0
+         && V.field_vector_table v ~name:"scalar_key_sorted_tables" ~voff:104 ~required:false ~off64:false ~vec64:false table_stat__2
          && V.field_inline v ~name:"native_inline" ~voff:106 ~required:false ~size:4 ~align:2
          && V.field_inline v ~name:"long_enum_non_enum_default" ~voff:108 ~required:false ~size:8 ~align:8
          && V.field_inline v ~name:"long_enum_normal_default" ~voff:110 ~required:false ~size:8 ~align:8
@@ -139,24 +139,24 @@ module Verify = struct
          && V.field_inline v ~name:"negative_infinity_default" ~voff:124 ~required:false ~size:4 ~align:4
          && V.field_inline v ~name:"double_inf_default" ~voff:126 ~required:false ~size:8 ~align:8
          )
-  and table_referrable__6 v pos =
+  and table_referrable__1 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_inline v ~name:"id" ~voff:4 ~required:false ~size:8 ~align:8
          )
-  and table_stat__7 v pos =
+  and table_stat__2 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_string v ~name:"id" ~voff:4 ~required:false ~off64:false
          && V.field_inline v ~name:"val_" ~voff:6 ~required:false ~size:8 ~align:8
          && V.field_inline v ~name:"count" ~voff:8 ~required:false ~size:2 ~align:2
          )
-  and table_test_simple_table_with_enum__8 v pos =
+  and table_test_simple_table_with_enum__3 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_inline v ~name:"color" ~voff:4 ~required:false ~size:1 ~align:1
          )
-  and table_type_aliases__9 v pos =
+  and table_type_aliases__4 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_inline v ~name:"i8" ~voff:4 ~required:false ~size:1 ~align:1
@@ -172,42 +172,42 @@ module Verify = struct
          && V.field_vector v ~name:"v8" ~voff:24 ~required:false ~off64:false ~vec64:false ~elem_size:1
          && V.field_vector v ~name:"vf64" ~voff:26 ~required:false ~off64:false ~vec64:false ~elem_size:8
          )
-  and table_monster__10 v pos =
+  and table_monster__5 v pos =
     V.enter_table v pos
     && V.exit_table v true
-  and table_in_parent_namespace__11 v pos =
+  and table_in_parent_namespace__6 v pos =
     V.enter_table v pos
     && V.exit_table v true
-  and table_table_b__12 v pos =
+  and table_table_b__7 v pos =
     V.enter_table v pos
     && V.exit_table v
-         (  V.field_table v ~name:"a" ~voff:4 ~required:false ~off64:false table_table_a__13
+         (  V.field_table v ~name:"a" ~voff:4 ~required:false ~off64:false table_table_a__8
          )
-  and table_table_a__13 v pos =
+  and table_table_a__8 v pos =
     V.enter_table v pos
     && V.exit_table v
-         (  V.field_table v ~name:"b" ~voff:4 ~required:false ~off64:false table_table_b__12
+         (  V.field_table v ~name:"b" ~voff:4 ~required:false ~off64:false table_table_b__7
          )
-  and union_any__14 v tag slot =
+  and union_any__9 v tag slot =
     match tag with
     | 0L -> V.union_none v slot
-    | 1L -> V.union_table v slot ~variant:"monster" table_monster__5
-    | 2L -> V.union_table v slot ~variant:"test_simple_table_with_enum" table_test_simple_table_with_enum__8
-    | 3L -> V.union_table v slot ~variant:"my_game_example2_monster" table_monster__10
+    | 1L -> V.union_table v slot ~variant:"monster" table_monster__0
+    | 2L -> V.union_table v slot ~variant:"test_simple_table_with_enum" table_test_simple_table_with_enum__3
+    | 3L -> V.union_table v slot ~variant:"my_game_example2_monster" table_monster__5
     | _ -> V.union_unknown v tag slot
-  and union_any_ambiguous_aliases__15 v tag slot =
+  and union_any_ambiguous_aliases__10 v tag slot =
     match tag with
     | 0L -> V.union_none v slot
-    | 1L -> V.union_table v slot ~variant:"m1" table_monster__5
-    | 2L -> V.union_table v slot ~variant:"m2" table_monster__5
-    | 3L -> V.union_table v slot ~variant:"m3" table_monster__5
+    | 1L -> V.union_table v slot ~variant:"m1" table_monster__0
+    | 2L -> V.union_table v slot ~variant:"m2" table_monster__0
+    | 3L -> V.union_table v slot ~variant:"m3" table_monster__0
     | _ -> V.union_unknown v tag slot
-  and union_any_unique_aliases__16 v tag slot =
+  and union_any_unique_aliases__11 v tag slot =
     match tag with
     | 0L -> V.union_none v slot
-    | 1L -> V.union_table v slot ~variant:"m" table_monster__5
-    | 2L -> V.union_table v slot ~variant:"ts" table_test_simple_table_with_enum__8
-    | 3L -> V.union_table v slot ~variant:"m2" table_monster__10
+    | 1L -> V.union_table v slot ~variant:"m" table_monster__0
+    | 2L -> V.union_table v slot ~variant:"ts" table_test_simple_table_with_enum__3
+    | 3L -> V.union_table v slot ~variant:"m2" table_monster__5
     | _ -> V.union_unknown v tag slot
 end
 
@@ -1161,9 +1161,9 @@ end = struct
     end = struct
       type t = (Rt.Int.t)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 4 let minalign = 4 let set = Struct.set_unused__9 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 4 let minalign = 4 let set = Struct.set_unused__5 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 4 let minalign = 4 let set = Struct.set_unused__9 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 4 let minalign = 4 let set = Struct.set_unused__5 end)
 
       let[@inline] a b s = Rt.Int.read_offset b s 0
 
@@ -1829,9 +1829,9 @@ end = struct
     end = struct
       type t = (Rt.UInt.t * Rt.UInt.t)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_ability__4 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_ability__0 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_ability__4 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_ability__0 end)
 
       let[@inline] id b s = Rt.UInt.read_offset b s 0
       let[@inline] distance b s = Rt.UInt.read_offset b s 4
@@ -2012,9 +2012,9 @@ end = struct
     end = struct
       type t = (Rt.Short.t * Rt.Byte.t)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 4 let minalign = 2 let set = Struct.set_test__5 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 4 let minalign = 2 let set = Struct.set_test__1 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 4 let minalign = 2 let set = Struct.set_test__5 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 4 let minalign = 2 let set = Struct.set_test__1 end)
 
       let[@inline] a b s = Rt.Short.read_offset b s 0
       let[@inline] b b s = Rt.Byte.read_offset b s 2
@@ -2444,9 +2444,9 @@ end = struct
     end = struct
       type t = ((Rt.UInt.t * Rt.UInt.t) * (Rt.Short.t * Rt.Byte.t) * (Rt.UInt.t * Rt.UInt.t))
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs__6 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs__2 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs__6 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs__2 end)
 
       let[@inline] a b s = Rt.Struct.read_offset b s 0
       let[@inline] b b s = Rt.Struct.read_offset b s 8
@@ -2551,9 +2551,9 @@ end = struct
     end = struct
       type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t * Rt.Double.t * Rt.UByte.t * (Rt.Short.t * Rt.Byte.t))
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_vec3__8 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_vec3__4 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_vec3__8 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_vec3__4 end)
 
       let[@inline] x b s = Rt.Float.read_offset b s 0
       let[@inline] y b s = Rt.Float.read_offset b s 4
@@ -2602,9 +2602,9 @@ end = struct
     end = struct
       type t = (((Rt.UInt.t * Rt.UInt.t) * (Rt.Short.t * Rt.Byte.t) * (Rt.UInt.t * Rt.UInt.t)))
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs_of_structs__7 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs_of_structs__3 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs_of_structs__7 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs_of_structs__3 end)
 
       let[@inline] a b s = Rt.Struct.read_offset b s 0
 
@@ -2855,7 +2855,7 @@ end = struct
       let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = Option.get identifier
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let verify ?options ?size_prefixed ?off p b =
-        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_monster__5
+        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_monster__0
       let root_verified ?options ?size_prefixed ?off p b =
         match verify ?options ?size_prefixed ?off p b with
         | Ok () -> Ok (root ?size_prefixed ?off p b)
@@ -2869,7 +2869,7 @@ end = struct
       let[@inline] inventory b o = Rt.Ref.read_table_opt b o 14
       let[@inline] color b o = Rt.UByte.(read_table_default b o 16 ~default:(of_default 8L))
       let[@inline] test_type b o = Rt.UType.(read_table_default b o 18 ~default:(of_default 0L))
-      let[@inline] test ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default b__ o__ = Union.read_table_any__10 b__ 20 (test_type b__ o__) ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default o__
+      let[@inline] test ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default b__ o__ = Union.read_table_any__6 b__ 20 (test_type b__ o__) ?none ?monster ?test_simple_table_with_enum ?my_game_example2_monster ~default o__
       let[@inline] test4 b o = Rt.Ref.read_table_opt b o 22
       let[@inline] testarrayofstring b o = Rt.Ref.read_table_opt b o 24
       let[@inline] testarrayoftables b o = Rt.Ref.read_table_opt b o 26
@@ -2907,9 +2907,9 @@ end = struct
       let[@inline] non_owning_reference b o = Rt.ULong.(read_table_default b o 86 ~default:(of_default 0L))
       let[@inline] vector_of_non_owning_references b o = Rt.Ref.read_table_opt b o 88
       let[@inline] any_unique_type b o = Rt.UType.(read_table_default b o 90 ~default:(of_default 0L))
-      let[@inline] any_unique ?none ?m ?ts ?m2 ~default b__ o__ = Union.read_table_any_unique_aliases__12 b__ 92 (any_unique_type b__ o__) ?none ?m ?ts ?m2 ~default o__
+      let[@inline] any_unique ?none ?m ?ts ?m2 ~default b__ o__ = Union.read_table_any_unique_aliases__8 b__ 92 (any_unique_type b__ o__) ?none ?m ?ts ?m2 ~default o__
       let[@inline] any_ambiguous_type b o = Rt.UType.(read_table_default b o 94 ~default:(of_default 0L))
-      let[@inline] any_ambiguous ?none ?m1 ?m2 ?m3 ~default b__ o__ = Union.read_table_any_ambiguous_aliases__11 b__ 96 (any_ambiguous_type b__ o__) ?none ?m1 ?m2 ?m3 ~default o__
+      let[@inline] any_ambiguous ?none ?m1 ?m2 ?m3 ~default b__ o__ = Union.read_table_any_ambiguous_aliases__7 b__ 96 (any_ambiguous_type b__ o__) ?none ?m1 ?m2 ?m3 ~default o__
       let[@inline] vector_of_enums b o = Rt.Ref.read_table_opt b o 98
       let[@inline] signed_enum b o = Rt.Byte.(read_table_default b o 100 ~default:(of_default (-1L)))
       let[@inline] testrequirednestedflatbuffer b o = Rt.Ref.read_table_opt b o 102
@@ -2937,7 +2937,7 @@ end = struct
         let finish b =
           Rt.Builder.require_slot b 3 "MyGame.Example.Monster.name";
           Rt.Builder.end_table b
-        let add_pos = Rt.Struct.push_slot Struct.set_vec3__8 32 8 0
+        let add_pos = Rt.Struct.push_slot Struct.set_vec3__4 32 8 0
         let add_mana = Rt.Short.(push_slot_default 1 ~default:(of_default 150L))
         let add_hp = Rt.Short.(push_slot_default 2 ~default:(of_default 100L))
         let add_name = Rt.Ref.push_slot 3
@@ -2990,7 +2990,7 @@ end = struct
         let add_signed_enum = Rt.Byte.(push_slot_default 48 ~default:(of_default (-1L)))
         let add_testrequirednestedflatbuffer = Rt.Ref.push_slot 49
         let add_scalar_key_sorted_tables = Rt.Ref.push_slot 50
-        let add_native_inline = Rt.Struct.push_slot Struct.set_test__5 4 2 51
+        let add_native_inline = Rt.Struct.push_slot Struct.set_test__1 4 2 51
         let add_long_enum_non_enum_default = Rt.ULong.(push_slot_default 52 ~default:(of_default 0L))
         let add_long_enum_normal_default = Rt.ULong.(push_slot_default 53 ~default:(of_default 2L))
         let add_nan_default = Rt.Float.(push_slot_default 54 ~default:(of_default nan))

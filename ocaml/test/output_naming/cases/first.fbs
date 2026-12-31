@@ -1,0 +1,8 @@
+namespace First;
+
+struct Pos { x:int; }
+table Item {}
+union Any { Item }
+table Root { pos:Pos; any:Any; many:[Any]; }
+
+root_type Root;

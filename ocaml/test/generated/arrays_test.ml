@@ -10,7 +10,7 @@ module Rt = Flatbuffers.Runtime
 
 module Struct = struct
 
-  let set_nested_struct__13 b i (a_, b_, c_, d_) =
+  let set_nested_struct__0 b i (a_, b_, c_, d_) =
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TInt b (i + 0 + j_ * 4) v_) a_;
     Rt.Builder.Unsafe.set_scalar TByte b (i + 8) b_;
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TByte b (i + 9 + j_ * 1) v_) c_;
@@ -18,22 +18,22 @@ module Struct = struct
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TLong b (i + 16 + j_ * 8) v_) d_;
     ()
 
-  let set_array_struct__14 b i (a_, b_, c_, d_, e_, f_) =
+  let set_array_struct__1 b i (a_, b_, c_, d_, e_, f_) =
     Rt.Builder.Unsafe.set_scalar TFloat b (i + 0) a_;
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TInt b (i + 4 + j_ * 4) v_) b_;
     Rt.Builder.Unsafe.set_scalar TByte b (i + 64) c_;
     Rt.Builder.Unsafe.set_padding b (i + 65) 7;
-    Array.iteri (fun j_ v_ -> set_nested_struct__13 b (i + 72 + j_ * 32) v_) d_;
+    Array.iteri (fun j_ v_ -> set_nested_struct__0 b (i + 72 + j_ * 32) v_) d_;
     Rt.Builder.Unsafe.set_scalar TInt b (i + 136) e_;
     Rt.Builder.Unsafe.set_padding b (i + 140) 4;
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TLong b (i + 144 + j_ * 8) v_) f_;
     ()
 
-  let set_large_array_struct__15 b i (d_, e_, f_, g_, h_) =
+  let set_large_array_struct__2 b i (d_, e_, f_, g_, h_) =
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TUByte b (i + 0 + j_ * 1) v_) d_;
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TFloat b (i + 64 + j_ * 4) v_) e_;
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TBool b (i + 320 + j_ * 1) v_) f_;
-    Array.iteri (fun j_ v_ -> set_nested_struct__13 b (i + 384 + j_ * 32) v_) g_;
+    Array.iteri (fun j_ v_ -> set_nested_struct__0 b (i + 384 + j_ * 32) v_) g_;
     Array.iteri (fun j_ v_ -> Rt.Builder.Unsafe.set_scalar TByte b (i + 2432 + j_ * 1) v_) h_;
     ()
 end
@@ -41,7 +41,7 @@ end
 module Verify = struct
   module V = Flatbuffers.Verifier
 
-  let rec table_array_table__18 v pos =
+  let rec table_array_table__0 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_inline v ~name:"a" ~voff:4 ~required:false ~size:160 ~align:8
@@ -389,9 +389,9 @@ end = struct
     end = struct
       type t = (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_nested_struct__13 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_nested_struct__0 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_nested_struct__13 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_nested_struct__0 end)
 
       let a_length = 2
       let[@inline] a b s i = Rt.Int.read_offset b s (0 + i * 4)
@@ -450,9 +450,9 @@ end = struct
     end = struct
       type t = (Rt.Float.t * Rt.Int.t array * Rt.Byte.t * (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array) array * Rt.Int.t * Rt.Long.t array)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 160 let minalign = 8 let set = Struct.set_array_struct__14 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 160 let minalign = 8 let set = Struct.set_array_struct__1 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 160 let minalign = 8 let set = Struct.set_array_struct__14 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 160 let minalign = 8 let set = Struct.set_array_struct__1 end)
 
       let[@inline] a b s = Rt.Float.read_offset b s 0
       let b_length = 15
@@ -517,9 +517,9 @@ end = struct
     end = struct
       type t = (Rt.UByte.t array * Rt.Float.t array * Rt.Bool.t array * (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array) array * Rt.Byte.t array)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 2496 let minalign = 8 let set = Struct.set_large_array_struct__15 end)
+      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 2496 let minalign = 8 let set = Struct.set_large_array_struct__2 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 2496 let minalign = 8 let set = Struct.set_large_array_struct__15 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 2496 let minalign = 8 let set = Struct.set_large_array_struct__2 end)
 
       let d_length = 64
       let[@inline] d b s i = Rt.UByte.read_offset b s (0 + i * 1)
@@ -595,7 +595,7 @@ end = struct
       let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = Option.get identifier
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let verify ?options ?size_prefixed ?off p b =
-        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_array_table__18
+        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_array_table__0
       let root_verified ?options ?size_prefixed ?off p b =
         match verify ?options ?size_prefixed ?off p b with
         | Ok () -> Ok (root ?size_prefixed ?off p b)
@@ -609,7 +609,7 @@ end = struct
 
         let start b = Rt.Builder.start_table b ~n_fields:1
         let finish b = Rt.Builder.end_table b
-        let add_a = Rt.Struct.push_slot Struct.set_array_struct__14 160 8 0
+        let add_a = Rt.Struct.push_slot Struct.set_array_struct__1 160 8 0
       end
 
       type obj = {
