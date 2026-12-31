@@ -58,6 +58,54 @@ let check_float_array msg ~expected actual =
     expected
 ;;
 
+(* Infinities, signed zero, denormals and NaNs, whose payloads JavaScript may
+   change. *)
+let test_dataview_floats () =
+  let check_bits name a b =
+    if Float.is_nan a
+    then check name (Float.is_nan b)
+    else check_eq name ~expected:(Int64.bits_of_float a) (Int64.bits_of_float b)
+  in
+  let bytes = Bytes.create 8 in
+  let both (type a) (ty : a Primitives.ty) (check : a -> a -> unit) =
+    check
+      (Primitives.get_scalar ty Primitives.Bytes bytes 0)
+      (Primitives.get_scalar ty Primitives.JsDataView (to_dv bytes) 0)
+  in
+  List.iter
+    (fun bits ->
+       Primitives.set_int32_le bytes 0 bits;
+       both Primitives.TFloat (check_bits ("float " ^ Int32.to_string bits)))
+    [ 0l
+    ; 0x80000000l
+    ; 1l
+    ; 0x807fffffl
+    ; 0x3f800000l
+    ; 0x7f7fffffl
+    ; 0x7f800000l
+    ; 0xff800000l
+    ; 0x7fc00000l
+    ; 0x7fa00001l
+    ; 0xffffffffl
+    ];
+  List.iter
+    (fun bits ->
+       Primitives.set_int64_le bytes 0 bits;
+       both Primitives.TDouble (check_bits ("double " ^ Int64.to_string bits)))
+    [ 0L
+    ; 0x8000000000000000L
+    ; 1L
+    ; 0x800fffffffffffffL
+    ; 0x3ff0000000000000L
+    ; 0x7fefffffffffffffL
+    ; 0x7ff0000000000000L
+    ; 0xfff0000000000000L
+    ; 0x7ff8000000000000L
+    ; 0x7ff4000000000001L
+    ; 0xffffffffffffffffL
+    ]
+;;
+
 let test_little_endian_primitives () =
   let buf = Bytes.make 14 '\000' in
   Primitives.set_int16_le buf 0 0x1234;
@@ -1340,6 +1388,7 @@ let () =
   Printf.printf "Melange: Wire format\n%!";
   run "little-endian primitives" test_little_endian_primitives;
   run "unsigned uoffset boundaries" test_unsigned_uoffset_boundaries;
+  run "DataView floats" test_dataview_floats;
   Printf.printf "Melange: Monster sample\n%!";
   run "sample build+read" test_monster_sample;
   Printf.printf "Melange: Monster test\n%!";

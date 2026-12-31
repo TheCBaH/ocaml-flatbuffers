@@ -347,6 +347,9 @@ Big-endian hosts are supported and covered by `linux/s390x` CI. FlatBuffers
 remain little-endian on the wire: native code tests `Sys.big_endian` to swap
 bytes, while the JavaScript backends use explicit little-endian access.
 
+JavaScript engines may canonicalise NaN payloads, so a NaN read from a buffer
+is only guaranteed to be a NaN.
+
 Code that has to care about the width of an `int` tests `Sys.int_size`, so one
 installed library serves native code (31 or 63 bits) and the JavaScript and
 Wasm backends. Such code must not write

@@ -20,6 +20,9 @@ let get_int64_le (dv : t) i =
   Int64.logor lo (Int64.shift_left hi 32)
 ;;
 
+let get_float32_le (dv : t) i = Js.Typed_array.DataView.getFloat32LittleEndian i dv
+let get_float64_le (dv : t) i = Js.Typed_array.DataView.getFloat64LittleEndian i dv
+
 let substring (dv : t) ~off ~len =
   let b = Bytes.create len in
   for j = 0 to len - 1 do

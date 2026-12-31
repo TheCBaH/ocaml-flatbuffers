@@ -392,7 +392,7 @@ let[@inline] get_scalar (type a b) (t : a ty) (prim : b t) (b : b) (i : int) : a
   | TFloat, Bigstring -> Int32.float_of_bits (Bigstringaf.get_int32_le b i)
 #endif
 #ifdef JSDATAVIEW
-  | TFloat, JsDataView -> Int32.float_of_bits (Js_dataview.get_int32_le b i)
+  | TFloat, JsDataView -> Js_dataview.get_float32_le b i
 #endif
   | TDouble, Bytes -> Int64.float_of_bits (get_bytes_int64_le b i)
   | TDouble, String -> Int64.float_of_bits (get_string_int64_le b i)
@@ -400,7 +400,7 @@ let[@inline] get_scalar (type a b) (t : a ty) (prim : b t) (b : b) (i : int) : a
   | TDouble, Bigstring -> Int64.float_of_bits (Bigstringaf.get_int64_le b i)
 #endif
 #ifdef JSDATAVIEW
-  | TDouble, JsDataView -> Int64.float_of_bits (Js_dataview.get_int64_le b i)
+  | TDouble, JsDataView -> Js_dataview.get_float64_le b i
 #endif
 ;;
 
