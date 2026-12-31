@@ -84,6 +84,22 @@ type ('b, 't) fbopt = Read.offset
 type 'a wip = Builder.offset
 type 't root = Root : 'b buf * ('b, 't) fb -> 't root
 
+type 'b mut = Mut : 'a Primitives.Mutable.t * 'a * 'b buf -> 'b mut
+type 't mut_root = Mut_root : 'b mut * ('b, 't) fb -> 't mut_root
+
+let read_only (Mut (_, _, buf)) = buf
+
+let set_table_field ty (Mut (w, b, _)) table voff x =
+  let pos = Read.get_indirect (Primitives.Mutable.reader w) b table voff in
+  pos >= 0
+  && (Primitives.Mutable.set_scalar ty w b pos x;
+      true)
+;;
+
+let set_struct_field ty (Mut (w, b, _)) pos off x =
+  Primitives.Mutable.set_scalar ty w b (pos + off) x
+;;
+
 module type VectorS = sig
   type t
   type 'b elt
@@ -428,6 +444,13 @@ let[@inline] get_root ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (
   let start = off + if size_prefixed then 4 else 0 in
   let buf = Buf (vt_of t, b) in
   Root (buf, Read.get_val TRef t b start)
+;;
+
+let get_mut_root ?off ?size_prefixed w b =
+  let (Root (buf, root)) =
+    get_root ?off ?size_prefixed (Primitives.Mutable.reader w) b
+  in
+  Mut_root (Mut (w, b, buf), root)
 ;;
 
 let get_identifier ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (b: 'b) =

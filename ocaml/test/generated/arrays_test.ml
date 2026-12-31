@@ -98,6 +98,14 @@ module rec MyGame : sig
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val a : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Int.t -> unit
+        val b : 'b Rt.mut -> ('b, t) Rt.fb -> TestEnum.t -> unit
+        val c : 'b Rt.mut -> ('b, t) Rt.fb -> int -> TestEnum.t -> unit
+        val d : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Long.t -> unit
+      end
     end
 
     (* Struct MyGame.Example.ArrayStruct (//arrays_test.fbs) *)
@@ -130,6 +138,15 @@ module rec MyGame : sig
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+        val b : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Int.t -> unit
+        val c : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Byte.t -> unit
+        val e : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
+        val f : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Long.t -> unit
+      end
     end
 
     (* Struct MyGame.Example.LargeArrayStruct (//arrays_test.fbs) *)
@@ -162,6 +179,14 @@ module rec MyGame : sig
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val d : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.UByte.t -> unit
+        val e : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Float.t -> unit
+        val f : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Bool.t -> unit
+        val h : 'b Rt.mut -> ('b, t) Rt.fb -> int -> TestEnum.t -> unit
+      end
     end
 
     (* Table MyGame.Example.ArrayTable (//arrays_test.fbs) *)
@@ -174,6 +199,7 @@ module rec MyGame : sig
 
       val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
       val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -249,6 +275,14 @@ end = struct
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val a : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Int.t -> unit
+        val b : 'b Rt.mut -> ('b, t) Rt.fb -> TestEnum.t -> unit
+        val c : 'b Rt.mut -> ('b, t) Rt.fb -> int -> TestEnum.t -> unit
+        val d : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Long.t -> unit
+      end
     end
 
     (* Struct MyGame.Example.ArrayStruct (//arrays_test.fbs) *)
@@ -281,6 +315,15 @@ end = struct
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+        val b : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Int.t -> unit
+        val c : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Byte.t -> unit
+        val e : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
+        val f : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Long.t -> unit
+      end
     end
 
     (* Struct MyGame.Example.LargeArrayStruct (//arrays_test.fbs) *)
@@ -313,6 +356,14 @@ end = struct
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val d : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.UByte.t -> unit
+        val e : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Float.t -> unit
+        val f : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Bool.t -> unit
+        val h : 'b Rt.mut -> ('b, t) Rt.fb -> int -> TestEnum.t -> unit
+      end
     end
 
     (* Table MyGame.Example.ArrayTable (//arrays_test.fbs) *)
@@ -325,6 +376,7 @@ end = struct
 
       val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
       val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -424,6 +476,14 @@ end = struct
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val a : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Int.t -> unit
+        val b : 'b Rt.mut -> ('b, t) Rt.fb -> TestEnum.t -> unit
+        val c : 'b Rt.mut -> ('b, t) Rt.fb -> int -> TestEnum.t -> unit
+        val d : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Long.t -> unit
+      end
     end = struct
       type t = (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array)
 
@@ -460,6 +520,19 @@ end = struct
       }
 
       let pack (obj : obj) = (obj.a, obj.b, obj.c, obj.d)
+
+      module Mutate = struct
+        let a m o i v =
+          if i < 0 || i >= 2 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TInt m o (0 + i * 4) v
+        let[@inline] b m o v = Rt.set_struct_field Flatbuffers.Primitives.TByte m o 8 v
+        let c m o i v =
+          if i < 0 || i >= 2 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TByte m o (9 + i * 1) v
+        let d m o i v =
+          if i < 0 || i >= 2 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TLong m o (16 + i * 8) v
+      end
     end
 
     (* Struct MyGame.Example.ArrayStruct (//arrays_test.fbs) *)
@@ -492,6 +565,15 @@ end = struct
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+        val b : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Int.t -> unit
+        val c : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Byte.t -> unit
+        val e : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
+        val f : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Long.t -> unit
+      end
     end = struct
       type t = (Rt.Float.t * Rt.Int.t array * Rt.Byte.t * (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array) array * Rt.Int.t * Rt.Long.t array)
 
@@ -536,6 +618,18 @@ end = struct
       }
 
       let pack (obj : obj) = (obj.a, obj.b, obj.c, Array.map NestedStruct.pack obj.d, obj.e, obj.f)
+
+      module Mutate = struct
+        let[@inline] a m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 0 v
+        let b m o i v =
+          if i < 0 || i >= 15 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TInt m o (4 + i * 4) v
+        let[@inline] c m o v = Rt.set_struct_field Flatbuffers.Primitives.TByte m o 64 v
+        let[@inline] e m o v = Rt.set_struct_field Flatbuffers.Primitives.TInt m o 136 v
+        let f m o i v =
+          if i < 0 || i >= 2 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TLong m o (144 + i * 8) v
+      end
     end
 
     (* Struct MyGame.Example.LargeArrayStruct (//arrays_test.fbs) *)
@@ -568,6 +662,14 @@ end = struct
       val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val d : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.UByte.t -> unit
+        val e : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Float.t -> unit
+        val f : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Bool.t -> unit
+        val h : 'b Rt.mut -> ('b, t) Rt.fb -> int -> TestEnum.t -> unit
+      end
     end = struct
       type t = (Rt.UByte.t array * Rt.Float.t array * Rt.Bool.t array * (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array) array * Rt.Byte.t array)
 
@@ -610,6 +712,21 @@ end = struct
       }
 
       let pack (obj : obj) = (obj.d, obj.e, obj.f, Array.map NestedStruct.pack obj.g, obj.h)
+
+      module Mutate = struct
+        let d m o i v =
+          if i < 0 || i >= 64 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TUByte m o (0 + i * 1) v
+        let e m o i v =
+          if i < 0 || i >= 64 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TFloat m o (64 + i * 4) v
+        let f m o i v =
+          if i < 0 || i >= 64 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TBool m o (320 + i * 1) v
+        let h m o i v =
+          if i < 0 || i >= 64 then Stdlib.invalid_arg "index out of bounds";
+          Rt.set_struct_field Flatbuffers.Primitives.TByte m o (2432 + i * 1) v
+      end
     end
 
     (* Table MyGame.Example.ArrayTable (//arrays_test.fbs) *)
@@ -622,6 +739,7 @@ end = struct
 
       val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
       val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -655,6 +773,7 @@ end = struct
 
       let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "ARRT"
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+      let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
       let verify ?options ?size_prefixed ?off p b =
         Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"ARRT" p b Verify.table_array_table__0
       let root_verified ?options ?size_prefixed ?off p b =

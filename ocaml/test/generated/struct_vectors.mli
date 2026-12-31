@@ -27,6 +27,13 @@ module rec Triple : sig
   val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
+
+  (** Overwrite a field in place. *)
+  module Mutate : sig
+    val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
+    val b : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
+    val c : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
+  end
 end
 
 (* Struct Vec3 (//struct_vectors.fbs) *)
@@ -50,6 +57,13 @@ and Vec3 : sig
   val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
+
+  (** Overwrite a field in place. *)
+  module Mutate : sig
+    val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+    val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+    val z : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+  end
 end
 
 (* Table Root (//struct_vectors.fbs) *)
@@ -63,6 +77,7 @@ and Root : sig
   val extension : string option
   val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -96,4 +111,10 @@ and Root : sig
   val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+  (** Overwrite a field in place, or return [false] if the table does not
+      store it. *)
+  module Mutate : sig
+    val d : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+  end
 end

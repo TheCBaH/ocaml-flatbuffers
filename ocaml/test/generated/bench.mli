@@ -30,6 +30,14 @@ module rec BenchmarksFlatbuffers : sig
     val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
+
+    (** Overwrite a field in place. *)
+    module Mutate : sig
+      val id : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.ULong.t -> unit
+      val count : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
+      val prefix : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Byte.t -> unit
+      val length : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UInt.t -> unit
+    end
   end
 
   (* Enum benchmarks_flatbuffers.Enum (//bench.fbs) *)
@@ -76,6 +84,13 @@ module rec BenchmarksFlatbuffers : sig
     val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
+
+    (** Overwrite a field in place. *)
+    module Mutate : sig
+      val time : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
+      val ratio : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+      val size : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UShort.t -> unit
+    end
   end
 
   (* Table benchmarks_flatbuffers.FooBar (//bench.fbs) *)
@@ -87,6 +102,7 @@ module rec BenchmarksFlatbuffers : sig
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -120,6 +136,13 @@ module rec BenchmarksFlatbuffers : sig
     val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val rating : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val postfix : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UByte.t -> bool
+    end
   end
 
   (* Table benchmarks_flatbuffers.FooBarContainer (//bench.fbs) *)
@@ -133,6 +156,7 @@ module rec BenchmarksFlatbuffers : sig
     val extension : string option
     val identifier : string option
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -166,5 +190,12 @@ module rec BenchmarksFlatbuffers : sig
     val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val initialized : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Bool.t -> bool
+      val fruit : 'b Rt.mut -> ('b, t) Rt.fb -> Enum.t -> bool
+    end
   end
 end (* BenchmarksFlatbuffers *)

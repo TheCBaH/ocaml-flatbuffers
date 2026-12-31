@@ -39,6 +39,7 @@ module rec MyGame : sig
 
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -90,6 +91,19 @@ module rec MyGame : sig
     val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val d0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val f0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    end
   end
 end = struct
   (* Table MyGame.MonsterExtra (//monster_extra.fbs) *)
@@ -102,6 +116,7 @@ end = struct
 
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -153,6 +168,19 @@ end = struct
     val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val d0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val f0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    end
   end = struct
     type t
 
@@ -162,6 +190,7 @@ end = struct
 
     let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "MONE"
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
     let verify ?options ?size_prefixed ?off p b =
       Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"MONE" p b Verify.table_monster_extra__0
     let root_verified ?options ?size_prefixed ?off p b =
@@ -266,6 +295,17 @@ end = struct
       let t = match dvec' with None -> t | Some off -> Builder.add_dvec off t in
       let t = match fvec' with None -> t | Some off -> Builder.add_fvec off t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] d0 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 4 v
+      let[@inline] d1 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 6 v
+      let[@inline] d2 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 8 v
+      let[@inline] d3 m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 10 v
+      let[@inline] f0 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 12 v
+      let[@inline] f1 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 14 v
+      let[@inline] f2 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 16 v
+      let[@inline] f3 m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 18 v
+    end
   end
 end (* MyGame *)
 end

@@ -229,6 +229,26 @@ B.map b (fun () ->
 let encoded = B.finish Flatbuffers.Primitives.Bytes b
 ```
 
+### In-place mutation
+
+Scalar fields can be overwritten without rebuilding. `root_mut` takes a
+`Primitives.Mutable.t`, so only `Bytes`, `Bigstringaf` and `DataView` buffers can
+be written; a `String` does not type check.
+
+```ocaml
+let (Rt.Mut_root (m, monster)) =
+  Monster.root_mut Flatbuffers.Primitives.Mutable.Bytes buf
+in
+if not (Monster.Mutate.hp m monster 80) then prerr_endline "hp is not stored"
+```
+
+The setter of a table field returns `false` when the field is absent, which
+includes a scalar left at its default unless the builder had `force_defaults`.
+Struct fields and fixed-array elements are always present. Read through the same
+handle with `Rt.read_only m`. Union tags and key fields have no setters, and
+vector elements cannot be overwritten. Offsets that refer to one object see the
+same change, and the buffer is not verified: check untrusted input first.
+
 ## Verification
 
 ### Trust model

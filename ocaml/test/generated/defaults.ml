@@ -45,6 +45,7 @@ module rec Defaults : sig
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -120,6 +121,29 @@ module rec Defaults : sig
   val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+  (** Overwrite a field in place, or return [false] if the table does not
+      store it. *)
+  module Mutate : sig
+    val f_zero : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_integral : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_small : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_tenth : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_large : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_nan : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_neg_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val d_zero : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_integral : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_small : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_tenth : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_full : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_large : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_huge : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_nan : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_neg_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+  end
 end = struct
   type t
 
@@ -128,6 +152,7 @@ end = struct
   module Vector64 = Rt.Ref64.Vector
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
   let verify ?options ?size_prefixed ?off p b =
     Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_defaults__0
   let root_verified ?options ?size_prefixed ?off p b =
@@ -286,6 +311,27 @@ end = struct
     let t = Builder.add_d_inf obj.d_inf t in
     let t = Builder.add_d_neg_inf obj.d_neg_inf t in
     Builder.finish t
+
+  module Mutate = struct
+    let[@inline] f_zero m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 4 v
+    let[@inline] f_integral m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 6 v
+    let[@inline] f_small m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 8 v
+    let[@inline] f_tenth m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 10 v
+    let[@inline] f_large m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 12 v
+    let[@inline] f_nan m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 14 v
+    let[@inline] f_inf m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 16 v
+    let[@inline] f_neg_inf m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 18 v
+    let[@inline] d_zero m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 20 v
+    let[@inline] d_integral m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 22 v
+    let[@inline] d_small m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 24 v
+    let[@inline] d_tenth m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 26 v
+    let[@inline] d_full m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 28 v
+    let[@inline] d_large m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 30 v
+    let[@inline] d_huge m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 32 v
+    let[@inline] d_nan m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 34 v
+    let[@inline] d_inf m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 36 v
+    let[@inline] d_neg_inf m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 38 v
+  end
 end
 end
 

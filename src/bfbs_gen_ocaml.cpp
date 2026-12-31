@@ -168,7 +168,7 @@ std::set<std::string> OCamlKeywords() {
            // Generator-synthesized identifiers (snake_case — fields/functions)
            "obj", "unpack", "pack", "to_string", "extension", "identifier",
            "root", "finish_buf", "has_identifier", "lookup_by_key",
-           "finish_view", "verify", "root_verified", "create", "default_obj",
+           "finish_view", "verify", "root_verified", "root_mut", "create", "default_obj",
            // Modules the generated code refers to
            "Array", "Flatbuffers", "Int64", "List", "Option", "Stdlib", "String",
            // Generator-synthesized identifiers (UpperCamel — modules)
@@ -1065,6 +1065,14 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
             "let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = " +
             RuntimeNS + ".get_root p b ~size_prefixed ~off\n";
 
+    intf += indent +
+            "val root_mut : ?size_prefixed:bool -> ?off:int -> 'a "
+            "Flatbuffers.Primitives.Mutable.t -> 'a -> t " +
+            RuntimeNS + ".mut_root\n";
+    impl += indent +
+            "let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = " +
+            RuntimeNS + ".get_mut_root w b ~size_prefixed ~off\n";
+
     if (!options_.ocaml_no_verifier) {
       GenerateRootVerify(object, indent, identifier, intf, impl);
     }
@@ -1606,6 +1614,58 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     if (!options_.ocaml_no_object_api) {
       GenerateObjectApi(object, level, intf, impl);
     }
+
+    // Last, so that the module's name shadows nothing generated above.
+    GenerateMutators(object, level, intf, impl);
+  }
+
+  // In-place writes of the scalars stored in a table or struct. Union tags and
+  // keys are left out: changing one breaks typing or lookup.
+  void GenerateMutators(const r::Object *object, int level, std::string &intf,
+                        std::string &impl) {
+    const std::string indent = Indent(level);
+    const std::string body = Indent(level + 1);
+    const std::string obj_name = object->name()->str();
+    const bool is_struct = object->is_struct();
+    std::string sigs, fns;
+    ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
+      if (field->deprecated() || field->key()) return;
+      const auto type = field->type();
+      const bool is_array = is_struct && type->base_type() == r::Array;
+      const auto base = is_array ? type->element() : type->base_type();
+      if (!IsScalar(base) || base == r::UType) return;
+      const std::string name = namer_.Function(namer_.Field(*field));
+      const std::string value =
+          GenerateIntfNs(type, obj_name, is_array) + ".t";
+      const std::string ty =
+          "Flatbuffers.Primitives.T" + std::string(r::EnumNameBaseType(base));
+      const std::string offset = NumToString(field->offset());
+      sigs += body + "val " + name + " : 'b " + RuntimeNS +
+              ".mut -> ('b, t) " + RuntimeNS + ".fb -> " +
+              (is_array ? "int -> " : "") + value + " -> " +
+              (is_struct ? "unit" : "bool") + "\n";
+      if (is_array) {
+        fns += body + "let " + name + " m o i v =\n" + body +
+               "  if i < 0 || i >= " + NumToString(type->fixed_length()) +
+               " then Stdlib.invalid_arg \"index out of bounds\";\n" + body +
+               "  " + RuntimeNS + ".set_struct_field " + ty + " m o (" + offset +
+               " + i * " + NumToString(type->element_size()) + ") v\n";
+      } else {
+        fns += body + "let[@inline] " + name + " m o v = " + RuntimeNS +
+               (is_struct ? ".set_struct_field " : ".set_table_field ") + ty +
+               " m o " + offset + " v\n";
+      }
+    });
+    if (sigs.empty()) return;
+    const std::string doc =
+        is_struct
+            ? "(** Overwrite a field in place. *)\n"
+            : "(** Overwrite a field in place, or return [false] if the table "
+              "does not\n" +
+                  indent + "    store it. *)\n";
+    intf += "\n" + indent + doc + indent + "module Mutate : sig\n" + sigs +
+            indent + "end\n";
+    impl += "\n" + indent + "module Mutate = struct\n" + fns + indent + "end\n";
   }
 
   // A whole table in one call, over the `Builder` functions. Arguments are

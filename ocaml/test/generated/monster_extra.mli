@@ -19,6 +19,7 @@ module rec MyGame : sig
     val identifier : string option
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -70,5 +71,18 @@ module rec MyGame : sig
     val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val d0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val f0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    end
   end
 end (* MyGame *)

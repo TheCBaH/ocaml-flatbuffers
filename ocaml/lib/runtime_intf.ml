@@ -59,6 +59,15 @@ module type Intf = sig
   (** An offset into a builder containing data of type 't *)
   type 't wip
 
+  (** A buffer that can be written in place, holding the offsets of its
+      {!read_only} form. *)
+  type 'b mut
+
+  (** A writable buffer and offset to a root table of type 't *)
+  type 't mut_root = Mut_root : 'b mut * ('b, 't) fb -> 't mut_root
+
+  val read_only : 'b mut -> 'b buf
+
   (** Signatures *)
 
   module type VectorS = sig
@@ -196,6 +205,24 @@ module type Intf_impl = sig
   type ('b, 't) fbopt = Read.offset
   type 'a wip = Builder.offset
   type 't root = Root : 'b buf * ('b, 't) fb -> 't root
+  type 'b mut
+  type 't mut_root = Mut_root : 'b mut * ('b, 't) fb -> 't mut_root
+
+  val read_only : 'b mut -> 'b buf
+
+  val get_mut_root
+    :  ?off:int
+    -> ?size_prefixed:bool
+    -> 'a Primitives.Mutable.t
+    -> 'a
+    -> 't mut_root
+
+  (** Overwrite the scalar at [voff] of a table, or return [false] if the
+      table does not store it. *)
+  val set_table_field : 'a Primitives.ty -> 'b mut -> Read.offset -> int -> 'a -> bool
+
+  (** Overwrite the scalar at [off] of a struct. *)
+  val set_struct_field : 'a Primitives.ty -> 'b mut -> Read.offset -> int -> 'a -> unit
 
   val get_identifier : ?off:int -> ?size_prefixed:bool -> 'b Primitives.t -> 'b -> string
   val get_root : ?off:int -> ?size_prefixed:bool -> 'b Primitives.t -> 'b -> 'a root

@@ -1068,3 +1068,92 @@ let api_failures () =
   @ default_obj_failures ()
   @ enum_failures ()
 ;;
+
+(* In-place writes on a writable backing. [TypeAliases] has every scalar type. *)
+let mutation_failures name (type b) (w : b P.Mutable.t) (of_bytes : bytes -> b) =
+  let module T = M.TypeAliases in
+  let module Rt = Monster_test.Rt in
+  let p = P.Mutable.reader w in
+  let contents buf = P.get_string p buf ~off:0 ~len:(P.length p buf) in
+  let failed = ref [] in
+  let check what ok =
+    if not ok then failed := Printf.sprintf "mutate, %s: %s" name what :: !failed
+  in
+  let build ~force_defaults size_prefixed =
+    let b = Rt.Builder.create ~force_defaults () in
+    let t = T.create b in
+    of_bytes (T.finish_buf ~size_prefixed P.Bytes b t)
+  in
+  let expected : T.obj =
+    { i8 = -128
+    ; u8 = '\xfe'
+    ; i16 = -2
+    ; u16 = 65535
+    ; i32 = Int32.min_int
+    ; u32 = -2l
+    ; i64 = Int64.min_int
+    ; u64 = -3L
+    ; f32 = -0.
+    ; f64 = 0.1
+    ; v8 = [||]
+    ; vf64 = [||]
+    }
+  in
+  let write (type c) (m : c Rt.mut) (t : (c, T.t) Rt.fb) =
+    T.Mutate.
+      [ i8 m t expected.i8
+      ; u8 m t expected.u8
+      ; i16 m t expected.i16
+      ; u16 m t expected.u16
+      ; i32 m t expected.i32
+      ; u32 m t expected.u32
+      ; i64 m t expected.i64
+      ; u64 m t expected.u64
+      ; f32 m t expected.f32
+      ; f64 m t expected.f64
+      ]
+  in
+  List.iter
+    (fun size_prefixed ->
+       let buf = build ~force_defaults:true size_prefixed in
+       let (Rt.Mut_root (m, t)) = T.root_mut ~size_prefixed w buf in
+       check "stored fields are written" (List.for_all Fun.id (write m t));
+       let actual = T.unpack (Rt.read_only m) t in
+       check "values read back" (compare actual expected = 0);
+       check "sign of zero" (1. /. actual.f32 < 0.);
+       check "verify" (Result.is_ok (T.verify ~size_prefixed p buf));
+       let buf = build ~force_defaults:false size_prefixed in
+       let before = contents buf in
+       let (Rt.Mut_root (m, t)) = T.root_mut ~size_prefixed w buf in
+       check "absent fields are refused" (not (List.exists Fun.id (write m t)));
+       check "a refused write changes nothing" (contents buf = before))
+    [ false; true ];
+  (* Structs, including one inside another. *)
+  let b = Rt.Builder.create () in
+  let name_ = Rt.String.create b "n" in
+  let pos = 1., 2., 3., 4., M.Color.red, (5, 6) in
+  let monster = M.Monster.create b ~name:name_ ~pos ~hp:1 in
+  let buf = of_bytes (M.Monster.finish_buf P.Bytes b monster) in
+  let (Rt.Mut_root (m, root)) = M.Monster.root_mut w buf in
+  let view = Rt.read_only m in
+  let pos = Rt.Option.get (M.Monster.pos view root) in
+  M.Vec3.Mutate.x m pos (-1.5);
+  M.Vec3.Mutate.test1 m pos 2.5;
+  M.Vec3.Mutate.test2 m pos M.Color.blue;
+  M.Test.Mutate.b m (M.Vec3.test3 view pos) (-7);
+  check "table field" (M.Monster.Mutate.hp m root (-300));
+  check "enum field, absent" (not (M.Monster.Mutate.color m root M.Color.red));
+  let obj = M.Monster.unpack view root in
+  let expected : M.Vec3.obj =
+    { x = -1.5
+    ; y = 2.
+    ; z = 3.
+    ; test1 = 2.5
+    ; test2 = M.Color.blue
+    ; test3 = { a = 5; b = -7 }
+    }
+  in
+  check "struct fields" (obj.pos = Some expected);
+  check "hp" (obj.hp = -300);
+  List.rev !failed
+;;

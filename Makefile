@@ -55,6 +55,7 @@ test: flatc
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
 	./ocaml/test/rejected/test.sh ./$(FLATC)
 	./ocaml/test/flags/test.sh ./$(FLATC)
+	./ocaml/test/mutation/test.sh
 	./ocaml/test/cpp_oracle/test.sh ./$(FLATC)
 	./ocaml/test/interop/test.sh ./$(FLATC)
 
