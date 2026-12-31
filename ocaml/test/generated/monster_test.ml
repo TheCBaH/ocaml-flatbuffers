@@ -2934,7 +2934,9 @@ end = struct
         type t = Rt.Builder.t
 
         let start b = Rt.Builder.start_table b ~n_fields:62
-        let finish b = Rt.Builder.end_table b
+        let finish b =
+          Rt.Builder.require_slot b 3 "MyGame.Example.Monster.name";
+          Rt.Builder.end_table b
         let add_pos = Rt.Struct.push_slot Struct.set_vec3__8 32 8 0
         let add_mana = Rt.Short.(push_slot_default 1 ~default:(of_default 150L))
         let add_hp = Rt.Short.(push_slot_default 2 ~default:(of_default 100L))

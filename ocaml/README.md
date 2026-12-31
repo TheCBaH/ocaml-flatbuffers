@@ -54,6 +54,9 @@ strings. Build referenced objects before the table or vector that contains
 them, and use every returned offset only with the same builder before its next
 `finish` or `reset`.
 
+A generated `Builder.finish` raises `Invalid_argument` when a `required` field
+(string keys included) has not been added.
+
 Custom inline-struct writers can use the explicitly low-level
 `Builder.Unsafe` setters. The callback receives the start of a region already
 reserved by `create_vector_struct` or `push_slot_struct`; it must stay within

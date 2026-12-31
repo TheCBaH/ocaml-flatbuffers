@@ -26,7 +26,8 @@ let check_identifier_only () =
   let open Generated.Union_vector in
   let open UnionVector in
   let b = Rt.Builder.create () in
-  let items = Inventory.Builder.(start b |> finish) in
+  let required = Inventory.Builder.create_required_items b [||] in
+  let items = Inventory.Builder.(start b |> add_required_items required |> finish) in
   let buf = Inventory.finish_buf p b items in
   Alcotest.(check bool) "present" true (Inventory.has_identifier p buf);
   Bytes.set buf 4 '?';

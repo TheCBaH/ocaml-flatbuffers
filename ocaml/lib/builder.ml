@@ -294,6 +294,13 @@ let save_slot ~id b =
   b.cur_vtable.(id) <- b.length
 ;;
 
+let require_slot b id name =
+  let table = require_table "require_slot" b in
+  validate_slot_id "require_slot" table id;
+  if id >= b.cur_vtable_len || b.cur_vtable.(id) = 0
+  then invalid_arg ("Builder.require_slot: missing required field " ^ name)
+;;
+
 let[@inline] set_scalar t b i x = Primitives.set_scalar t !(b.buf) (current b + i) x
 let set_string b i s = Bytes.blit_string s 0 !(b.buf) (current b + i) (String.length s)
 let set_padding b i n = Bytes.fill !(b.buf) (current b + i) n '\000'

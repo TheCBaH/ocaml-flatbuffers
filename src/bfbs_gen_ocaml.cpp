@@ -1241,7 +1241,20 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
       impl += indent2 + "let start b = Rt.Builder.start_table b ~n_fields:" +
               NumToString(object->fields()->size()) + "\n";
-      impl += indent2 + "let finish b = Rt.Builder.end_table b\n";
+      std::string require;
+      ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
+        if (field->deprecated() || !field->required()) return;
+        if (IsUnionTypeField(field)) return;
+        require += Indent(level + 2) + "Rt.Builder.require_slot b " +
+                   NumToString(field->id()) + " \"" + obj_name + "." +
+                   field->name()->str() + "\";\n";
+      });
+      if (require.empty()) {
+        impl += indent2 + "let finish b = Rt.Builder.end_table b\n";
+      } else {
+        impl += indent2 + "let finish b =\n" + require + Indent(level + 2) +
+                "Rt.Builder.end_table b\n";
+      }
 
       intf += indent2 + "val start : Rt.Builder.t -> t\n";
       intf += indent2 + "val finish : t -> " + namer_.Namespace(obj_shortname) + ".t Rt.wip\n";

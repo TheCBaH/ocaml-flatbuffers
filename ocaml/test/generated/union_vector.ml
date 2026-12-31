@@ -553,7 +553,9 @@ end = struct
       type t = Rt.Builder.t
 
       let start b = Rt.Builder.start_table b ~n_fields:6
-      let finish b = Rt.Builder.end_table b
+      let finish b =
+        Rt.Builder.require_slot b 3 "UnionVector.Inventory.required_items";
+        Rt.Builder.end_table b
       type items_prepared = Rt.Builder.offset * Rt.Builder.offset
       let create_items b values =
         let tags = Array.map (function

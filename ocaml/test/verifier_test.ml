@@ -331,10 +331,9 @@ let check_bad_vtable () =
 ;;
 
 let check_missing_required () =
-  let b = Rt.Builder.create () in
-  let buf =
-    Monster.Builder.(start b |> add_hp 3 |> finish) |> Monster.finish_buf P.Bytes b
-  in
+  let buf = minimal_monster () in
+  (* The builder refuses to omit `name`, so drop it from the vtable. *)
+  Bytes.set_uint16_le buf (vtable_pos buf + 10) 0;
   let r = Monster.verify P.Bytes buf in
   check_kind "missing name" V.Missing_required_field r;
   Alcotest.(check bool) "path names the field" true (path_of r = [ V.Field "name" ])

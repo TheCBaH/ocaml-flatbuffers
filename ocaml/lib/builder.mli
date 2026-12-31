@@ -36,6 +36,10 @@ val trim : ?capacity:int -> t -> unit
     vector. *)
 val start_table : t -> n_fields:int -> t
 
+(** [require_slot b id name] raises [Invalid_argument] naming [name] unless
+    field [id] has been added to the open table. The table stays open. *)
+val require_slot : t -> int -> string -> unit
+
 (** Finish the open table and return its offset. Raises [Invalid_argument] when
     no table is open. *)
 val end_table : t -> offset

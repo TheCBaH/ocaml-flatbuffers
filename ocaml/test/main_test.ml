@@ -18,5 +18,6 @@ let () =
     ; "Struct_vector_test", Struct_vector_test.test_cases
     ; "Defaults_test", Defaults_test.test_cases
     ; "Identifier_test", Identifier_test.test_cases
+    ; "Required_test", Required_test.test_cases
     ]
 ;;

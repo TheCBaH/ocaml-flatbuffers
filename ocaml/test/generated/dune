@@ -75,3 +75,10 @@
  (targets extension_only.ml extension_only.mli)
  (mode promote)
  (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-required)
+ (deps (:schema required.fbs))
+ (targets required.ml required.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))

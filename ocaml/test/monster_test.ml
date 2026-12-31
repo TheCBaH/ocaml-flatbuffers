@@ -135,13 +135,16 @@ let check_defaults_not_written () =
   let open Fixtures.Monster_test in
   let open MyGame.Example in
   let b = Rt.Builder.create () in
+  let name = Rt.String.create b "m" in
   let buf =
-    Monster.Builder.(start b |> finish)
+    Monster.Builder.(start b |> add_name name |> finish)
     |> Monster.finish_buf Flatbuffers.Primitives.Bytes b
   in
+  let name = Rt.String.create b "m" in
   let buf' =
     Monster.Builder.(
       start b
+      |> add_name name
       |> add_hp 100
       |> add_mana 150
       |> add_color Color.blue
@@ -157,8 +160,8 @@ let check_defaults_not_written () =
 ;;
 
 let check_default_layout ?(size_prefixed = false) () =
-  let open Fixtures.Monster_test in
-  (* 0 of 62 fields populated *)
+  let open Fixtures.Monster_extra in
+  (* no fields populated, in a table without required ones *)
   let n_fields = 0 in
   let vtable_size =
     (n_fields * 2) (* vtable field offsets *)
@@ -184,12 +187,12 @@ let check_default_layout ?(size_prefixed = false) () =
   let buf_start = if size_prefixed then 4 else 0 in
   let monster_offset = monster_size - monster_inline_size in
   Bytes.set_int32_le layout buf_start (Int32.of_int monster_offset);
-  Bytes.blit_string "MONS" 0 layout (buf_start + 4) 4;
+  Bytes.blit_string "MONE" 0 layout (buf_start + 4) 4;
   if size_prefixed then Bytes.set_int32_le layout 0 (Int32.of_int monster_size);
   (* check against builder output *)
   let b = Rt.Builder.create () in
   let buf =
-    MyGame.Example.Monster.(
+    MyGame.MonsterExtra.(
       Builder.(start b |> finish)
       |> finish_buf Flatbuffers.Primitives.Bytes ~size_prefixed b)
   in
@@ -772,11 +775,13 @@ let check_union_callback_names () =
   let module E = MyGame.Example in
   let module E2 = MyGame.Example2 in
   let b = Rt.Builder.create () in
-  let child = E.Monster.Builder.(start b |> finish) in
+  let name = Rt.String.create b "child" in
+  let child = E.Monster.Builder.(start b |> add_name name |> finish) in
   let other = E2.Monster.Builder.(start b |> finish) in
   let root =
     E.Monster.Builder.(
       start b
+      |> add_name name
       |> add_test_my_game_example2_monster other
       |> add_any_unique_m2 other
       |> add_any_ambiguous_m3 child
