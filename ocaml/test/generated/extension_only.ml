@@ -62,9 +62,9 @@ module rec Root : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off

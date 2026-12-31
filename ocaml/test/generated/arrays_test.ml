@@ -487,9 +487,9 @@ end = struct
     end = struct
       type t = (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_nested_struct__0 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_nested_struct__0 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_nested_struct__0 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_nested_struct__0 end)
 
       let a_length = 2
       let[@inline] a b s i = Rt.Int.read_offset b s (0 + i * 4)
@@ -577,9 +577,9 @@ end = struct
     end = struct
       type t = (Rt.Float.t * Rt.Int.t array * Rt.Byte.t * (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array) array * Rt.Int.t * Rt.Long.t array)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 160 let minalign = 8 let set = Struct.set_array_struct__1 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 160 let minalign = 8 let set = Struct.set_array_struct__1 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 160 let minalign = 8 let set = Struct.set_array_struct__1 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 160 let minalign = 8 let set = Struct.set_array_struct__1 end)
 
       let[@inline] a b s = Rt.Float.read_offset b s 0
       let b_length = 15
@@ -673,9 +673,9 @@ end = struct
     end = struct
       type t = (Rt.UByte.t array * Rt.Float.t array * Rt.Bool.t array * (Rt.Int.t array * Rt.Byte.t * Rt.Byte.t array * Rt.Long.t array) array * Rt.Byte.t array)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 2496 let minalign = 8 let set = Struct.set_large_array_struct__2 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 2496 let minalign = 8 let set = Struct.set_large_array_struct__2 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 2496 let minalign = 8 let set = Struct.set_large_array_struct__2 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 2496 let minalign = 8 let set = Struct.set_large_array_struct__2 end)
 
       let d_length = 64
       let[@inline] d b s i = Rt.UByte.read_offset b s (0 + i * 1)
@@ -767,9 +767,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "ARRT"
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off

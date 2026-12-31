@@ -4,6 +4,9 @@
 
 module type Intf = Runtime_intf.Intf
 
+(* Functor arguments name phantom types only. *)
+[@@@warning "-34"]
+
 module Builder = Builder
 
 #define VT_SCALAR_SIGS(name_,ty_) \
@@ -81,7 +84,7 @@ type 'b vt =
 type 'b buf = Buf : 'a vt * 'a -> 'b buf
 type ('b, 't) fb = Read.offset
 type ('b, 't) fbopt = Read.offset
-type 'a wip = Builder.offset
+type 'a wip = 'a Builder.offset
 type 't root = Root : 'b buf * ('b, 't) fb -> 't root
 
 type 'b mut = Mut : 'a Primitives.Mutable.t * 'a * 'b buf -> 'b mut
@@ -354,6 +357,7 @@ module Struct = struct
   let push_slot = Builder.push_slot_struct
 
   module Vector (T : sig
+    type t
     type builder_elt
 
     val size : int
@@ -373,6 +377,7 @@ module Struct = struct
   end
 
   module Vector64 (T : sig
+    type t
     type builder_elt
 
     val size : int
@@ -410,6 +415,11 @@ module Ref = struct
     let[@inline] create b a = Builder.create_vector_ref b a
     let create_init b n f = create b (Array.init n f)
   end
+
+  module Vector_of (_ : sig
+    type t
+  end) =
+    Vector
 end
 
 module Ref64 = struct
@@ -428,6 +438,11 @@ module Ref64 = struct
     let[@inline] create b a = Builder.create_vector_ref64 b a
     let create_init b n f = create b (Array.init n f)
   end
+
+  module Vector_of (_ : sig
+    type t
+  end) =
+    Vector
 end
 
 module String = struct

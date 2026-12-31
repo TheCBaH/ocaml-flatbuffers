@@ -302,9 +302,9 @@ end = struct
   end = struct
     type t = (Rt.Int.t * Rt.Int.t)
 
-    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_point__0 end)
+    module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_point__0 end)
 
-    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_point__0 end)
+    module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_point__0 end)
 
     let create b value = Rt.Builder.create_struct Struct.set_point__0 ~size:8 ~align:4 b value
 
@@ -370,9 +370,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -392,7 +392,7 @@ end = struct
 
       let start b = Rt.Builder.start_table b ~n_fields:1
       let finish b = Rt.Builder.end_table b
-      let add_name = Rt.Ref.push_slot 0
+      let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
     end
 
     let create ?name b__ =
@@ -461,9 +461,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -655,9 +655,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "UVEC"
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
@@ -705,7 +705,7 @@ end = struct
       let finish b =
         Rt.Builder.require_slot b 3 "UnionVector.Inventory.required_items";
         Rt.Builder.end_table b
-      type items_prepared = Rt.Builder.offset * Rt.Builder.offset
+      type items_prepared = unit Rt.wip * unit Rt.wip
       let create_items b values =
         let tags = Array.map (function
           | `None_ -> Item.none
@@ -716,16 +716,16 @@ end = struct
         ) values in
         let offsets = Array.map (function
           | `None_ -> None
-          | `Sword offset -> Some offset
-          | `Spell offset -> Some offset
-          | `Label offset -> Some offset
-          | `Point offset -> Some offset
+          | `Sword offset -> Some (Rt.Builder.erase offset)
+          | `Spell offset -> Some (Rt.Builder.erase offset)
+          | `Label offset -> Some (Rt.Builder.erase offset)
+          | `Point offset -> Some (Rt.Builder.erase offset)
         ) values in
         Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
       let add_items (tags, values) t =
         let t = Rt.Ref.push_slot 0 tags t in
         Rt.Ref.push_slot 1 values t
-      type required_items_prepared = Rt.Builder.offset * Rt.Builder.offset
+      type required_items_prepared = unit Rt.wip * unit Rt.wip
       let create_required_items b values =
         let tags = Array.map (function
           | `None_ -> Item.none
@@ -736,19 +736,19 @@ end = struct
         ) values in
         let offsets = Array.map (function
           | `None_ -> None
-          | `Sword offset -> Some offset
-          | `Spell offset -> Some offset
-          | `Label offset -> Some offset
-          | `Point offset -> Some offset
+          | `Sword offset -> Some (Rt.Builder.erase offset)
+          | `Spell offset -> Some (Rt.Builder.erase offset)
+          | `Label offset -> Some (Rt.Builder.erase offset)
+          | `Point offset -> Some (Rt.Builder.erase offset)
         ) values in
         Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
       let add_required_items (tags, values) t =
         let t = Rt.Ref.push_slot 2 tags t in
         Rt.Ref.push_slot 3 values t
-      let add_featured_sword = Rt.Ref.push_union 4 5 Item.sword
-      let add_featured_spell = Rt.Ref.push_union 4 5 Item.spell
-      let add_featured_label = Rt.Ref.push_union 4 5 Item.label
-      let add_featured_point = Rt.Ref.push_union 4 5 Item.point
+      let add_featured_sword v__ t__ = Rt.Ref.push_union 4 5 Item.sword v__ t__
+      let add_featured_spell v__ t__ = Rt.Ref.push_union 4 5 Item.spell v__ t__
+      let add_featured_label v__ t__ = Rt.Ref.push_union 4 5 Item.label v__ t__
+      let add_featured_point v__ t__ = Rt.Ref.push_union 4 5 Item.point v__ t__
     end
 
     let create ?items ~required_items ?featured b__ =
@@ -800,10 +800,10 @@ end = struct
       ) obj.required_items) in
       let featured' = match obj.featured with
         | `None_ -> None
-        | `Sword x -> Some (`Sword, Sword.pack b__ x)
-        | `Spell x -> Some (`Spell, Spell.pack b__ x)
-        | `Label x -> Some (`Label, Rt.String.create b__ x)
-        | `Point x -> Some (`Point, Point.create b__ (Point.pack x))
+        | `Sword x -> Some (`Sword (Sword.pack b__ x))
+        | `Spell x -> Some (`Spell (Spell.pack b__ x))
+        | `Label x -> Some (`Label (Rt.String.create b__ x))
+        | `Point x -> Some (`Point (Point.create b__ (Point.pack x)))
         | `Unknown tag__ -> invalid_arg ("UnionVector.Item: cannot pack unknown union tag " ^ string_of_int tag__)
       in
       let t = Builder.start b__ in
@@ -811,10 +811,10 @@ end = struct
       let t = Builder.add_required_items required_items' t in
       let t = match featured' with
         | None -> t
-        | Some (`Sword, off) -> Builder.add_featured_sword off t
-        | Some (`Spell, off) -> Builder.add_featured_spell off t
-        | Some (`Label, off) -> Builder.add_featured_label off t
-        | Some (`Point, off) -> Builder.add_featured_point off t
+        | Some (`Sword off) -> Builder.add_featured_sword off t
+        | Some (`Spell off) -> Builder.add_featured_spell off t
+        | Some (`Label off) -> Builder.add_featured_label off t
+        | Some (`Point off) -> Builder.add_featured_point off t
       in
       Builder.finish t
   end

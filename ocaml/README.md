@@ -121,10 +121,12 @@ caches; like `reset`, it requires an idle builder.
 
 ### Low-level builder
 
-`Flatbuffers.Runtime.Builder`, which the generated code is written against,
-has constructors for tables, vectors and strings, for messages built without a
-schema. Its builders are a different type from the abstract `Rt.Builder.t` of a
-generated module, so the two cannot be mixed.
+`Flatbuffers.Runtime.Builder`, which the generated code is written against and
+reaches as `Rt.Builder`, has constructors for tables, vectors and strings, for
+messages built without a schema. A `'a Builder.offset` is the same type as
+`'a Rt.wip`, so hand-built objects can be added to generated tables. These
+constructors cannot know what they build: the result takes any type, and
+keeping it right is up to the caller.
 
 Custom inline-struct writers can use the explicitly low-level
 `Unsafe` setters. The callback receives the start of a region already

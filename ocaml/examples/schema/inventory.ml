@@ -162,9 +162,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -187,7 +187,7 @@ end = struct
       let finish b =
         Rt.Builder.require_slot b 0 "Demo.Item.name";
         Rt.Builder.end_table b
-      let add_name = Rt.Ref.push_slot 0
+      let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
       let add_count = Rt.Int.(push_slot_default 1 ~default:(of_default 1L))
     end
 
@@ -267,9 +267,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "INVT"
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
@@ -292,9 +292,9 @@ end = struct
 
       let start b = Rt.Builder.start_table b ~n_fields:3
       let finish b = Rt.Builder.end_table b
-      let add_owner = Rt.Ref.push_slot 0
-      let add_items = Rt.Ref.push_slot 1
-      let add_icon = Rt.Ref.push_slot 2
+      let add_owner v__ t__ = Rt.Ref.push_slot 0 v__ t__
+      let add_items v__ t__ = Rt.Ref.push_slot 1 v__ t__
+      let add_icon v__ t__ = Rt.Ref.push_slot 2 v__ t__
     end
 
     let create ?owner ?items ?icon b__ =

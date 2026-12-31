@@ -68,9 +68,9 @@ module rec Triple : sig
 end = struct
   type t = (Rt.Short.t * Rt.Short.t * Rt.Short.t)
 
-  module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 6 let minalign = 2 let set = Struct.set_triple__0 end)
+  module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 6 let minalign = 2 let set = Struct.set_triple__0 end)
 
-  module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 6 let minalign = 2 let set = Struct.set_triple__0 end)
+  module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 6 let minalign = 2 let set = Struct.set_triple__0 end)
 
   let[@inline] a b s = Rt.Short.read_offset b s 0
   let[@inline] b b s = Rt.Short.read_offset b s 2
@@ -133,9 +133,9 @@ and Vec3 : sig
 end = struct
   type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
 
-  module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__1 end)
+  module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__1 end)
 
-  module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__1 end)
+  module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__1 end)
 
   let[@inline] x b s = Rt.Float.read_offset b s 0
   let[@inline] y b s = Rt.Float.read_offset b s 4
@@ -219,9 +219,9 @@ and Root : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -245,9 +245,9 @@ end = struct
     let start b = Rt.Builder.start_table b ~n_fields:4
     let finish b = Rt.Builder.end_table b
     let add_d = Rt.Double.(push_slot_default 0 ~default:(of_default 0.0))
-    let add_triples = Rt.Ref.push_slot 1
-    let add_vecs = Rt.Ref.push_slot 2
-    let add_vecs64 = Rt.Ref64.push_slot 3
+    let add_triples v__ t__ = Rt.Ref.push_slot 1 v__ t__
+    let add_vecs v__ t__ = Rt.Ref.push_slot 2 v__ t__
+    let add_vecs64 v__ t__ = Rt.Ref64.push_slot 3 v__ t__
   end
 
   let create ?(d = Rt.Double.of_default 0.0) ?triples ?vecs ?vecs64 b__ =

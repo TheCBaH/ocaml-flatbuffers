@@ -23,6 +23,9 @@ No version has been released. Breaking changes are relative to commit
 
 #### Generated code
 
+- `Rt` is `Flatbuffers.Runtime` in every module, so builders, offsets and vector
+  types are shared between schemas. Code that treated the `Rt` of each module as
+  distinct must change.
 - `[ubyte]` fields are `string` in `obj` types.
 - Union `obj` types have a new `` `Unknown of int `` variant for tags the schema
   does not declare, which `pack` rejects. Exhaustive matches must handle it.
@@ -41,6 +44,11 @@ No version has been released. Breaking changes are relative to commit
 
 #### Runtime
 
+- `Flatbuffers.Runtime` keeps offsets abstract: `fb` and `fbopt` are no longer
+  `int`, and `Builder.offset` takes a parameter, `'a Builder.offset`, the same
+  type as `'a Rt.wip`. Write `_ Builder.offset` in annotations.
+  `Builder.erase` forgets it, to mix members in a union vector.
+- Bindings generated earlier do not compile against this runtime.
 - `Builder.create_vector_struct` and `create_vector64_struct` require `~align`,
   which must be a power of two.
 - A generated `finish` raises `Invalid_argument` when a `required` field is

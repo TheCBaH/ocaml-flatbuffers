@@ -293,9 +293,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -647,9 +647,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -688,8 +688,8 @@ end = struct
       let add_flags = Rt.UInt.(push_slot_default 0 ~default:(of_default 0L))
       let add_scope = Rt.Byte.(push_slot_default 1 ~default:(of_default 0L))
       let add_perm = Rt.UByte.(push_slot_default 2 ~default:(of_default 0L))
-      let add_item_all = Rt.Ref.push_union 3 4 Item.all_
-      type items_prepared = Rt.Builder.offset * Rt.Builder.offset
+      let add_item_all v__ t__ = Rt.Ref.push_union 3 4 Item.all_ v__ t__
+      type items_prepared = unit Rt.wip * unit Rt.wip
       let create_items b values =
         let tags = Array.map (function
           | `None_ -> Item.none
@@ -697,7 +697,7 @@ end = struct
         ) values in
         let offsets = Array.map (function
           | `None_ -> None
-          | `All offset -> Some offset
+          | `All offset -> Some (Rt.Builder.erase offset)
         ) values in
         Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
       let add_items (tags, values) t =
@@ -743,7 +743,7 @@ end = struct
     let pack b__ (obj : obj) =
       let item' = match obj.item with
         | `None_ -> None
-        | `All x -> Some (`All, Thing.pack b__ x)
+        | `All x -> Some (`All (Thing.pack b__ x))
         | `Unknown tag__ -> invalid_arg ("Enums.Item: cannot pack unknown union tag " ^ string_of_int tag__)
       in
       let items' = if Array.length obj.items = 0 then None else Some (Builder.create_items b__ (Array.map (function
@@ -757,7 +757,7 @@ end = struct
       let t = Builder.add_perm obj.perm t in
       let t = match item' with
         | None -> t
-        | Some (`All, off) -> Builder.add_item_all off t
+        | Some (`All off) -> Builder.add_item_all off t
       in
       let t = match items' with None -> t | Some off -> Builder.add_items off t in
       Builder.finish t

@@ -1135,7 +1135,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     // vector module
     if (object->is_struct()) {
       std::string struct_functor_arg =
-              " (struct type builder_elt = t let size = " +
+              " (struct type nonrec t = t type builder_elt = t let size = " +
               NumToString(object->bytesize()) + " let minalign = " +
               NumToString(object->minalign()) + " let set = Struct." +
               StructSetIdent(object) + " end)";
@@ -1162,12 +1162,13 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
               "module Vector : Rt.VectorS with type 'b elt := ('b, t) " +
               RuntimeNS + ".fb and type builder_elt := " + "t " + RuntimeNS +
               ".wip" + "\n\n";
-      impl += indent + "module Vector = " + RuntimeNS + ".Ref.Vector\n\n";
+      const std::string elt = " (struct type nonrec t = t end)\n\n";
+      impl += indent + "module Vector = " + RuntimeNS + ".Ref.Vector_of" + elt;
       intf += indent +
               "module Vector64 : Rt.VectorS with type 'b elt := ('b, t) " +
               RuntimeNS + ".fb and type builder_elt := " + "t " + RuntimeNS +
               ".wip" + "\n\n";
-      impl += indent + "module Vector64 = " + RuntimeNS + ".Ref64.Vector\n\n";
+      impl += indent + "module Vector64 = " + RuntimeNS + ".Ref64.Vector_of" + elt;
     }
 
     if (!object->is_struct()) GenerateEntryPoints(object, level, intf, impl);
@@ -1550,7 +1551,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                   " -> t -> t\n";
 
           impl += indent2 + "type " + prepared_type +
-                  " = Rt.Builder.offset * Rt.Builder.offset\n";
+                  " = unit Rt.wip * unit Rt.wip\n";
           impl += indent2 + "let create_" + fn + " b values =\n";
           impl += indent2 + "  let tags = Array.map (function\n";
           ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
@@ -1567,7 +1568,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
             if (e->union_type()->base_type() == r::None) {
               impl += " -> None\n";
             } else {
-              impl += " offset -> Some offset\n";
+              impl += " offset -> Some (Rt.Builder.erase offset)\n";
             }
           });
           impl += indent2 + "  ) values in\n";
@@ -1584,12 +1585,13 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           ForAllEnumValues(GetEnum(field->type()), [&](const r::EnumVal *e) {
             if (e->union_type()->base_type() == r::None) return;
             const auto variant_name = namer_.Variant(e->name()->str());
+            // Eta-expanded: a partial application would not generalize.
             impl += indent2 + "let add_" + namer_.Function(field_name) + "_" +
-                    variant_name + " = Rt.Ref.push_union " +
+                    variant_name + " v__ t__ = Rt.Ref.push_union " +
                     NumToString(field->id() - 1) + " " +
                     NumToString(field->id()) + " " +
                     GenerateIntfNs(field->type(), obj_ns) + "." +
-                    EnumConstant(GetEnum(field->type()), e) + "\n";
+                    EnumConstant(GetEnum(field->type()), e) + " v__ t__\n";
             intf += indent2 + "val add_" + namer_.Function(field_name) + "_" +
                     variant_name + " : " +
                     GenerateUnionBuilderType(e->union_type(), obj_ns) +
@@ -1612,9 +1614,15 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           } else {
             push_fn = ".push_slot";
           }
-          impl += indent2 + "let add_" + namer_.Function(field_name) + " = " +
+          // References are eta-expanded, to stay polymorphic.
+          const bool is_ref =
+              !IsImmediateType(field->type()) && !IsStruct(field->type());
+          const std::string args = is_ref ? " v__ t__" : "";
+          impl += indent2 + "let add_" + namer_.Function(field_name) + args +
+                  " = " +
                   GenerateImplNs(field->type(), false, is_offset64) + push_fn +
-                  repr_arg + " " + NumToString(field->id()) + default_arg + "\n";
+                  repr_arg + " " + NumToString(field->id()) + default_arg + args +
+                  "\n";
           intf += indent2 + "val add_" + namer_.Function(field_name) + " : " +
                   GenerateBuilderType(field->type(), obj_ns) + " -> t -> t\n";
         }
@@ -2458,16 +2466,16 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           std::string pf = NsRef(rel, "pack");
           if (obj->is_struct()) {
             impl += ind + "  | `" + variant + " x -> Some (`" + variant +
-                    ", " + NsRef(rel, "create") + " b__ (" + pf +
-                    " x))\n";
+                    " (" + NsRef(rel, "create") + " b__ (" + pf +
+                    " x)))\n";
           } else {
             impl += ind + "  | `" + variant +
-                    " x -> Some (`" + variant + ", " + pf + " b__ x)\n";
+                    " x -> Some (`" + variant + " (" + pf + " b__ x))\n";
           }
         } else if (e->union_type()->base_type() == r::String) {
           impl += ind + "  | `" + variant +
-                  " x -> Some (`" + variant + ", " + RuntimeNS +
-                  ".String.create b__ x)\n";
+                  " x -> Some (`" + variant + " (" + RuntimeNS +
+                  ".String.create b__ x))\n";
         }
       });
       impl += ind + "  | " + PackUnknownTag(enum_def);
@@ -2563,7 +2571,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         const auto variant = ObjVariantName(e->name()->str());
         const auto variant_fn = namer_.Variable(e->name()->str());
         impl += ind + "  | Some (`" + variant +
-                ", off) -> Builder.add_" + fname + "_" + variant_fn +
+                " off) -> Builder.add_" + fname + "_" + variant_fn +
                 " off t\n";
       });
       impl += ind + "in\n";
@@ -2960,7 +2968,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
     impl += "module Rt = Flatbuffers.Runtime\n\n";
 
-    intf += "module Rt : Flatbuffers.Runtime.Intf\n\n";
+    intf += "module Rt = Flatbuffers.Runtime\n\n";
   }
 
   // Collect all FQ object/enum names contained within a node (recursively)

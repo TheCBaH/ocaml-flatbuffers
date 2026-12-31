@@ -131,9 +131,9 @@ and MoreDefaults : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -162,12 +162,12 @@ end = struct
 
     let start b = Rt.Builder.start_table b ~n_fields:6
     let finish b = Rt.Builder.end_table b
-    let add_ints = Rt.Ref.push_slot 0
-    let add_floats = Rt.Ref.push_slot 1
-    let add_empty_string = Rt.Ref.push_slot 2
-    let add_some_string = Rt.Ref.push_slot 3
-    let add_abcs = Rt.Ref.push_slot 4
-    let add_bools = Rt.Ref.push_slot 5
+    let add_ints v__ t__ = Rt.Ref.push_slot 0 v__ t__
+    let add_floats v__ t__ = Rt.Ref.push_slot 1 v__ t__
+    let add_empty_string v__ t__ = Rt.Ref.push_slot 2 v__ t__
+    let add_some_string v__ t__ = Rt.Ref.push_slot 3 v__ t__
+    let add_abcs v__ t__ = Rt.Ref.push_slot 4 v__ t__
+    let add_bools v__ t__ = Rt.Ref.push_slot 5 v__ t__
   end
 
   let create ?ints ?floats ?empty_string ?some_string ?abcs ?bools b__ =

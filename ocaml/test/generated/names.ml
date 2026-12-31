@@ -370,9 +370,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -460,9 +460,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -487,7 +487,7 @@ end = struct
       let finish b =
         Rt.Builder.require_slot b 0 "Names.Keyed.name";
         Rt.Builder.end_table b
-      let add_name = Rt.Ref.push_slot 0
+      let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
     end
 
     let create ~name b__ =
@@ -563,9 +563,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -811,9 +811,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "a\"\\b"
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
@@ -850,11 +850,11 @@ end = struct
 
       let start b = Rt.Builder.start_table b ~n_fields:7
       let finish b = Rt.Builder.end_table b
-      let add_any_b = Rt.Ref.push_union 0 1 Any.b
-      let add_any_i = Rt.Ref.push_union 0 1 Any.i
-      let add_any_o = Rt.Ref.push_union 0 1 Any.o
-      let add_any_t = Rt.Ref.push_union 0 1 Any.t
-      type many_prepared = Rt.Builder.offset * Rt.Builder.offset
+      let add_any_b v__ t__ = Rt.Ref.push_union 0 1 Any.b v__ t__
+      let add_any_i v__ t__ = Rt.Ref.push_union 0 1 Any.i v__ t__
+      let add_any_o v__ t__ = Rt.Ref.push_union 0 1 Any.o v__ t__
+      let add_any_t v__ t__ = Rt.Ref.push_union 0 1 Any.t v__ t__
+      type many_prepared = unit Rt.wip * unit Rt.wip
       let create_many b values =
         let tags = Array.map (function
           | `None_ -> Any.none
@@ -865,17 +865,17 @@ end = struct
         ) values in
         let offsets = Array.map (function
           | `None_ -> None
-          | `B offset -> Some offset
-          | `I offset -> Some offset
-          | `O offset -> Some offset
-          | `T offset -> Some offset
+          | `B offset -> Some (Rt.Builder.erase offset)
+          | `I offset -> Some (Rt.Builder.erase offset)
+          | `O offset -> Some (Rt.Builder.erase offset)
+          | `T offset -> Some (Rt.Builder.erase offset)
         ) values in
         Rt.Builder.create_union_vector Flatbuffers.Primitives.TUByte b tags offsets
       let add_many (tags, values) t =
         let t = Rt.Ref.push_slot 2 tags t in
         Rt.Ref.push_slot 3 values t
-      let add_keys = Rt.Ref.push_slot 4
-      let add_other = Rt.Ref.push_slot 5
+      let add_keys v__ t__ = Rt.Ref.push_slot 4 v__ t__
+      let add_other v__ t__ = Rt.Ref.push_slot 5 v__ t__
       let add_color = Rt.Byte.(push_slot_default 6 ~default:(of_default 0L))
     end
 
@@ -920,10 +920,10 @@ end = struct
     let pack b__ (obj : obj) =
       let any' = match obj.any with
         | `None_ -> None
-        | `B x -> Some (`B, String_.pack b__ x)
-        | `I x -> Some (`I, String_.pack b__ x)
-        | `O x -> Some (`O, String_.pack b__ x)
-        | `T x -> Some (`T, String_.pack b__ x)
+        | `B x -> Some (`B (String_.pack b__ x))
+        | `I x -> Some (`I (String_.pack b__ x))
+        | `O x -> Some (`O (String_.pack b__ x))
+        | `T x -> Some (`T (String_.pack b__ x))
         | `Unknown tag__ -> invalid_arg ("Names.Any: cannot pack unknown union tag " ^ string_of_int tag__)
       in
       let many' = if Array.length obj.many = 0 then None else Some (Builder.create_many b__ (Array.map (function
@@ -939,10 +939,10 @@ end = struct
       let t = Builder.start b__ in
       let t = match any' with
         | None -> t
-        | Some (`B, off) -> Builder.add_any_b off t
-        | Some (`I, off) -> Builder.add_any_i off t
-        | Some (`O, off) -> Builder.add_any_o off t
-        | Some (`T, off) -> Builder.add_any_t off t
+        | Some (`B off) -> Builder.add_any_b off t
+        | Some (`I off) -> Builder.add_any_i off t
+        | Some (`O off) -> Builder.add_any_o off t
+        | Some (`T off) -> Builder.add_any_t off t
       in
       let t = match many' with None -> t | Some off -> Builder.add_many off t in
       let t = match keys' with None -> t | Some off -> Builder.add_keys off t in

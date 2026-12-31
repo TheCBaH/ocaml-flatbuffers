@@ -274,9 +274,9 @@ end = struct
   end = struct
     type t = (Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t)
 
-    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
+    module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
 
-    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
+    module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
 
     let[@inline] id b s = Rt.ULong.read_offset b s 0
     let[@inline] count b s = Rt.Short.read_offset b s 8
@@ -393,9 +393,9 @@ end = struct
   end = struct
     type t = ((Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t) * Rt.Int.t * Rt.Float.t * Rt.UShort.t)
 
-    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
+    module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
 
-    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
+    module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
 
     let[@inline] parent b s = Rt.Struct.read_offset b s 0
     let[@inline] time b s = Rt.Int.read_offset b s 16
@@ -484,9 +484,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -510,7 +510,7 @@ end = struct
       let start b = Rt.Builder.start_table b ~n_fields:4
       let finish b = Rt.Builder.end_table b
       let add_sibling = Rt.Struct.push_slot Struct.set_bar__1 32 8 0
-      let add_name = Rt.Ref.push_slot 1
+      let add_name v__ t__ = Rt.Ref.push_slot 1 v__ t__
       let add_rating = Rt.Double.(push_slot_default 2 ~default:(of_default 0.0))
       let add_postfix = Rt.UByte.(push_slot_default 3 ~default:(of_default 0L))
     end
@@ -611,9 +611,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -636,10 +636,10 @@ end = struct
 
       let start b = Rt.Builder.start_table b ~n_fields:4
       let finish b = Rt.Builder.end_table b
-      let add_list = Rt.Ref.push_slot 0
+      let add_list v__ t__ = Rt.Ref.push_slot 0 v__ t__
       let add_initialized = Rt.Bool.(push_slot_default 1 ~default:(of_default false))
       let add_fruit = Rt.Short.(push_slot_default 2 ~default:(of_default 0L))
-      let add_location = Rt.Ref.push_slot 3
+      let add_location v__ t__ = Rt.Ref.push_slot 3 v__ t__
     end
 
     let create ?list ?(initialized = Rt.Bool.of_default false) ?(fruit = Rt.Short.of_default 0L) ?location b__ =

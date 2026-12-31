@@ -71,9 +71,9 @@ module rec LeafStruct : sig
 end = struct
   type t = (Rt.Int.t * Rt.Double.t)
 
-  module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__0 end)
+  module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__0 end)
 
-  module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__0 end)
+  module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__0 end)
 
   let[@inline] a b s = Rt.Int.read_offset b s 0
   let[@inline] b b s = Rt.Double.read_offset b s 8
@@ -137,9 +137,9 @@ and WrapperTable : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -159,7 +159,7 @@ end = struct
 
     let start b = Rt.Builder.start_table b ~n_fields:1
     let finish b = Rt.Builder.end_table b
-    let add_vector = Rt.Ref64.push_slot 0
+    let add_vector v__ t__ = Rt.Ref64.push_slot 0 v__ t__
   end
 
   let create ?vector b__ =
@@ -259,9 +259,9 @@ and RootTable : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -292,17 +292,17 @@ end = struct
 
     let start b = Rt.Builder.start_table b ~n_fields:11
     let finish b = Rt.Builder.end_table b
-    let add_far_vector = Rt.Ref64.push_slot 0
+    let add_far_vector v__ t__ = Rt.Ref64.push_slot 0 v__ t__
     let add_a = Rt.Int.(push_slot_default 1 ~default:(of_default 0L))
-    let add_far_string = Rt.Ref64.push_slot 2
-    let add_big_bool_vector = Rt.Ref64.push_slot 3
-    let add_big_vector = Rt.Ref64.push_slot 4
-    let add_near_string = Rt.Ref.push_slot 5
-    let add_nested_root = Rt.Ref64.push_slot 6
-    let add_far_struct_vector = Rt.Ref64.push_slot 7
-    let add_big_struct_vector = Rt.Ref64.push_slot 8
-    let add_many_vectors = Rt.Ref.push_slot 9
-    let add_forced_aligned_vector = Rt.Ref64.push_slot 10
+    let add_far_string v__ t__ = Rt.Ref64.push_slot 2 v__ t__
+    let add_big_bool_vector v__ t__ = Rt.Ref64.push_slot 3 v__ t__
+    let add_big_vector v__ t__ = Rt.Ref64.push_slot 4 v__ t__
+    let add_near_string v__ t__ = Rt.Ref.push_slot 5 v__ t__
+    let add_nested_root v__ t__ = Rt.Ref64.push_slot 6 v__ t__
+    let add_far_struct_vector v__ t__ = Rt.Ref64.push_slot 7 v__ t__
+    let add_big_struct_vector v__ t__ = Rt.Ref64.push_slot 8 v__ t__
+    let add_many_vectors v__ t__ = Rt.Ref.push_slot 9 v__ t__
+    let add_forced_aligned_vector v__ t__ = Rt.Ref64.push_slot 10 v__ t__
   end
 
   let create ?far_vector ?(a = Rt.Int.of_default 0L) ?far_string ?big_bool_vector ?big_vector ?near_string ?nested_root ?far_struct_vector ?big_struct_vector ?many_vectors ?forced_aligned_vector b__ =

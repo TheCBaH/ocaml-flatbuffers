@@ -195,15 +195,14 @@ module type Intf_impl = sig
   (* builder with same scalar types *)
   module Builder = Builder
 
-  (* Buffers and offsets are abstract to generated code. Non-scalar types are
-      represented as offsets. Phantom param for safety in generated code *)
+  (* Non-scalar types are represented as offsets, abstract so that the phantom
+     parameters are checked between generated modules. The operations here
+     return offsets of any type: generated signatures pin them down. *)
 
   type 'b buf
-
-  (* type offset *)
-  type ('b, 't) fb = Read.offset
-  type ('b, 't) fbopt = Read.offset
-  type 'a wip = Builder.offset
+  type ('b, 't) fb [@@immediate]
+  type ('b, 't) fbopt [@@immediate]
+  type 'a wip = 'a Builder.offset
   type 't root = Root : 'b buf * ('b, 't) fb -> 't root
   type 'b mut
   type 't mut_root = Mut_root : 'b mut * ('b, 't) fb -> 't mut_root
@@ -219,26 +218,26 @@ module type Intf_impl = sig
 
   (** Overwrite the scalar at [voff] of a table, or return [false] if the
       table does not store it. *)
-  val set_table_field : 'a Primitives.ty -> 'b mut -> Read.offset -> int -> 'a -> bool
+  val set_table_field : 'a Primitives.ty -> 'b mut -> ('b, 't) fb -> int -> 'a -> bool
 
   (** Overwrite the scalar at [off] of a struct. *)
-  val set_struct_field : 'a Primitives.ty -> 'b mut -> Read.offset -> int -> 'a -> unit
+  val set_struct_field : 'a Primitives.ty -> 'b mut -> ('b, 't) fb -> int -> 'a -> unit
 
   val get_identifier : ?off:int -> ?size_prefixed:bool -> 'b Primitives.t -> 'b -> string
   val get_root : ?off:int -> ?size_prefixed:bool -> 'b Primitives.t -> 'b -> 'a root
-  val get_nested_root : 'b buf -> Read.offset -> 'a root
-  val get_nested_root64 : 'b buf -> Read.offset -> 'a root
-  val get_flexbuffer_root : 'b buf -> Read.offset -> Flexbuffers.t
-  val create_nested_vector : Builder.t -> bytes -> Builder.offset
-  val lookup_by_key_ref : 'b buf -> Read.offset -> (Read.offset -> int) -> Read.offset
+  val get_nested_root : 'b buf -> ('b, 'v) fb -> 'a root
+  val get_nested_root64 : 'b buf -> ('b, 'v) fb -> 'a root
+  val get_flexbuffer_root : 'b buf -> ('b, 'v) fb -> Flexbuffers.t
+  val create_nested_vector : Builder.t -> bytes -> 'a wip
+  val lookup_by_key_ref : 'b buf -> ('b, 'v) fb -> (('b, 't) fb -> int) -> ('b, 't) fbopt
 
   val lookup_by_key_struct
     :  size:int
     -> minalign:int
     -> 'b buf
-    -> Read.offset
-    -> (Read.offset -> int)
-    -> Read.offset
+    -> ('b, 'v) fb
+    -> (('b, 't) fb -> int)
+    -> ('b, 't) fbopt
 
   module type VectorS = sig
     type t
@@ -286,10 +285,10 @@ module type Intf_impl = sig
     type t
     type default
 
-    val read_offset : 'b buf -> Read.offset -> int -> t
-    val read_table_default : 'b buf -> Read.offset -> int -> default:t -> t
-    val read_table : 'b buf -> Read.offset -> int -> t
-    val read_table_opt : 'b buf -> Read.offset -> int -> t option
+    val read_offset : 'b buf -> ('b, 's) fb -> int -> t
+    val read_table_default : 'b buf -> ('b, 's) fb -> int -> default:t -> t
+    val read_table : 'b buf -> ('b, 's) fb -> int -> t
+    val read_table_opt : 'b buf -> ('b, 's) fb -> int -> t option
     val push_slot : int -> t -> Builder.t -> Builder.t
     val push_slot_default : int -> default:t -> t -> Builder.t -> Builder.t
     val of_default : default -> t
@@ -303,10 +302,10 @@ module type Intf_impl = sig
     type t
     type default
 
-    val read_offset : 'b buf -> Read.offset -> int -> t
-    val read_table_default : 'b buf -> Read.offset -> int -> default:t -> t
-    val read_table : 'b buf -> Read.offset -> int -> t
-    val read_table_opt : 'b buf -> Read.offset -> int -> t option
+    val read_offset : 'b buf -> ('b, 's) fb -> int -> t
+    val read_table_default : 'b buf -> ('b, 's) fb -> int -> default:t -> t
+    val read_table : 'b buf -> ('b, 's) fb -> int -> t
+    val read_table_opt : 'b buf -> ('b, 's) fb -> int -> t option
     val push_slot : int -> t -> Builder.t -> Builder.t
     val push_slot_default : int -> default:t -> t -> Builder.t -> Builder.t
     val of_default : default -> t
@@ -340,10 +339,10 @@ module type Intf_impl = sig
   module Double : ScalarS with type default := float and type t = Primitives.T.double
 
   module Struct : sig
-    val read_offset : 'b buf -> Read.offset -> int -> Read.offset
-    val read_table : 'b buf -> Read.offset -> int -> Read.offset
-    val read_table_opt : 'b buf -> Read.offset -> int -> Read.offset
-    val read_union : 'b buf -> Read.offset -> int -> Read.offset
+    val read_offset : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fb
+    val read_table : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fb
+    val read_table_opt : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fbopt
+    val read_union : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fb
 
     val push_slot
       :  (Builder.t -> int -> 'a -> unit)
@@ -355,39 +354,71 @@ module type Intf_impl = sig
       -> Builder.t
 
     module Vector (T : sig
+        type t
         type builder_elt
 
         val size : int
         val minalign : int
         val set : Builder.t -> int -> builder_elt -> unit
-      end) : VectorS with type 'b elt := Read.offset and type builder_elt := T.builder_elt
+      end) :
+      VectorS with type 'b elt := ('b, T.t) fb and type builder_elt := T.builder_elt
 
     module Vector64 (T : sig
+        type t
         type builder_elt
 
         val size : int
         val minalign : int
         val set : Builder.t -> int -> builder_elt -> unit
-      end) : VectorS with type 'b elt := Read.offset and type builder_elt := T.builder_elt
+      end) :
+      VectorS with type 'b elt := ('b, T.t) fb and type builder_elt := T.builder_elt
   end
 
   module Ref : sig
-    val read_table : 'b buf -> Read.offset -> int -> Read.offset
-    val read_table_opt : 'b buf -> Read.offset -> int -> Read.offset
-    val push_slot : int -> Builder.offset -> Builder.t -> Builder.t
-    val push_union : int -> int -> UByte.t -> Builder.offset -> Builder.t -> Builder.t
+    val read_table : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fb
+    val read_table_opt : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fbopt
+    val push_slot : int -> 'a wip -> Builder.t -> Builder.t
+    val push_union : int -> int -> UByte.t -> 'a wip -> Builder.t -> Builder.t
 
-    module Vector :
-      VectorS with type 'b elt := Read.offset and type builder_elt := Builder.offset
+    (** Elements of any type, as in vectors of unions. *)
+    module Vector : sig
+      val length : 'b buf -> ('b, 's) fb -> int
+      val get : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fb
+      val iter : 'b buf -> (('b, 'u) fb -> unit) -> ('b, 's) fb -> unit
+      val to_list : 'b buf -> ('b, 's) fb -> ('b, 'u) fb list
+      val to_array : 'b buf -> ('b, 's) fb -> ('b, 'u) fb array
+      val to_seq : 'b buf -> ('b, 's) fb -> ('b, 'u) fb Seq.t
+      val create : Builder.t -> 'a wip array -> 'v wip
+      val create_init : Builder.t -> int -> (int -> 'a wip) -> 'v wip
+    end
+
+    (** A vector of the tables of one type. *)
+    module Vector_of (T : sig
+        type t
+      end) : VectorS with type 'b elt := ('b, T.t) fb and type builder_elt := T.t wip
   end
 
   module Ref64 : sig
-    val read_table : 'b buf -> Read.offset -> int -> Read.offset
-    val read_table_opt : 'b buf -> Read.offset -> int -> Read.offset
-    val push_slot : int -> Builder.offset -> Builder.t -> Builder.t
+    val read_table : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fb
+    val read_table_opt : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fbopt
+    val push_slot : int -> 'a wip -> Builder.t -> Builder.t
 
-    module Vector :
-      VectorS with type 'b elt := Read.offset and type builder_elt := Builder.offset
+    (** Elements of any type, as in vectors of unions. *)
+    module Vector : sig
+      val length : 'b buf -> ('b, 's) fb -> int
+      val get : 'b buf -> ('b, 's) fb -> int -> ('b, 'u) fb
+      val iter : 'b buf -> (('b, 'u) fb -> unit) -> ('b, 's) fb -> unit
+      val to_list : 'b buf -> ('b, 's) fb -> ('b, 'u) fb list
+      val to_array : 'b buf -> ('b, 's) fb -> ('b, 'u) fb array
+      val to_seq : 'b buf -> ('b, 's) fb -> ('b, 'u) fb Seq.t
+      val create : Builder.t -> 'a wip array -> 'v wip
+      val create_init : Builder.t -> int -> (int -> 'a wip) -> 'v wip
+    end
+
+    (** A vector of the tables of one type. *)
+    module Vector_of (T : sig
+        type t
+      end) : VectorS with type 'b elt := ('b, T.t) fb and type builder_elt := T.t wip
   end
 
   module String : sig

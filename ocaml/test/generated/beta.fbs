@@ -1,0 +1,15 @@
+namespace Beta;
+
+table Item {
+  name: string;
+  count: int;
+}
+
+table Envelope {
+  note: string;
+  again: string;
+  values: [int];
+  item: Item;
+}
+
+root_type Envelope;

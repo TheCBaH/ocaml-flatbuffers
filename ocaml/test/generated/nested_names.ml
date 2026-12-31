@@ -256,9 +256,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -443,9 +443,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -544,9 +544,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -573,10 +573,10 @@ end = struct
 
         let start b = Rt.Builder.start_table b ~n_fields:4
         let finish b = Rt.Builder.end_table b
-        let add_local = Rt.Ref.push_slot 0
-        let add_qualified = Rt.Ref.push_slot 1
-        let add_other = Rt.Ref.push_slot 2
-        let add_partial = Rt.Ref.push_slot 3
+        let add_local v__ t__ = Rt.Ref.push_slot 0 v__ t__
+        let add_qualified v__ t__ = Rt.Ref.push_slot 1 v__ t__
+        let add_other v__ t__ = Rt.Ref.push_slot 2 v__ t__
+        let add_partial v__ t__ = Rt.Ref.push_slot 3 v__ t__
       end
 
       let create ?local ?qualified ?other ?partial b__ =

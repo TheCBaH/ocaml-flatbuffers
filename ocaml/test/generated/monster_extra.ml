@@ -184,9 +184,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "MONE"
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
@@ -224,8 +224,8 @@ end = struct
       let add_f1 = Rt.Float.(push_slot_default 5 ~default:(of_default nan))
       let add_f2 = Rt.Float.(push_slot_default 6 ~default:(of_default infinity))
       let add_f3 = Rt.Float.(push_slot_default 7 ~default:(of_default neg_infinity))
-      let add_dvec = Rt.Ref.push_slot 8
-      let add_fvec = Rt.Ref.push_slot 9
+      let add_dvec v__ t__ = Rt.Ref.push_slot 8 v__ t__
+      let add_fvec v__ t__ = Rt.Ref.push_slot 9 v__ t__
     end
 
     let create ?(d0 = Rt.Double.of_default Stdlib.nan) ?(d1 = Rt.Double.of_default Stdlib.nan) ?(d2 = Rt.Double.of_default Stdlib.infinity) ?(d3 = Rt.Double.of_default Stdlib.neg_infinity) ?(f0 = Rt.Float.of_default Stdlib.nan) ?(f1 = Rt.Float.of_default Stdlib.nan) ?(f2 = Rt.Float.of_default Stdlib.infinity) ?(f3 = Rt.Float.of_default Stdlib.neg_infinity) ?dvec ?fvec b__ =

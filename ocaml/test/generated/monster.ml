@@ -476,9 +476,9 @@ end = struct
     end = struct
       type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__0 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__0 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__0 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__0 end)
 
       let[@inline] x b s = Rt.Float.read_offset b s 0
       let[@inline] y b s = Rt.Float.read_offset b s 4
@@ -556,9 +556,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -579,7 +579,7 @@ end = struct
 
         let start b = Rt.Builder.start_table b ~n_fields:2
         let finish b = Rt.Builder.end_table b
-        let add_name = Rt.Ref.push_slot 0
+        let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
         let add_damage = Rt.Short.(push_slot_default 1 ~default:(of_default 0L))
       end
 
@@ -791,9 +791,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -825,12 +825,12 @@ end = struct
         let add_pos = Rt.Struct.push_slot Struct.set_vec3__0 12 4 0
         let add_mana = Rt.Short.(push_slot_default 1 ~default:(of_default 150L))
         let add_hp = Rt.Short.(push_slot_default 2 ~default:(of_default 100L))
-        let add_name = Rt.Ref.push_slot 3
-        let add_inventory = Rt.Ref.push_slot 5
+        let add_name v__ t__ = Rt.Ref.push_slot 3 v__ t__
+        let add_inventory v__ t__ = Rt.Ref.push_slot 5 v__ t__
         let add_color = Rt.Byte.(push_slot_default 6 ~default:(of_default 2L))
-        let add_weapons = Rt.Ref.push_slot 7
-        let add_equipped_weapon = Rt.Ref.push_union 8 9 Equipment.weapon
-        let add_path = Rt.Ref.push_slot 10
+        let add_weapons v__ t__ = Rt.Ref.push_slot 7 v__ t__
+        let add_equipped_weapon v__ t__ = Rt.Ref.push_union 8 9 Equipment.weapon v__ t__
+        let add_path v__ t__ = Rt.Ref.push_slot 10 v__ t__
       end
 
       let create ?pos ?(mana = Rt.Short.of_default 150L) ?(hp = Rt.Short.of_default 100L) ?name ?inventory ?(color = Rt.Byte.of_default 2L) ?weapons ?equipped ?path b__ =
@@ -890,7 +890,7 @@ end = struct
         let weapons' = if Array.length obj.weapons = 0 then None else Some (Weapon.Vector.create b__ (Array.map (fun x -> Weapon.pack b__ x) obj.weapons)) in
         let equipped' = match obj.equipped with
           | `None_ -> None
-          | `Weapon x -> Some (`Weapon, Weapon.pack b__ x)
+          | `Weapon x -> Some (`Weapon (Weapon.pack b__ x))
           | `Unknown tag__ -> invalid_arg ("MyGame.Sample.Equipment: cannot pack unknown union tag " ^ string_of_int tag__)
         in
         let path' = if Array.length obj.path = 0 then None else Some (Vec3.Vector.create_init b__ (Array.length obj.path) (fun i -> Vec3.pack obj.path.(i))) in
@@ -904,7 +904,7 @@ end = struct
         let t = match weapons' with None -> t | Some off -> Builder.add_weapons off t in
         let t = match equipped' with
           | None -> t
-          | Some (`Weapon, off) -> Builder.add_equipped_weapon off t
+          | Some (`Weapon off) -> Builder.add_equipped_weapon off t
         in
         let t = match path' with None -> t | Some off -> Builder.add_path off t in
         Builder.finish t

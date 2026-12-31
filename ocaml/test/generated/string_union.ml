@@ -76,9 +76,9 @@ module rec Greeting : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -98,7 +98,7 @@ end = struct
 
     let start b = Rt.Builder.start_table b ~n_fields:1
     let finish b = Rt.Builder.end_table b
-    let add_message = Rt.Ref.push_slot 0
+    let add_message v__ t__ = Rt.Ref.push_slot 0 v__ t__
   end
 
   let create ?message b__ =
@@ -230,9 +230,9 @@ and Envelope : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -253,8 +253,8 @@ end = struct
 
     let start b = Rt.Builder.start_table b ~n_fields:2
     let finish b = Rt.Builder.end_table b
-    let add_content_greeting = Rt.Ref.push_union 0 1 Content.greeting
-    let add_content_name = Rt.Ref.push_union 0 1 Content.name
+    let add_content_greeting v__ t__ = Rt.Ref.push_union 0 1 Content.greeting v__ t__
+    let add_content_name v__ t__ = Rt.Ref.push_union 0 1 Content.name v__ t__
   end
 
   let create ?content b__ =
@@ -280,15 +280,15 @@ end = struct
   let pack b__ (obj : obj) =
     let content' = match obj.content with
       | `None_ -> None
-      | `Greeting x -> Some (`Greeting, Greeting.pack b__ x)
-      | `Name x -> Some (`Name, Rt.String.create b__ x)
+      | `Greeting x -> Some (`Greeting (Greeting.pack b__ x))
+      | `Name x -> Some (`Name (Rt.String.create b__ x))
       | `Unknown tag__ -> invalid_arg ("Content: cannot pack unknown union tag " ^ string_of_int tag__)
     in
     let t = Builder.start b__ in
     let t = match content' with
       | None -> t
-      | Some (`Greeting, off) -> Builder.add_content_greeting off t
-      | Some (`Name, off) -> Builder.add_content_name off t
+      | Some (`Greeting off) -> Builder.add_content_greeting off t
+      | Some (`Name off) -> Builder.add_content_name off t
     in
     Builder.finish t
 end

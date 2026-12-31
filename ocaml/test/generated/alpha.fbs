@@ -1,0 +1,10 @@
+// Built into one message with beta.fbs: see shared_runtime_test.ml.
+namespace Alpha;
+
+table Msg {
+  title: string;
+  values: [int];
+  count: int;
+}
+
+root_type Msg;

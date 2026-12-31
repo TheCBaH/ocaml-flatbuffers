@@ -191,9 +191,9 @@ module rec Defaults : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -264,12 +264,12 @@ end = struct
     let add_d_nan = Rt.Double.(push_slot_default 15 ~default:(of_default nan))
     let add_d_inf = Rt.Double.(push_slot_default 16 ~default:(of_default infinity))
     let add_d_neg_inf = Rt.Double.(push_slot_default 17 ~default:(of_default neg_infinity))
-    let add_s_word = Rt.Ref.push_slot 18
-    let add_s_escapes = Rt.Ref.push_slot 19
-    let add_s_null = Rt.Ref.push_slot 20
-    let add_s_zero = Rt.Ref.push_slot 21
-    let add_s_empty = Rt.Ref.push_slot 22
-    let add_s_none = Rt.Ref.push_slot 23
+    let add_s_word v__ t__ = Rt.Ref.push_slot 18 v__ t__
+    let add_s_escapes v__ t__ = Rt.Ref.push_slot 19 v__ t__
+    let add_s_null v__ t__ = Rt.Ref.push_slot 20 v__ t__
+    let add_s_zero v__ t__ = Rt.Ref.push_slot 21 v__ t__
+    let add_s_empty v__ t__ = Rt.Ref.push_slot 22 v__ t__
+    let add_s_none v__ t__ = Rt.Ref.push_slot 23 v__ t__
   end
 
   let create ?(f_zero = Rt.Float.of_default 0.0) ?(f_integral = Rt.Float.of_default (-3.0)) ?(f_small = Rt.Float.of_default 9.99999993922529e-09) ?(f_tenth = Rt.Float.of_default 0.10000000149011612) ?(f_large = Rt.Float.of_default 1234567.875) ?(f_nan = Rt.Float.of_default Stdlib.nan) ?(f_inf = Rt.Float.of_default Stdlib.infinity) ?(f_neg_inf = Rt.Float.of_default Stdlib.neg_infinity) ?(d_zero = Rt.Double.of_default 0.0) ?(d_integral = Rt.Double.of_default 5.0) ?(d_small = Rt.Double.of_default 1e-08) ?(d_tenth = Rt.Double.of_default 0.1) ?(d_full = Rt.Double.of_default 3.141592653589793) ?(d_large = Rt.Double.of_default 1234567.891) ?(d_huge = Rt.Double.of_default (-1e+300)) ?(d_nan = Rt.Double.of_default Stdlib.nan) ?(d_inf = Rt.Double.of_default Stdlib.infinity) ?(d_neg_inf = Rt.Double.of_default Stdlib.neg_infinity) ?s_word ?s_escapes ?s_null ?s_zero ?s_empty ?s_none b__ =

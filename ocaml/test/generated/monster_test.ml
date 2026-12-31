@@ -1242,9 +1242,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -1312,9 +1312,9 @@ end = struct
   end = struct
     type t
 
-    module Vector = Rt.Ref.Vector
+    module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-    module Vector64 = Rt.Ref64.Vector
+    module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -1465,9 +1465,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -1487,7 +1487,7 @@ end = struct
 
         let start b = Rt.Builder.start_table b ~n_fields:1
         let finish b = Rt.Builder.end_table b
-        let add_a = Rt.Ref.push_slot 0
+        let add_a v__ t__ = Rt.Ref.push_slot 0 v__ t__
       end
 
       let create ?a b__ =
@@ -1538,9 +1538,9 @@ end = struct
     end = struct
       type t = (Rt.Int.t)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 4 let minalign = 4 let set = Struct.set_unused__5 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 4 let minalign = 4 let set = Struct.set_unused__5 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 4 let minalign = 4 let set = Struct.set_unused__5 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 4 let minalign = 4 let set = Struct.set_unused__5 end)
 
       let[@inline] a b s = Rt.Int.read_offset b s 0
 
@@ -2446,9 +2446,9 @@ end = struct
     end = struct
       type t = (Rt.UInt.t * Rt.UInt.t)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_ability__0 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_ability__0 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_ability__0 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 8 let minalign = 4 let set = Struct.set_ability__0 end)
 
       let[@inline] id b s = Rt.UInt.read_offset b s 0
       let[@inline] distance b s = Rt.UInt.read_offset b s 4
@@ -2518,9 +2518,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -2619,9 +2619,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -2646,7 +2646,7 @@ end = struct
 
         let start b = Rt.Builder.start_table b ~n_fields:3
         let finish b = Rt.Builder.end_table b
-        let add_id = Rt.Ref.push_slot 0
+        let add_id v__ t__ = Rt.Ref.push_slot 0 v__ t__
         let add_val_ = Rt.Long.(push_slot_default 1 ~default:(of_default 0L))
         let add_count = Rt.UShort.(push_slot_default 2 ~default:(of_default 0L))
       end
@@ -2716,9 +2716,9 @@ end = struct
     end = struct
       type t = (Rt.Short.t * Rt.Byte.t)
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 4 let minalign = 2 let set = Struct.set_test__1 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 4 let minalign = 2 let set = Struct.set_test__1 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 4 let minalign = 2 let set = Struct.set_test__1 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 4 let minalign = 2 let set = Struct.set_test__1 end)
 
       let[@inline] a b s = Rt.Short.read_offset b s 0
       let[@inline] b b s = Rt.Byte.read_offset b s 2
@@ -2830,9 +2830,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -2873,8 +2873,8 @@ end = struct
         let add_u64 = Rt.ULong.(push_slot_default 7 ~default:(of_default 0L))
         let add_f32 = Rt.Float.(push_slot_default 8 ~default:(of_default 0.0))
         let add_f64 = Rt.Double.(push_slot_default 9 ~default:(of_default 0.0))
-        let add_v8 = Rt.Ref.push_slot 10
-        let add_vf64 = Rt.Ref.push_slot 11
+        let add_v8 v__ t__ = Rt.Ref.push_slot 10 v__ t__
+        let add_vf64 v__ t__ = Rt.Ref.push_slot 11 v__ t__
       end
 
       let create ?(i8 = Rt.Byte.of_default 0L) ?(u8 = Rt.UByte.of_default 0L) ?(i16 = Rt.Short.of_default 0L) ?(u16 = Rt.UShort.of_default 0L) ?(i32 = Rt.Int.of_default 0L) ?(u32 = Rt.UInt.of_default 0L) ?(i64 = Rt.Long.of_default 0L) ?(u64 = Rt.ULong.of_default 0L) ?(f32 = Rt.Float.of_default 0.0) ?(f64 = Rt.Double.of_default 0.0) ?v8 ?vf64 b__ =
@@ -3423,9 +3423,9 @@ end = struct
     end = struct
       type t = ((Rt.UInt.t * Rt.UInt.t) * (Rt.Short.t * Rt.Byte.t) * (Rt.UInt.t * Rt.UInt.t))
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs__2 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs__2 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs__2 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs__2 end)
 
       let[@inline] a b s = Rt.Struct.read_offset b s 0
       let[@inline] b b s = Rt.Struct.read_offset b s 8
@@ -3494,9 +3494,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
       let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -3584,9 +3584,9 @@ end = struct
     end = struct
       type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t * Rt.Double.t * Rt.UByte.t * (Rt.Short.t * Rt.Byte.t))
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_vec3__4 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_vec3__4 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_vec3__4 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_vec3__4 end)
 
       let[@inline] x b s = Rt.Float.read_offset b s 0
       let[@inline] y b s = Rt.Float.read_offset b s 4
@@ -3652,9 +3652,9 @@ end = struct
     end = struct
       type t = (((Rt.UInt.t * Rt.UInt.t) * (Rt.Short.t * Rt.Byte.t) * (Rt.UInt.t * Rt.UInt.t)))
 
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs_of_structs__3 end)
+      module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs_of_structs__3 end)
 
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs_of_structs__3 end)
+      module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 20 let minalign = 4 let set = Struct.set_struct_of_structs_of_structs__3 end)
 
       let[@inline] a b s = Rt.Struct.read_offset b s 0
 
@@ -3936,9 +3936,9 @@ end = struct
     end = struct
       type t
 
-      module Vector = Rt.Ref.Vector
+      module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-      module Vector64 = Rt.Ref64.Vector
+      module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
       let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "MONS"
       let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
@@ -4030,18 +4030,18 @@ end = struct
         let add_pos = Rt.Struct.push_slot Struct.set_vec3__4 32 8 0
         let add_mana = Rt.Short.(push_slot_default 1 ~default:(of_default 150L))
         let add_hp = Rt.Short.(push_slot_default 2 ~default:(of_default 100L))
-        let add_name = Rt.Ref.push_slot 3
-        let add_inventory = Rt.Ref.push_slot 5
+        let add_name v__ t__ = Rt.Ref.push_slot 3 v__ t__
+        let add_inventory v__ t__ = Rt.Ref.push_slot 5 v__ t__
         let add_color = Rt.UByte.(push_slot_default 6 ~default:(of_default 8L))
-        let add_test_monster = Rt.Ref.push_union 7 8 Any.monster
-        let add_test_test_simple_table_with_enum = Rt.Ref.push_union 7 8 Any.test_simple_table_with_enum
-        let add_test_my_game_example2_monster = Rt.Ref.push_union 7 8 Any.my_game_example2_monster
-        let add_test4 = Rt.Ref.push_slot 9
-        let add_testarrayofstring = Rt.Ref.push_slot 10
-        let add_testarrayoftables = Rt.Ref.push_slot 11
-        let add_enemy = Rt.Ref.push_slot 12
-        let add_testnestedflatbuffer = Rt.Ref.push_slot 13
-        let add_testempty = Rt.Ref.push_slot 14
+        let add_test_monster v__ t__ = Rt.Ref.push_union 7 8 Any.monster v__ t__
+        let add_test_test_simple_table_with_enum v__ t__ = Rt.Ref.push_union 7 8 Any.test_simple_table_with_enum v__ t__
+        let add_test_my_game_example2_monster v__ t__ = Rt.Ref.push_union 7 8 Any.my_game_example2_monster v__ t__
+        let add_test4 v__ t__ = Rt.Ref.push_slot 9 v__ t__
+        let add_testarrayofstring v__ t__ = Rt.Ref.push_slot 10 v__ t__
+        let add_testarrayoftables v__ t__ = Rt.Ref.push_slot 11 v__ t__
+        let add_enemy v__ t__ = Rt.Ref.push_slot 12 v__ t__
+        let add_testnestedflatbuffer v__ t__ = Rt.Ref.push_slot 13 v__ t__
+        let add_testempty v__ t__ = Rt.Ref.push_slot 14 v__ t__
         let add_testbool = Rt.Bool.(push_slot_default 15 ~default:(of_default false))
         let add_testhashs32_fnv1 = Rt.Int.(push_slot_default 16 ~default:(of_default 0L))
         let add_testhashu32_fnv1 = Rt.UInt.(push_slot_default 17 ~default:(of_default 0L))
@@ -4051,35 +4051,35 @@ end = struct
         let add_testhashu32_fnv1_a = Rt.UInt.(push_slot_default 21 ~default:(of_default 0L))
         let add_testhashs64_fnv1_a = Rt.Long.(push_slot_default 22 ~default:(of_default 0L))
         let add_testhashu64_fnv1_a = Rt.ULong.(push_slot_default 23 ~default:(of_default 0L))
-        let add_testarrayofbools = Rt.Ref.push_slot 24
+        let add_testarrayofbools v__ t__ = Rt.Ref.push_slot 24 v__ t__
         let add_testf = Rt.Float.(push_slot_default 25 ~default:(of_default 3.141590118408203))
         let add_testf2 = Rt.Float.(push_slot_default 26 ~default:(of_default 3.0))
         let add_testf3 = Rt.Float.(push_slot_default 27 ~default:(of_default 0.0))
-        let add_testarrayofstring2 = Rt.Ref.push_slot 28
-        let add_testarrayofsortedstruct = Rt.Ref.push_slot 29
-        let add_flex = Rt.Ref.push_slot 30
-        let add_test5 = Rt.Ref.push_slot 31
-        let add_vector_of_longs = Rt.Ref.push_slot 32
-        let add_vector_of_doubles = Rt.Ref.push_slot 33
-        let add_parent_namespace_test = Rt.Ref.push_slot 34
-        let add_vector_of_referrables = Rt.Ref.push_slot 35
+        let add_testarrayofstring2 v__ t__ = Rt.Ref.push_slot 28 v__ t__
+        let add_testarrayofsortedstruct v__ t__ = Rt.Ref.push_slot 29 v__ t__
+        let add_flex v__ t__ = Rt.Ref.push_slot 30 v__ t__
+        let add_test5 v__ t__ = Rt.Ref.push_slot 31 v__ t__
+        let add_vector_of_longs v__ t__ = Rt.Ref.push_slot 32 v__ t__
+        let add_vector_of_doubles v__ t__ = Rt.Ref.push_slot 33 v__ t__
+        let add_parent_namespace_test v__ t__ = Rt.Ref.push_slot 34 v__ t__
+        let add_vector_of_referrables v__ t__ = Rt.Ref.push_slot 35 v__ t__
         let add_single_weak_reference = Rt.ULong.(push_slot_default 36 ~default:(of_default 0L))
-        let add_vector_of_weak_references = Rt.Ref.push_slot 37
-        let add_vector_of_strong_referrables = Rt.Ref.push_slot 38
+        let add_vector_of_weak_references v__ t__ = Rt.Ref.push_slot 37 v__ t__
+        let add_vector_of_strong_referrables v__ t__ = Rt.Ref.push_slot 38 v__ t__
         let add_co_owning_reference = Rt.ULong.(push_slot_default 39 ~default:(of_default 0L))
-        let add_vector_of_co_owning_references = Rt.Ref.push_slot 40
+        let add_vector_of_co_owning_references v__ t__ = Rt.Ref.push_slot 40 v__ t__
         let add_non_owning_reference = Rt.ULong.(push_slot_default 41 ~default:(of_default 0L))
-        let add_vector_of_non_owning_references = Rt.Ref.push_slot 42
-        let add_any_unique_m = Rt.Ref.push_union 43 44 AnyUniqueAliases.m
-        let add_any_unique_ts = Rt.Ref.push_union 43 44 AnyUniqueAliases.ts
-        let add_any_unique_m2 = Rt.Ref.push_union 43 44 AnyUniqueAliases.m2
-        let add_any_ambiguous_m1 = Rt.Ref.push_union 45 46 AnyAmbiguousAliases.m1
-        let add_any_ambiguous_m2 = Rt.Ref.push_union 45 46 AnyAmbiguousAliases.m2
-        let add_any_ambiguous_m3 = Rt.Ref.push_union 45 46 AnyAmbiguousAliases.m3
-        let add_vector_of_enums = Rt.Ref.push_slot 47
+        let add_vector_of_non_owning_references v__ t__ = Rt.Ref.push_slot 42 v__ t__
+        let add_any_unique_m v__ t__ = Rt.Ref.push_union 43 44 AnyUniqueAliases.m v__ t__
+        let add_any_unique_ts v__ t__ = Rt.Ref.push_union 43 44 AnyUniqueAliases.ts v__ t__
+        let add_any_unique_m2 v__ t__ = Rt.Ref.push_union 43 44 AnyUniqueAliases.m2 v__ t__
+        let add_any_ambiguous_m1 v__ t__ = Rt.Ref.push_union 45 46 AnyAmbiguousAliases.m1 v__ t__
+        let add_any_ambiguous_m2 v__ t__ = Rt.Ref.push_union 45 46 AnyAmbiguousAliases.m2 v__ t__
+        let add_any_ambiguous_m3 v__ t__ = Rt.Ref.push_union 45 46 AnyAmbiguousAliases.m3 v__ t__
+        let add_vector_of_enums v__ t__ = Rt.Ref.push_slot 47 v__ t__
         let add_signed_enum = Rt.Byte.(push_slot_default 48 ~default:(of_default (-1L)))
-        let add_testrequirednestedflatbuffer = Rt.Ref.push_slot 49
-        let add_scalar_key_sorted_tables = Rt.Ref.push_slot 50
+        let add_testrequirednestedflatbuffer v__ t__ = Rt.Ref.push_slot 49 v__ t__
+        let add_scalar_key_sorted_tables v__ t__ = Rt.Ref.push_slot 50 v__ t__
         let add_native_inline = Rt.Struct.push_slot Struct.set_test__1 4 2 51
         let add_long_enum_non_enum_default = Rt.ULong.(push_slot_default 52 ~default:(of_default 0L))
         let add_long_enum_normal_default = Rt.ULong.(push_slot_default 53 ~default:(of_default 2L))
@@ -4357,9 +4357,9 @@ end = struct
         let inventory' = if obj.inventory = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.inventory) in
         let test' = match obj.test with
           | `None_ -> None
-          | `Monster x -> Some (`Monster, pack b__ x)
-          | `TestSimpleTableWithEnum x -> Some (`TestSimpleTableWithEnum, TestSimpleTableWithEnum.pack b__ x)
-          | `MyGameExample2Monster x -> Some (`MyGameExample2Monster, Example2.Monster.pack b__ x)
+          | `Monster x -> Some (`Monster (pack b__ x))
+          | `TestSimpleTableWithEnum x -> Some (`TestSimpleTableWithEnum (TestSimpleTableWithEnum.pack b__ x))
+          | `MyGameExample2Monster x -> Some (`MyGameExample2Monster (Example2.Monster.pack b__ x))
           | `Unknown tag__ -> invalid_arg ("MyGame.Example.Any: cannot pack unknown union tag " ^ string_of_int tag__)
         in
         let test4' = if Array.length obj.test4 = 0 then None else Some (Test.Vector.create_init b__ (Array.length obj.test4) (fun i -> Test.pack obj.test4.(i))) in
@@ -4383,16 +4383,16 @@ end = struct
         let vector_of_non_owning_references' = if Array.length obj.vector_of_non_owning_references = 0 then None else Some (Rt.ULong.Vector.create b__ obj.vector_of_non_owning_references) in
         let any_unique' = match obj.any_unique with
           | `None_ -> None
-          | `M x -> Some (`M, pack b__ x)
-          | `Ts x -> Some (`Ts, TestSimpleTableWithEnum.pack b__ x)
-          | `M2 x -> Some (`M2, Example2.Monster.pack b__ x)
+          | `M x -> Some (`M (pack b__ x))
+          | `Ts x -> Some (`Ts (TestSimpleTableWithEnum.pack b__ x))
+          | `M2 x -> Some (`M2 (Example2.Monster.pack b__ x))
           | `Unknown tag__ -> invalid_arg ("MyGame.Example.AnyUniqueAliases: cannot pack unknown union tag " ^ string_of_int tag__)
         in
         let any_ambiguous' = match obj.any_ambiguous with
           | `None_ -> None
-          | `M1 x -> Some (`M1, pack b__ x)
-          | `M2 x -> Some (`M2, pack b__ x)
-          | `M3 x -> Some (`M3, pack b__ x)
+          | `M1 x -> Some (`M1 (pack b__ x))
+          | `M2 x -> Some (`M2 (pack b__ x))
+          | `M3 x -> Some (`M3 (pack b__ x))
           | `Unknown tag__ -> invalid_arg ("MyGame.Example.AnyAmbiguousAliases: cannot pack unknown union tag " ^ string_of_int tag__)
         in
         let vector_of_enums' = if Array.length obj.vector_of_enums = 0 then None else Some (Color.Vector.create b__ obj.vector_of_enums) in
@@ -4407,9 +4407,9 @@ end = struct
         let t = Builder.add_color obj.color t in
         let t = match test' with
           | None -> t
-          | Some (`Monster, off) -> Builder.add_test_monster off t
-          | Some (`TestSimpleTableWithEnum, off) -> Builder.add_test_test_simple_table_with_enum off t
-          | Some (`MyGameExample2Monster, off) -> Builder.add_test_my_game_example2_monster off t
+          | Some (`Monster off) -> Builder.add_test_monster off t
+          | Some (`TestSimpleTableWithEnum off) -> Builder.add_test_test_simple_table_with_enum off t
+          | Some (`MyGameExample2Monster off) -> Builder.add_test_my_game_example2_monster off t
         in
         let t = match test4' with None -> t | Some off -> Builder.add_test4 off t in
         let t = match testarrayofstring' with None -> t | Some off -> Builder.add_testarrayofstring off t in
@@ -4447,15 +4447,15 @@ end = struct
         let t = match vector_of_non_owning_references' with None -> t | Some off -> Builder.add_vector_of_non_owning_references off t in
         let t = match any_unique' with
           | None -> t
-          | Some (`M, off) -> Builder.add_any_unique_m off t
-          | Some (`Ts, off) -> Builder.add_any_unique_ts off t
-          | Some (`M2, off) -> Builder.add_any_unique_m2 off t
+          | Some (`M off) -> Builder.add_any_unique_m off t
+          | Some (`Ts off) -> Builder.add_any_unique_ts off t
+          | Some (`M2 off) -> Builder.add_any_unique_m2 off t
         in
         let t = match any_ambiguous' with
           | None -> t
-          | Some (`M1, off) -> Builder.add_any_ambiguous_m1 off t
-          | Some (`M2, off) -> Builder.add_any_ambiguous_m2 off t
-          | Some (`M3, off) -> Builder.add_any_ambiguous_m3 off t
+          | Some (`M1 off) -> Builder.add_any_ambiguous_m1 off t
+          | Some (`M2 off) -> Builder.add_any_ambiguous_m2 off t
+          | Some (`M3 off) -> Builder.add_any_ambiguous_m3 off t
         in
         let t = match vector_of_enums' with None -> t | Some off -> Builder.add_vector_of_enums off t in
         let t = Builder.add_signed_enum obj.signed_enum t in
@@ -4546,9 +4546,9 @@ and TableA : sig
 end = struct
   type t
 
-  module Vector = Rt.Ref.Vector
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -4568,7 +4568,7 @@ end = struct
 
     let start b = Rt.Builder.start_table b ~n_fields:1
     let finish b = Rt.Builder.end_table b
-    let add_b = Rt.Ref.push_slot 0
+    let add_b v__ t__ = Rt.Ref.push_slot 0 v__ t__
   end
 
   let create ?b b__ =

@@ -4,7 +4,7 @@
  (libraries generated alcotest unix bigstringaf))
 
 (tests
- (names sample_binary main_test more_defaults_test)
+ (names sample_binary main_test more_defaults_test shared_runtime_test)
  (modules :standard \ fixtures wire_data_test)
  (deps
   (file monsterdata_test.mon)

@@ -178,6 +178,23 @@ in detail.
 
 ## Generated API
 
+Every generated module's `Rt` is `Flatbuffers.Runtime`, so tables of different
+schemas can be built into one message and share its strings and vectors:
+
+```ocaml
+let title = Rt.String.create b "shared" in
+let item = Beta.Item.Builder.(start b |> add_name title |> finish) in
+let msg = Alpha.Msg.Builder.(start b |> add_title title |> finish) in
+```
+
+Offsets carry the type of what they point at, and readers also their buffer, so
+mixing them up does not compile. This holds for code that goes through the
+generated modules. The operations of `Rt` that the generated code is built on,
+such as `Rt.Builder.create_string`, `Rt.Ref.read_table` and `Rt.get_root`,
+return a value of whatever type is asked of it, and using them directly can
+produce an offset of the wrong type. Structs are typed by the tuple of their
+fields, so two structs with the same fields are interchangeable.
+
 Every table has `root`, `verify`, `root_verified`, `finish_buf` and
 `finish_view`, so any table can be the message of a buffer. The schema's file
 identifier is written and checked only for its `root_type`, which also has
