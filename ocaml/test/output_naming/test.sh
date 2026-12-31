@@ -30,11 +30,18 @@ assert_files() {
   fi
 }
 
-mkdir "$work_dir/default" "$work_dir/explicit" "$work_dir/rootless"
+mkdir "$work_dir/default" "$work_dir/explicit" "$work_dir/rootless" \
+  "$work_dir/bare"
 
 "$flatc" --ocaml -I "$include_dir" -o "$work_dir/default" \
   "$cases_dir/rooted.fbs"
 assert_files "$work_dir/default" "rooted.ml
+rooted.mli"
+
+# A schema named without a directory keeps its own name.
+(cd "$cases_dir" &&
+  "$flatc" --ocaml -I "$include_dir" -o "$work_dir/bare/" rooted.fbs)
+assert_files "$work_dir/bare" "rooted.ml
 rooted.mli"
 
 "$flatc" --ocaml --bfbs-filenames "$script_dir" -I "$include_dir" \

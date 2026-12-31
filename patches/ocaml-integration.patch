@@ -62,7 +62,7 @@ index 9e58d4be..d6cdbd7e 100644
          cs_gen_json_serializer(false),
          cpp_static_reflection(false),
 diff --git a/src/flatc.cpp b/src/flatc.cpp
-index ee34044f..75df60e1 100644
+index ee34044f..e6756059 100644
 --- a/src/flatc.cpp
 +++ b/src/flatc.cpp
 @@ -282,6 +282,9 @@ const static FlatCOption flatc_options[] = {
@@ -94,7 +94,16 @@ index ee34044f..75df60e1 100644
          options.generators.push_back(std::move(code_generator));
        }
      } else {
-@@ -971,6 +979,9 @@ std::unique_ptr<Parser> FlatCompiler::GenerateCode(const FlatCOptions& options,
+@@ -857,6 +865,8 @@ std::unique_ptr<Parser> FlatCompiler::GenerateCode(const FlatCOptions& options,
+     const bool is_schema = ext == "fbs" || ext == "proto";
+     if (is_schema && opts.project_root.empty()) {
+       opts.project_root = StripFileName(filename);
++      // Without a root, declarations record no file to name the output after.
++      if (opts.project_root.empty()) opts.project_root = ".";
+     }
+     const bool is_binary_schema = ext == reflection::SchemaExtension();
+     if (is_binary) {
+@@ -971,6 +981,9 @@ std::unique_ptr<Parser> FlatCompiler::GenerateCode(const FlatCOptions& options,
            CodeGenOptions code_gen_options;
            code_gen_options.output_path = options.output_path;
            code_gen_options.file_saver = options.opts.file_saver;
