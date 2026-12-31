@@ -4,7 +4,7 @@
 
 (using melange 0.1)
 
-(generate_opam_files false)
+(generate_opam_files true)
 
 (source
  (github TheCBaH/ocaml-flatbuffers))
@@ -20,22 +20,46 @@
 (package
  (name flatbuffers)
  (version 0.1)
- (synopsis "OCaml runtime and code generator for FlatBuffers serialization")
+ (synopsis "OCaml runtime for FlatBuffers serialization")
  (description
-  "FlatBuffers is a cross-platform serialization library by Google. This package provides an OCaml runtime library and a flatc code generator backend that produces OCaml bindings from .fbs schema files.")
+  "FlatBuffers is a cross-platform serialization library by Google. This package provides its OCaml runtime library for native code, bytecode, js_of_ocaml and Wasm. Bindings are generated from .fbs schema files with flatc.ocaml from flatbuffers-tools.")
  (depends
-  (flatbuffers-tools (>= "0.1"))
   (ocaml (>= 4.13))
   bigstringaf
   (cppo (and :build (>= 1.1.0)))
-  (melange :build)
-  js_of_ocaml
-  (js_of_ocaml-ppx :build)
   (memtrace :with-test)
   (benchmark :with-test)
   (alcotest (and :with-test (>= 1.7))))
  (tags
   (flatbuffers serialization binary ocaml)))
+
+(package
+ (name flatbuffers-jsoo)
+ (version 0.1)
+ (synopsis "JavaScript helpers for the OCaml FlatBuffers runtime")
+ (description
+  "Typed array conversions for using the flatbuffers runtime with js_of_ocaml and Wasm.")
+ (depends
+  (ocaml (>= 4.13))
+  (flatbuffers (= :version))
+  bigstringaf
+  js_of_ocaml)
+ (tags
+  (flatbuffers serialization javascript ocaml)))
+
+(package
+ (name flatbuffers-melange)
+ (version 0.1)
+ (synopsis "Melange runtime for FlatBuffers serialization")
+ (description
+  "The OCaml FlatBuffers runtime for Melange, with buffers backed by a JavaScript DataView.")
+ (allow_empty)
+ (depends
+  (ocaml (>= 4.13))
+  (melange (and (<> :arch x86_32) (<> :arch arm32)))
+  (cppo (and :build (>= 1.1.0))))
+ (tags
+  (flatbuffers serialization melange ocaml)))
 
 (package
  (name flatbuffers-tools)
@@ -46,8 +70,3 @@
  (allow_empty)
  (tags
   (flatbuffers serialization codegen ocaml)))
-
-; to make running ocamldebug easier
-(wrapped_executables false)
-
-; See the complete stanza docs at https://dune.readthedocs.io/en/stable/dune-files.html#dune-project

@@ -65,9 +65,9 @@ generate: flatc
 	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names
 
 generate-check: generate check-opam
-	@if ! git diff --quiet -- ocaml/test/generated/ flatbuffers-tools.opam; then \
+	@if ! git diff --quiet -- ocaml/test/generated/ '*.opam'; then \
 		echo "Error: generated files are out of date:" >&2; \
-		git diff --stat -- ocaml/test/generated/ flatbuffers-tools.opam; \
+		git diff --stat -- ocaml/test/generated/ '*.opam'; \
 		exit 1; \
 	fi
 	@echo "Generated files are up to date"
@@ -81,9 +81,11 @@ format-check:
 check-opam:
 	@set -eu; \
 	SHA=$$(git rev-parse HEAD:flatbuffers); \
-	grep -q "$$SHA" flatbuffers-tools.opam || \
-	  { printf 'Error: flatbuffers-tools.opam SHA out of sync (expected %s).\nRun: make update-opam\n' \
-	    "$$SHA" >&2; exit 1; }
+	for f in flatbuffers-tools.opam flatbuffers-tools.opam.template; do \
+	  grep -q "$$SHA" $$f || \
+	    { printf 'Error: %s SHA out of sync (expected %s).\nRun: make update-opam\n' \
+	      $$f "$$SHA" >&2; exit 1; }; \
+	done
 
 update-opam:
 	@set -eu; \
@@ -98,8 +100,8 @@ update-opam:
 	sed -i.bak -E \
 	  -e "s|/archive/[a-f0-9]+\.tar\.gz|/archive/$$SHA.tar.gz|" \
 	  -e "s|sha256=[a-f0-9]+|sha256=$$CHECKSUM|" \
-	  flatbuffers-tools.opam; \
-	rm -f flatbuffers-tools.opam.bak; \
+	  flatbuffers-tools.opam flatbuffers-tools.opam.template; \
+	rm -f flatbuffers-tools.opam.bak flatbuffers-tools.opam.template.bak; \
 	echo "Updated flatbuffers-tools.opam: $$SHA"
 
 test-jsoo:

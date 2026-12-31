@@ -47,7 +47,7 @@
   (run %{bin:cppo} -D JSDATAVIEW -I . -V OCAML:%{ocaml_version} %{src} -o %{target})))
 
 (library
- (name flatbuffers_jsoo)
+ (name flatbuffers_jsoo_dataview)
  (wrapped false)
  (libraries js_of_ocaml)
  (preprocess
