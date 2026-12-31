@@ -1,0 +1,16 @@
+namespace Nested.Other;
+
+table Payload { x:int; }
+
+namespace Nested.Outer;
+
+table Inner { x:int; }
+
+table Root {
+  local:[ubyte] (nested_flatbuffer: "Inner");
+  qualified:[ubyte] (nested_flatbuffer: "Nested.Outer.Inner");
+  other:[ubyte] (nested_flatbuffer: "Nested.Other.Payload");
+  partial:[ubyte] (nested_flatbuffer: "Other.Payload");
+}
+
+root_type Root;

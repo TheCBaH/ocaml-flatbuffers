@@ -89,3 +89,10 @@
  (targets names.ml names.mli)
  (mode promote)
  (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-nested-names)
+ (deps (:schema nested_names.fbs))
+ (targets nested_names.ml nested_names.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))

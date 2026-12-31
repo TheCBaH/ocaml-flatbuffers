@@ -216,6 +216,11 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   Status GenerateFromSchema(const r::Schema *schema,
                             const CodeGenOptions &options) FLATBUFFERS_OVERRIDE {
     options_ = options;
+    const auto bad_nested = FindBadNestedRoot();
+    if (!bad_nested.empty()) {
+      status_detail = ": nested_flatbuffer does not name a table, " + bad_nested;
+      return ERROR;
+    }
     // One generator serves every schema of a flatc run.
     root_node_ = {};
     ident_counter_ = 0;
@@ -749,11 +754,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       // byte vector and, recursively, as a buffer of the referenced root.
       auto nested_type = GetNestedFlatbuffer(field);
       if (!nested_type.empty()) {
-        auto nested_obj = FindObjectByName(nested_type, object->name()->str());
-        if (nested_obj && !nested_obj->is_struct()) {
-          return "V.field_nested_buffer v" + common + widths + " " +
-                 TableVerifyIdent(nested_obj);
-        }
+        return "V.field_nested_buffer v" + common + widths + " " +
+               TableVerifyIdent(
+                   FindNestedRoot(nested_type, object->name()->str()));
       }
 
       const r::BaseType elem = field->type()->element();
@@ -1232,33 +1235,34 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       if (!object->is_struct()) {
         auto nested_type = GetNestedFlatbuffer(field);
         if (!nested_type.empty()) {
-          auto nested_obj = FindObjectByName(nested_type, obj_name);
-          if (nested_obj) {
-            auto rel = NamespaceRelComponents(
-                nested_obj->name()->str(), obj_name);
-            // If empty (self-referential), use just "t"; otherwise qualify
-            std::string type_ref;
-            if (rel.empty()) {
-              type_ref = "t";
-            } else {
-              type_ref = namer_.Namespace(rel) + ".t";
-            }
-
-            // interface: returns a root of the nested type
-            intf += indent + "val " + namer_.Function(field_name) +
-                    "_as_" + namer_.Function(nested_type) +
-                    " : 'b Rt.buf -> ('b, t) " + RuntimeNS + ".fb -> " +
-                    type_ref + " " + RuntimeNS + ".root option\n";
-
-            // implementation: read vector, extract as nested root
-            impl += indent + "let[@inline] " + namer_.Function(field_name) +
-                    "_as_" + namer_.Function(nested_type) +
-                    " b o = " + RuntimeNS + ".Option.fold" +
-                    " ~none:None" +
-                    " ~some:(fun v -> Some (" + RuntimeNS +
-                    ".get_nested_root b v))" +
-                    " (" + namer_.Function(field_name) + " b o)\n";
+          const auto nested_obj = FindNestedRoot(nested_type, obj_name);
+          std::string nested_ns;
+          const auto nested_name = namer_.Function(
+              namer_.Denamespace(nested_obj->name()->str(), nested_ns));
+          auto rel = NamespaceRelComponents(
+              nested_obj->name()->str(), obj_name);
+          // If empty (self-referential), use just "t"; otherwise qualify
+          std::string type_ref;
+          if (rel.empty()) {
+            type_ref = "t";
+          } else {
+            type_ref = namer_.Namespace(rel) + ".t";
           }
+
+          // interface: returns a root of the nested type
+          intf += indent + "val " + namer_.Function(field_name) +
+                  "_as_" + nested_name +
+                  " : 'b Rt.buf -> ('b, t) " + RuntimeNS + ".fb -> " +
+                  type_ref + " " + RuntimeNS + ".root option\n";
+
+          // implementation: read vector, extract as nested root
+          impl += indent + "let[@inline] " + namer_.Function(field_name) +
+                  "_as_" + nested_name +
+                  " b o = " + RuntimeNS + ".Option.fold" +
+                  " ~none:None" +
+                  " ~some:(fun v -> Some (" + RuntimeNS +
+                  ".get_nested_root b v))" +
+                  " (" + namer_.Function(field_name) + " b o)\n";
         }
 
         if (HasFlexbuffer(field)) {
@@ -2227,31 +2231,35 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     return attrs && attrs->LookupByKey("flexbuffer");
   }
 
-  // Find an object by its short name (e.g. "Monster") matching the field's
-  // declaring namespace first, then falling back to any match
-  const r::Object *FindObjectByName(const std::string &name,
-                                     const std::string &in_ns) {
-    const r::Object *fallback = nullptr;
-    std::string ns_prefix;
-    // Extract namespace from in_ns (everything before last dot/component)
-    auto labels = NamespaceComponents(in_ns);
-    labels.pop_back();  // remove the type name itself
+  // Resolve a nested_flatbuffer name as the parser does: from the declaring
+  // namespace outwards.
+  const r::Object *FindNestedRoot(const std::string &name,
+                                  const std::string &in_ns) {
+    auto scope = NamespaceComponents(in_ns);
+    while (!scope.empty()) {
+      scope.pop_back();
+      std::string candidate;
+      for (const auto &component : scope) candidate += component + ".";
+      candidate += name;
+      auto object = schema_->objects()->LookupByKey(candidate.c_str());
+      if (object) return object;
+    }
+    return nullptr;
+  }
 
-    ForAllObjects(schema_->objects(), [&](const r::Object *obj) {
-      auto obj_name = obj->name()->str();
-      auto obj_labels = NamespaceComponents(obj_name);
-      if (obj_labels.back() == name) {
-        // Check if namespaces match
-        auto obj_ns = obj_labels;
-        obj_ns.pop_back();
-        if (obj_ns == labels) {
-          fallback = obj;  // exact namespace match
-        } else if (!fallback) {
-          fallback = obj;  // first match as fallback
+  std::string FindBadNestedRoot() {
+    std::string bad;
+    ForAllObjects(schema_->objects(), [&](const r::Object *object) {
+      ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
+        const auto name = GetNestedFlatbuffer(field);
+        if (field->deprecated() || name.empty()) return;
+        const auto root = FindNestedRoot(name, object->name()->str());
+        if (!root || root->is_struct()) {
+          bad = object->name()->str() + "." + field->name()->str() + ": " + name;
         }
-      }
+      });
     });
-    return fallback;
+    return bad;
   }
 
   // these are NOT represented by an offset (RT.fb, RT.fbopt) in the runtime:
