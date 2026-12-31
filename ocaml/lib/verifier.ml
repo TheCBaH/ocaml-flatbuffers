@@ -90,7 +90,8 @@ let pp_error_kind ppf = function
   | Arithmetic_overflow -> Format.pp_print_string ppf "arithmetic overflow"
   | Invalid_offset -> Format.pp_print_string ppf "invalid offset"
   | Invalid_vtable -> Format.pp_print_string ppf "invalid vtable"
-  | Invalid_alignment { alignment } -> Format.fprintf ppf "misaligned (expected %d)" alignment
+  | Invalid_alignment { alignment } ->
+    Format.fprintf ppf "misaligned (expected %d)" alignment
   | Missing_required_field -> Format.pp_print_string ppf "missing required field"
   | Missing_string_terminator -> Format.pp_print_string ppf "missing string terminator"
   | Invalid_identifier { expected; actual } ->
@@ -106,8 +107,10 @@ let pp_error_kind ppf = function
   | Unknown_union_tag t -> Format.fprintf ppf "unknown union tag %Ld" t
   | Depth_limit_exceeded -> Format.pp_print_string ppf "maximum depth exceeded"
   | Table_limit_exceeded -> Format.pp_print_string ppf "maximum table count exceeded"
-  | Apparent_size_limit_exceeded -> Format.pp_print_string ppf "maximum apparent size exceeded"
-  | Invalid_flexbuffer error -> Format.fprintf ppf "invalid FlexBuffer: %a" Flexbuffers.pp_error error
+  | Apparent_size_limit_exceeded ->
+    Format.pp_print_string ppf "maximum apparent size exceeded"
+  | Invalid_flexbuffer error ->
+    Format.fprintf ppf "invalid FlexBuffer: %a" Flexbuffers.pp_error error
 ;;
 
 let pp_path ppf path =
@@ -342,7 +345,9 @@ let check_align v pos align =
   else fail v (Invalid_alignment { alignment = align }) pos
 ;;
 
-let[@inline] check_scalar v pos size align = check_align v pos align && check_range v pos size
+let[@inline] check_scalar v pos size align =
+  check_align v pos align && check_range v pos size
+;;
 
 (* --- checked reads ------------------------------------------------ *)
 
@@ -640,9 +645,7 @@ let field_string v ~name ~voff ~required ~off64 =
 
 let field_table v ~name ~voff ~required ~off64 fn =
   let p = begin_field v ~name ~voff ~required in
-  if p < 0
-  then p = field_absent_ok
-  else end_field v (verify_table_ref v p ~wide:off64 fn)
+  if p < 0 then p = field_absent_ok else end_field v (verify_table_ref v p ~wide:off64 fn)
 ;;
 
 let field_vector v ~name ~voff ~required ~off64 ~vec64 ~elem_size =
@@ -704,7 +707,8 @@ let verify_root_in_region v ?identifier (fn : table_fn) =
           let actual = v.rd.sub (start + 4) 4 in
           if String.equal actual id
           then true
-          else fail v (Invalid_identifier { expected = id; actual = Some actual }) (start + 4))
+          else
+            fail v (Invalid_identifier { expected = id; actual = Some actual }) (start + 4))
     in
     ident_ok
     &&
@@ -725,28 +729,28 @@ let verify_nested_at v t ~len_size fn =
     if n = 0
     then true
     else (
-        let saved_start = v.region_start
-        and saved_end = v.region_end
-        and saved_align = v.align_base
-        and saved_table = v.cur_table
-        and saved_vtable = v.cur_vtable
-        and saved_vtsize = v.cur_vtsize in
-        v.region_start <- data;
-        v.region_end <- data + n;
-        v.align_base <- data;
-        v.cur_table <- -1;
-        v.cur_vtable <- -1;
-        v.cur_vtsize <- 0;
-        push_path v path_kind_nested "" 0;
-        let r = verify_root_in_region v fn in
-        pop_path v;
-        v.region_start <- saved_start;
-        v.region_end <- saved_end;
-        v.align_base <- saved_align;
-        v.cur_table <- saved_table;
-        v.cur_vtable <- saved_vtable;
-        v.cur_vtsize <- saved_vtsize;
-        r))
+      let saved_start = v.region_start
+      and saved_end = v.region_end
+      and saved_align = v.align_base
+      and saved_table = v.cur_table
+      and saved_vtable = v.cur_vtable
+      and saved_vtsize = v.cur_vtsize in
+      v.region_start <- data;
+      v.region_end <- data + n;
+      v.align_base <- data;
+      v.cur_table <- -1;
+      v.cur_vtable <- -1;
+      v.cur_vtsize <- 0;
+      push_path v path_kind_nested "" 0;
+      let r = verify_root_in_region v fn in
+      pop_path v;
+      v.region_start <- saved_start;
+      v.region_end <- saved_end;
+      v.align_base <- saved_align;
+      v.cur_table <- saved_table;
+      v.cur_vtable <- saved_vtable;
+      v.cur_vtsize <- saved_vtsize;
+      r))
 ;;
 
 let field_nested_buffer v ~name ~voff ~required ~off64 ~vec64 fn =
@@ -770,11 +774,9 @@ let field_flexbuffer v ~name ~voff ~required ~off64 ~vec64 =
   else (
     let len_size = if vec64 then 8 else 4 in
     let t = verify_offset v p ~wide:off64 in
-    let valid_vector =
-      t >= 0 && verify_vector_bytes v t ~len_size ~elem_size:1 >= 0
-    in
+    let valid_vector = t >= 0 && verify_vector_bytes v t ~len_size ~elem_size:1 >= 0 in
     let valid_flexbuffer =
-      if not valid_vector || not v.opts.check_flexbuffers
+      if (not valid_vector) || not v.opts.check_flexbuffers
       then valid_vector
       else (
         let data = t + len_size in
@@ -883,7 +885,8 @@ let field_union_vector v ~name ~type_voff ~voff ~required ~tag_size (dispatch : 
           if tn <> vn
           then fail v Inconsistent_union vv
           else (
-            let tdata = tv + 4 and vdata = vv + 4 in
+            let tdata = tv + 4
+            and vdata = vv + 4 in
             let rec loop i =
               if i >= vn
               then true
@@ -934,13 +937,13 @@ let create rd opts =
 ;;
 
 let verify_root
-  ?(options = default_options)
-  ?(size_prefixed = false)
-  ?(off = 0)
-  ?identifier
-  p
-  b
-  (fn : table_fn)
+      ?(options = default_options)
+      ?(size_prefixed = false)
+      ?(off = 0)
+      ?identifier
+      p
+      b
+      (fn : table_fn)
   =
   let rd = reader p b in
   let options =
