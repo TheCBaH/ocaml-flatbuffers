@@ -20,9 +20,9 @@ depends: [
 dev-repo: "git+https://github.com/TheCBaH/ocaml-flatbuffers.git"
 extra-source "flatbuffers.tar.gz" {
   src:
-    "https://github.com/google/flatbuffers/archive/f58d5768f1fd0df9f71aa6ae5f63645e2637c31f.tar.gz"
+    "https://github.com/google/flatbuffers/archive/0eece1ac88cc05b524632552654a9c007227f90b.tar.gz"
   checksum: [
-    "sha256=2dbb1054cce9542c35996192e1373f81d81da1bb30a68aed6fa16bbb57b579ec"
+    "sha256=73633b6f4b6aca3f38a204a82ffea7bcfe0f5b790ccc399c6b54da3c2a9a429e"
   ]
 }
 build: [
