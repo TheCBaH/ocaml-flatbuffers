@@ -128,7 +128,7 @@ jobs:
   # A single host job: the devcontainer has neither Binaryen nor the Node
   # version with WasmGC that wasm_of_ocaml needs.
   wasm:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     env:
       BINARYEN: version_123
     steps:
