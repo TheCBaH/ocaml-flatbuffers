@@ -29,7 +29,7 @@
  (name generated_mel)
  (wrapped false)
  (modes melange)
- (libraries flatbuffers_mel))
+ (libraries flatbuffers-melange))
 
 (copy_files
  (files ../../test/generated/struct_vectors.{ml,mli}))

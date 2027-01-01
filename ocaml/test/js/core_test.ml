@@ -21,7 +21,7 @@ let check name f =
     Printf.printf "FAIL: %s\n" name)
 ;;
 
-let monster () =
+let monster p =
   let b = Rt.Builder.create () in
   let name = Rt.String.create b "Orc" in
   let sword = Rt.String.create b "Sword" in
@@ -38,7 +38,7 @@ let monster () =
       |> add_path path
       |> finish)
   in
-  Monster.finish_buf P.Bytes b root
+  Monster.finish_buf p b root
 ;;
 
 let check_monster backend (type b) (p : b P.t) (buf : b) =
@@ -52,6 +52,8 @@ let check_monster backend (type b) (p : b P.t) (buf : b) =
   let (Rt.Root (b, m)) = Monster.root p buf in
   check "negative short" (fun () -> Monster.hp b m = -1);
   check "minimum short" (fun () -> Monster.mana b m = -32768);
+  check "string" (fun () ->
+    Rt.String.to_string b (Rt.Option.get (Monster.name b m)) = "Orc");
   check "negative short in a nested table" (fun () ->
     let weapons = Rt.Option.get (Monster.weapons b m) in
     Weapon.damage b (Weapon.Vector.get b weapons 0) = -3)
@@ -70,12 +72,18 @@ let check_scalars backend (type b) (p : b P.t) (buf : b) =
 ;;
 
 let () =
-  let buf = monster () in
+  let buf = monster P.Bytes in
   let scalars = "\xff\x80\xfe\xff\xff\xff\xff\xff" in
-  let bigstring s = Bigstringaf.of_string ~off:0 ~len:(String.length s) s in
+  (* Not Bigstringaf.of_string: its C stubs have no Wasm version. *)
+  let bigstring s =
+    let b = Bigstringaf.create (String.length s) in
+    String.iteri (Bigstringaf.set b) s;
+    b
+  in
   check_monster "bytes" P.Bytes buf;
   check_monster "string" P.String (Bytes.to_string buf);
   check_monster "bigstring" P.Bigstring (bigstring (Bytes.to_string buf));
+  check_monster "built bigstring" P.Bigstring (monster P.Bigstring);
   check_scalars "bytes" P.Bytes (Bytes.of_string scalars);
   check_scalars "string" P.String scalars;
   check_scalars "bigstring" P.Bigstring (bigstring scalars);

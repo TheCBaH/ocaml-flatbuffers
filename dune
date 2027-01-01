@@ -2,3 +2,13 @@
  (section doc)
  (package flatbuffers)
  (files NOTICE PROVENANCE.md))
+
+(install
+ (section doc)
+ (package flatbuffers-jsoo)
+ (files NOTICE PROVENANCE.md))
+
+(install
+ (section doc)
+ (package flatbuffers-melange)
+ (files NOTICE PROVENANCE.md))

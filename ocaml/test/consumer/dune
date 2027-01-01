@@ -1,0 +1,3 @@
+; Standalone projects, built against the installed packages by test.sh.
+
+(data_only_dirs *)

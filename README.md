@@ -18,8 +18,32 @@ extended and maintained by Vladimir N. Silyaev. This project maintains OCaml
 support separately from Google FlatBuffers; the upstream source is a dependency.
 See [PROVENANCE.md](PROVENANCE.md) for the import history and contributions.
 
-The repository is named `ocaml-flatbuffers`; the opam packages are `flatbuffers`
-and `flatbuffers-tools`.
+The repository is named `ocaml-flatbuffers` and provides these opam packages:
+
+| Package | Contents |
+| --- | --- |
+| `flatbuffers` | Runtime for native code, bytecode, js_of_ocaml and Wasm |
+| `flatbuffers-jsoo` | Typed array conversions for js_of_ocaml and Wasm |
+| `flatbuffers-melange` | Runtime for Melange |
+| `flatbuffers-tools` | The `flatc.ocaml` schema compiler |
+
+The runtime packages do not depend on `flatbuffers-tools`; install it to
+generate bindings.
+
+Avoid Bigstringaf's copying functions in JavaScript and Wasm programs: under
+js_of_ocaml `blit_from_bytes` copies zeros, and under Wasm functions such as
+`of_string` and the blits are not implemented. The runtime does not rely on
+them there.
+
+With Melange, depend on `flatbuffers-melange` instead of `flatbuffers`. Its
+top-level module is also `Flatbuffers`, so the same generated code works with
+either:
+
+```dune
+(melange.emit
+ (target output)
+ (libraries flatbuffers-melange))
+```
 
 ## Requirements
 
@@ -88,4 +112,4 @@ dmitrig, Vladimir N. Silyaev, and the Google FlatBuffers contributors.
 
 The upstream dependency retains its own license and source notices in
 `flatbuffers/`. Existing Google copyright notices in the OCaml generator are
-preserved. License and attribution files are included with both opam packages.
+preserved. License and attribution files are included with every opam package.

@@ -1,13 +1,15 @@
 name: opam pin install
 
-# Verifies the full install chain from the git ref under test without any local
-# source checkout: flatbuffers-tools (C++ flatc build) then flatbuffers (OCaml
-# library + tests). Both packages are pinned to the same git ref.
+# Verifies installation from the git ref under test without any local source
+# checkout: the flatbuffers library and tests, flatbuffers-tools (C++ flatc
+# build) and the JavaScript packages, all pinned to the same git ref.
 # flatbuffers-tools.opam declares an extra-source for the flatbuffers C++
 # archive so opam downloads it during the pre-sandbox fetch phase.
 
+# Other branches are tested through their pull request.
 on:
   push:
+    branches: [devel, master]
   pull_request:
   workflow_dispatch:
 
@@ -48,15 +50,22 @@ jobs:
 
       - name: pin packages from git ref
         run: |
-          opam pin add flatbuffers \
-            "git+https://github.com/${{ steps.ref.outputs.repo }}.git#${{ steps.ref.outputs.sha }}" \
-            --no-action -y
-          opam pin add flatbuffers-tools \
-            "git+https://github.com/${{ steps.ref.outputs.repo }}.git#${{ steps.ref.outputs.sha }}" \
-            --no-action -y
+          for package in flatbuffers flatbuffers-jsoo flatbuffers-tools; do
+            opam pin add "$package" \
+              "git+https://github.com/${{ steps.ref.outputs.repo }}.git#${{ steps.ref.outputs.sha }}" \
+              --no-action -y
+          done
 
-      - name: install flatbuffers-tools deps
-        run: opam install flatbuffers-tools --deps-only -y
+      - name: install flatbuffers
+        run: opam install flatbuffers --with-test -y
+
+      - name: verify the runtime needs no tools or JavaScript compilers
+        run: |
+          installed=$(opam list --installed --short conf-cmake melange js_of_ocaml js_of_ocaml-compiler)
+          if [ -n "$installed" ]; then
+            echo "::error::flatbuffers pulled in: $installed"
+            exit 1
+          fi
 
       - name: install flatbuffers-tools
         run: opam install flatbuffers-tools -y
@@ -64,15 +73,20 @@ jobs:
       - name: verify flatc
         run: opam exec -- flatc.ocaml --version
 
-      - name: install flatbuffers deps
-        run: opam install flatbuffers --deps-only --with-test -y
+      - name: install flatbuffers-jsoo
+        run: opam install flatbuffers-jsoo -y
 
-      - name: install flatbuffers
-        run: opam install flatbuffers --with-test -y
+      - name: install flatbuffers-melange
+        if: matrix.ocaml-compiler != '4.13.1'
+        run: |
+          opam pin add flatbuffers-melange \
+            "git+https://github.com/${{ steps.ref.outputs.repo }}.git#${{ steps.ref.outputs.sha }}" \
+            --no-action -y
+          opam install flatbuffers-melange -y
 
       - name: verify installed license and attribution
         run: |
-          for package in flatbuffers flatbuffers-tools; do
+          for package in flatbuffers flatbuffers-jsoo flatbuffers-tools; do
             doc_dir=$(opam var "$package:doc")
             for file in LICENSE NOTICE PROVENANCE.md; do
               if [ ! -s "$doc_dir/$file" ]; then

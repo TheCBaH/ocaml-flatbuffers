@@ -1,0 +1,44 @@
+(copy_files
+ (files ../../../lib/builder.{ml,mli}))
+
+(copy_files
+ (files ../../../lib/flexbuffers.{ml,mli}))
+
+(copy_files
+ (files ../../../lib/read.{ml,mli}))
+
+(copy_files
+ (files ../../../lib/runtime_intf.ml))
+
+(copy_files
+ (files ../../../lib/runtime.mli))
+
+(copy_files
+ (files ../../../lib/verifier.{ml,mli}))
+
+(copy_files
+ (files ../../../lib/util.{ml,mli}))
+
+(copy_files
+ (files ../../../js_dataview.mli))
+
+(rule
+ (target primitives.ml)
+ (deps
+  (:src ../../../lib/primitives.ml))
+ (action
+  (run %{bin:cppo} -D JSDATAVIEW -D MELANGE -I . -V OCAML:%{ocaml_version} %{src} -o %{target})))
+
+(rule
+ (target primitives.mli)
+ (deps
+  (:src ../../../lib/primitives.mli))
+ (action
+  (run %{bin:cppo} -D JSDATAVIEW -D MELANGE -I . -V OCAML:%{ocaml_version} %{src} -o %{target})))
+
+(rule
+ (target runtime.ml)
+ (deps
+  (:src ../../../lib/runtime.ml))
+ (action
+  (run %{bin:cppo} -D JSDATAVIEW -I . -V OCAML:%{ocaml_version} %{src} -o %{target})))

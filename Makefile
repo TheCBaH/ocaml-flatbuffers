@@ -9,7 +9,7 @@ OCAMLFORMAT := opam exec -- ocamlformat
 OCAMLFORMAT_EXCLUDE := ^ocaml/test/generated/|^ocaml/lib/(primitives\.ml|primitives\.mli|runtime\.ml)$$
 OCAMLFORMAT_FILES := $(shell git ls-files 'ocaml/*.ml' 'ocaml/*.mli' 'ocaml/**/*.ml' 'ocaml/**/*.mli' | grep -Ev '$(OCAMLFORMAT_EXCLUDE)')
 
-.PHONY: all patch flatc deps test test-generator-output test-jsoo test-melange generate generate-check format format-check bench clean clean-flatc rebuild-patch update-opam check-opam
+.PHONY: all patch flatc deps test test-generator-output test-jsoo test-melange test-consumer-melange test-consumer-jsoo test-wasm generate generate-check format format-check bench clean clean-flatc rebuild-patch update-opam check-opam
 
 all: flatc test
 
@@ -65,9 +65,9 @@ generate: flatc
 	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names
 
 generate-check: generate check-opam
-	@if ! git diff --quiet -- ocaml/test/generated/ flatbuffers-tools.opam; then \
+	@if ! git diff --quiet -- ocaml/test/generated/ '*.opam'; then \
 		echo "Error: generated files are out of date:" >&2; \
-		git diff --stat -- ocaml/test/generated/ flatbuffers-tools.opam; \
+		git diff --stat -- ocaml/test/generated/ '*.opam'; \
 		exit 1; \
 	fi
 	@echo "Generated files are up to date"
@@ -81,9 +81,11 @@ format-check:
 check-opam:
 	@set -eu; \
 	SHA=$$(git rev-parse HEAD:flatbuffers); \
-	grep -q "$$SHA" flatbuffers-tools.opam || \
-	  { printf 'Error: flatbuffers-tools.opam SHA out of sync (expected %s).\nRun: make update-opam\n' \
-	    "$$SHA" >&2; exit 1; }
+	for f in flatbuffers-tools.opam flatbuffers-tools.opam.template; do \
+	  grep -q "$$SHA" $$f || \
+	    { printf 'Error: %s SHA out of sync (expected %s).\nRun: make update-opam\n' \
+	      $$f "$$SHA" >&2; exit 1; }; \
+	done
 
 update-opam:
 	@set -eu; \
@@ -98,8 +100,8 @@ update-opam:
 	sed -i.bak -E \
 	  -e "s|/archive/[a-f0-9]+\.tar\.gz|/archive/$$SHA.tar.gz|" \
 	  -e "s|sha256=[a-f0-9]+|sha256=$$CHECKSUM|" \
-	  flatbuffers-tools.opam; \
-	rm -f flatbuffers-tools.opam.bak; \
+	  flatbuffers-tools.opam flatbuffers-tools.opam.template; \
+	rm -f flatbuffers-tools.opam.bak flatbuffers-tools.opam.template.bak; \
 	echo "Updated flatbuffers-tools.opam: $$SHA"
 
 test-jsoo:
@@ -110,6 +112,16 @@ test-jsoo:
 test-melange:
 	opam exec -- dune build --root . --ignore-promoted-rules ocaml/melange/
 	node _build/default/ocaml/melange/output/ocaml/melange/test_melange.js
+
+test-consumer-melange:
+	./ocaml/test/consumer/test.sh melange
+
+test-consumer-jsoo:
+	./ocaml/test/consumer/test.sh js
+
+# Needs wasm_of_ocaml, Binaryen and Node 22 or newer.
+test-wasm:
+	./ocaml/test/consumer/test.sh wasm
 
 bench: flatc
 	opam exec -- dune exec --root . --profile=release --display=quiet ocaml/test/bench/fb_bench.exe

@@ -1,9 +1,15 @@
 name: OCaml Images
 
+# Publishes the images that other builds use as a layer cache. OCaml Build
+# builds its own image, so it does not wait for this workflow.
 on:
   push:
-    branches:
-      - '**'
+    branches: [devel, master]
+    paths:
+      - '.devcontainer/**'
+      - '.github/workflows/ocaml-images.yml'
+      - '.github/workflows/ocaml-versions.yml'
+  workflow_dispatch:
 
 jobs:
   versions:

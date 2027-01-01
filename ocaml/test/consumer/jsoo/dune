@@ -1,0 +1,7 @@
+(executable
+ (name main)
+ (modules main monster)
+ (modes js)
+ (libraries flatbuffers flatbuffers-jsoo js_of_ocaml)
+ (preprocess
+  (pps js_of_ocaml-ppx)))

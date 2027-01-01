@@ -64,5 +64,5 @@ is also used. Generated fixtures retain their generator output; the project
 license is not a blanket ownership claim over schemas supplied by users.
 
 The submodule and any third-party material within it retain their applicable
-licenses and notices. Both opam packages install this provenance record and
+licenses and notices. All opam packages install this provenance record and
 the project license and notice.

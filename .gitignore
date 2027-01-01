@@ -2,3 +2,4 @@ _build/
 build/
 flatc.ocaml
 .devcontainer/devcontainer-lock.json
+_build_consumer
