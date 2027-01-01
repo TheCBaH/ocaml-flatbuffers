@@ -48,8 +48,9 @@ jobs:
                 "platform": "linux/s390x",
             })
             if not version.startswith("5") and version not in no_32bit:
+                # sudo fails in the i386 container on a 26.04 host.
                 builds.append({
-                    "os": "ubuntu-26.04",
+                    "os": "ubuntu-24.04",
                     "ocaml_version": version,
                     "platform": "linux/i386",
                 })
