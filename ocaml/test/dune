@@ -1,8 +1,7 @@
 (library
  (name fixtures)
  (modules fixtures)
- (libraries generated alcotest unix bigstringaf)
- (modes byte))
+ (libraries generated alcotest unix bigstringaf))
 
 (tests
  (names sample_binary main_test more_defaults_test)
@@ -12,14 +11,14 @@
   (file monsterdata_python_wire.mon)
   (file ../../flatbuffers/tests/gold_flexbuffer_example.bin)
   (file generated/union_vector.bin))
- (libraries generated fixtures alcotest)
- (modes byte))
+ (libraries generated fixtures random_objects alcotest)
+ (modes byte exe))
 
 (executable
  (name wire_data_test)
  (modules wire_data_test)
  (libraries generated fixtures)
- (modes byte))
+ (modes byte exe))
 
 (rule
  (alias runtest)
@@ -27,4 +26,9 @@
   (progn
    (with-stdout-to monsterdata_ocaml_wire.output
     (run ./wire_data_test.bc))
-   (diff? ./monsterdata_ocaml_wire.mon ./monsterdata_ocaml_wire.output))))
+   (diff? ./monsterdata_ocaml_wire.mon ./monsterdata_ocaml_wire.output)
+   (with-stdout-to monsterdata_ocaml_wire.native.output
+    (run ./wire_data_test.exe))
+   (diff?
+    ./monsterdata_ocaml_wire.mon
+    ./monsterdata_ocaml_wire.native.output))))

@@ -10,7 +10,7 @@ module Rt = Flatbuffers.Runtime
 
 module Struct = struct
 
-  let set_leaf_struct__16 b i (a_, b_) =
+  let set_leaf_struct__0 b i (a_, b_) =
     Rt.Builder.Unsafe.set_scalar TInt b (i + 0) a_;
     Rt.Builder.Unsafe.set_padding b (i + 4) 4;
     Rt.Builder.Unsafe.set_scalar TDouble b (i + 8) b_;
@@ -20,7 +20,7 @@ end
 module Verify = struct
   module V = Flatbuffers.Verifier
 
-  let rec table_root_table__19 v pos =
+  let rec table_root_table__0 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_vector v ~name:"far_vector" ~voff:4 ~required:false ~off64:true ~vec64:false ~elem_size:1
@@ -29,13 +29,13 @@ module Verify = struct
          && V.field_vector v ~name:"big_bool_vector" ~voff:10 ~required:false ~off64:true ~vec64:true ~elem_size:1
          && V.field_vector v ~name:"big_vector" ~voff:12 ~required:false ~off64:true ~vec64:true ~elem_size:1
          && V.field_string v ~name:"near_string" ~voff:14 ~required:false ~off64:false
-         && V.field_nested_buffer v ~name:"nested_root" ~voff:16 ~required:false ~off64:true ~vec64:true table_root_table__19
+         && V.field_nested_buffer v ~name:"nested_root" ~voff:16 ~required:false ~off64:true ~vec64:true table_root_table__0
          && V.field_vector v ~name:"far_struct_vector" ~voff:18 ~required:false ~off64:true ~vec64:false ~elem_size:16
          && V.field_vector v ~name:"big_struct_vector" ~voff:20 ~required:false ~off64:true ~vec64:true ~elem_size:16
-         && V.field_vector_table v ~name:"many_vectors" ~voff:22 ~required:false ~off64:false ~vec64:false table_wrapper_table__20
+         && V.field_vector_table v ~name:"many_vectors" ~voff:22 ~required:false ~off64:false ~vec64:false table_wrapper_table__1
          && V.field_vector v ~name:"forced_aligned_vector" ~voff:24 ~required:false ~off64:true ~vec64:true ~elem_size:1
          )
-  and table_wrapper_table__20 v pos =
+  and table_wrapper_table__1 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_vector v ~name:"vector" ~voff:4 ~required:false ~off64:true ~vec64:false ~elem_size:1
@@ -63,9 +63,9 @@ module rec LeafStruct : sig
 end = struct
   type t = (Rt.Int.t * Rt.Double.t)
 
-  module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__16 end)
+  module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__0 end)
 
-  module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__16 end)
+  module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_leaf_struct__0 end)
 
   let[@inline] a b s = Rt.Int.read_offset b s 0
   let[@inline] b b s = Rt.Double.read_offset b s 8
@@ -133,9 +133,9 @@ end = struct
   }
 
   let pack b__ (obj : obj) =
-    let vector' = Rt.Byte.Vector.create b__ obj.vector in
+    let vector' = if Array.length obj.vector = 0 then None else Some (Rt.Byte.Vector.create b__ obj.vector) in
     let t = Builder.start b__ in
-    let t = Builder.add_vector vector' t in
+    let t = match vector' with None -> t | Some off -> Builder.add_vector off t in
     Builder.finish t
 end
 
@@ -212,7 +212,7 @@ end = struct
   let identifier = None
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let verify ?options ?size_prefixed ?off p b =
-    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root_table__19
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root_table__0
   let root_verified ?options ?size_prefixed ?off p b =
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
@@ -279,27 +279,27 @@ end = struct
   }
 
   let pack b__ (obj : obj) =
-    let far_vector' = Rt.UByte.Vector.create b__ obj.far_vector in
+    let far_vector' = if Array.length obj.far_vector = 0 then None else Some (Rt.UByte.Vector.create b__ obj.far_vector) in
     let far_string' = Option.map (fun s -> Rt.String.create b__ s) obj.far_string in
-    let big_bool_vector' = Rt.UByte.Vector64.create b__ obj.big_bool_vector in
-    let big_vector' = Rt.UByte.Vector64.create b__ obj.big_vector in
+    let big_bool_vector' = if Array.length obj.big_bool_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.big_bool_vector) in
+    let big_vector' = if Array.length obj.big_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.big_vector) in
     let near_string' = Option.map (fun s -> Rt.String.create b__ s) obj.near_string in
-    let nested_root' = Rt.UByte.Vector64.create b__ obj.nested_root in
-    let far_struct_vector' = LeafStruct.Vector.create b__ (Array.map LeafStruct.pack obj.far_struct_vector) in
-    let big_struct_vector' = LeafStruct.Vector64.create b__ (Array.map LeafStruct.pack obj.big_struct_vector) in
-    let many_vectors' = WrapperTable.Vector.create b__ (Array.map (fun x -> WrapperTable.pack b__ x) obj.many_vectors) in
-    let forced_aligned_vector' = Rt.UByte.Vector64.create b__ obj.forced_aligned_vector in
+    let nested_root' = if Array.length obj.nested_root = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.nested_root) in
+    let far_struct_vector' = if Array.length obj.far_struct_vector = 0 then None else Some (LeafStruct.Vector.create b__ (Array.map LeafStruct.pack obj.far_struct_vector)) in
+    let big_struct_vector' = if Array.length obj.big_struct_vector = 0 then None else Some (LeafStruct.Vector64.create b__ (Array.map LeafStruct.pack obj.big_struct_vector)) in
+    let many_vectors' = if Array.length obj.many_vectors = 0 then None else Some (WrapperTable.Vector.create b__ (Array.map (fun x -> WrapperTable.pack b__ x) obj.many_vectors)) in
+    let forced_aligned_vector' = if Array.length obj.forced_aligned_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.forced_aligned_vector) in
     let t = Builder.start b__ in
-    let t = Builder.add_far_vector far_vector' t in
+    let t = match far_vector' with None -> t | Some off -> Builder.add_far_vector off t in
     let t = Builder.add_a obj.a t in
     let t = match far_string' with None -> t | Some off -> Builder.add_far_string off t in
-    let t = Builder.add_big_bool_vector big_bool_vector' t in
-    let t = Builder.add_big_vector big_vector' t in
+    let t = match big_bool_vector' with None -> t | Some off -> Builder.add_big_bool_vector off t in
+    let t = match big_vector' with None -> t | Some off -> Builder.add_big_vector off t in
     let t = match near_string' with None -> t | Some off -> Builder.add_near_string off t in
-    let t = Builder.add_nested_root nested_root' t in
-    let t = Builder.add_far_struct_vector far_struct_vector' t in
-    let t = Builder.add_big_struct_vector big_struct_vector' t in
-    let t = Builder.add_many_vectors many_vectors' t in
-    let t = Builder.add_forced_aligned_vector forced_aligned_vector' t in
+    let t = match nested_root' with None -> t | Some off -> Builder.add_nested_root off t in
+    let t = match far_struct_vector' with None -> t | Some off -> Builder.add_far_struct_vector off t in
+    let t = match big_struct_vector' with None -> t | Some off -> Builder.add_big_struct_vector off t in
+    let t = match many_vectors' with None -> t | Some off -> Builder.add_many_vectors off t in
+    let t = match forced_aligned_vector' with None -> t | Some off -> Builder.add_forced_aligned_vector off t in
     Builder.finish t
 end

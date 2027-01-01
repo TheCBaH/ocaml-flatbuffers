@@ -47,4 +47,14 @@ rooted.mli"
 assert_files "$work_dir/rootless" "flatc_output.ml
 flatc_output.mli"
 
+# A schema generates the same text whether or not others precede it.
+mkdir "$work_dir/alone" "$work_dir/batch"
+"$flatc" --ocaml --bfbs-filenames "$script_dir" -o "$work_dir/alone" \
+  "$cases_dir/second.fbs"
+"$flatc" --ocaml --bfbs-filenames "$script_dir" -o "$work_dir/batch" \
+  "$cases_dir/first.fbs" "$cases_dir/second.fbs"
+for file in second.ml second.mli; do
+  diff -u "$work_dir/alone/$file" "$work_dir/batch/$file"
+done
+
 echo "OCaml generator output naming tests passed"

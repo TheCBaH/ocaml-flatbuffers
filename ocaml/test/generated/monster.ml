@@ -18,11 +18,11 @@ module Struct = struct
 end
 
 module Union = struct
-  let read_table_equipment__1 ?none ?weapon ~default b i t o =
-    match Rt.UType.to_default t with
+  let read_table_equipment__1 ?none ?weapon ~default b__ i__ t__ o__ =
+    match Rt.UType.to_default t__ with
     | 0L when Option.is_some none -> Option.get none
-    | 1L when Option.is_some weapon -> Option.get weapon (Rt.Ref.read_table b o i)
-    | _ -> default t
+    | 1L when Option.is_some weapon -> Option.get weapon (Rt.Ref.read_table b__ o__ i__)
+    | _ -> default t__
 end
 
 module Verify = struct
@@ -135,6 +135,7 @@ module rec MyGame : sig
       type obj = [
         | `None_
         | `Weapon of Weapon.obj
+        | `Unknown of int
       ]
     end
 
@@ -277,6 +278,7 @@ end = struct
       type obj = [
         | `None_
         | `Weapon of Weapon.obj
+        | `Unknown of int
       ]
     end
 
@@ -494,6 +496,7 @@ end = struct
       type obj = [
         | `None_
         | `Weapon of Weapon.obj
+        | `Unknown of int
       ]
     end = struct
       type t = Rt.UType.t
@@ -512,6 +515,7 @@ end = struct
       type obj = [
         | `None_
         | `Weapon of Weapon.obj
+        | `Unknown of int
       ]
     end
 
@@ -597,7 +601,7 @@ end = struct
       let[@inline] color b o = Rt.Byte.(read_table_default b o 16 ~default:(of_default 2L))
       let[@inline] weapons b o = Rt.Ref.read_table_opt b o 18
       let[@inline] equipped_type b o = Rt.UType.(read_table_default b o 20 ~default:(of_default 0L))
-      let[@inline] equipped ?none ?weapon ~default b o = Union.read_table_equipment__1 b 22 (equipped_type b o) ?none ?weapon ~default o
+      let[@inline] equipped ?none ?weapon ~default b__ o__ = Union.read_table_equipment__1 b__ 22 (equipped_type b__ o__) ?none ?weapon ~default o__
       let[@inline] path b o = Rt.Ref.read_table_opt b o 24
 
       module Builder = struct
@@ -636,32 +640,33 @@ end = struct
         inventory = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (inventory b__ o__);
         color = color b__ o__;
         weapons = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Weapon.unpack b__ x) (Weapon.Vector.to_array b__ v)) (weapons b__ o__);
-        equipped = equipped ~none:`None_ ~weapon:(fun x -> `Weapon (Weapon.unpack b__ x)) ~default:(fun _ -> `None_) b__ o__;
+        equipped = equipped ~none:`None_ ~weapon:(fun x -> `Weapon (Weapon.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
         path = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Vec3.unpack b__ x) (Vec3.Vector.to_array b__ v)) (path b__ o__);
       }
 
       let pack b__ (obj : obj) =
         let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
-        let inventory' = Rt.UByte.Vector.create b__ obj.inventory in
-        let weapons' = Weapon.Vector.create b__ (Array.map (fun x -> Weapon.pack b__ x) obj.weapons) in
+        let inventory' = if Array.length obj.inventory = 0 then None else Some (Rt.UByte.Vector.create b__ obj.inventory) in
+        let weapons' = if Array.length obj.weapons = 0 then None else Some (Weapon.Vector.create b__ (Array.map (fun x -> Weapon.pack b__ x) obj.weapons)) in
         let equipped' = match obj.equipped with
           | `None_ -> None
           | `Weapon x -> Some (`Weapon, Weapon.pack b__ x)
+          | `Unknown tag__ -> invalid_arg ("MyGame.Sample.Equipment: cannot pack unknown union tag " ^ string_of_int tag__)
         in
-        let path' = Vec3.Vector.create b__ (Array.map Vec3.pack obj.path) in
+        let path' = if Array.length obj.path = 0 then None else Some (Vec3.Vector.create b__ (Array.map Vec3.pack obj.path)) in
         let t = Builder.start b__ in
         let t = match obj.pos with None -> t | Some s -> Builder.add_pos (Vec3.pack s) t in
         let t = Builder.add_mana obj.mana t in
         let t = Builder.add_hp obj.hp t in
         let t = match name' with None -> t | Some off -> Builder.add_name off t in
-        let t = Builder.add_inventory inventory' t in
+        let t = match inventory' with None -> t | Some off -> Builder.add_inventory off t in
         let t = Builder.add_color obj.color t in
-        let t = Builder.add_weapons weapons' t in
+        let t = match weapons' with None -> t | Some off -> Builder.add_weapons off t in
         let t = match equipped' with
           | None -> t
           | Some (`Weapon, off) -> Builder.add_equipped_weapon off t
         in
-        let t = Builder.add_path path' t in
+        let t = match path' with None -> t | Some off -> Builder.add_path off t in
         Builder.finish t
     end
   end (* Sample *)

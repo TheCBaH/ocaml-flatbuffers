@@ -1,0 +1,4 @@
+table I {}
+union U { I }
+table T { u:[U]; u_iter:int; }
+root_type T;

@@ -159,18 +159,18 @@ end = struct
   }
 
   let pack b__ (obj : obj) =
-    let ints' = Rt.Int.Vector.create b__ obj.ints in
-    let floats' = Rt.Float.Vector.create b__ obj.floats in
+    let ints' = if Array.length obj.ints = 0 then None else Some (Rt.Int.Vector.create b__ obj.ints) in
+    let floats' = if Array.length obj.floats = 0 then None else Some (Rt.Float.Vector.create b__ obj.floats) in
     let empty_string' = Rt.String.create b__ obj.empty_string in
     let some_string' = Rt.String.create b__ obj.some_string in
-    let abcs' = Abc.Vector.create b__ obj.abcs in
-    let bools' = Rt.Bool.Vector.create b__ obj.bools in
+    let abcs' = if Array.length obj.abcs = 0 then None else Some (Abc.Vector.create b__ obj.abcs) in
+    let bools' = if Array.length obj.bools = 0 then None else Some (Rt.Bool.Vector.create b__ obj.bools) in
     let t = Builder.start b__ in
-    let t = Builder.add_ints ints' t in
-    let t = Builder.add_floats floats' t in
+    let t = match ints' with None -> t | Some off -> Builder.add_ints off t in
+    let t = match floats' with None -> t | Some off -> Builder.add_floats off t in
     let t = Builder.add_empty_string empty_string' t in
     let t = Builder.add_some_string some_string' t in
-    let t = Builder.add_abcs abcs' t in
-    let t = Builder.add_bools bools' t in
+    let t = match abcs' with None -> t | Some off -> Builder.add_abcs off t in
+    let t = match bools' with None -> t | Some off -> Builder.add_bools off t in
     Builder.finish t
 end

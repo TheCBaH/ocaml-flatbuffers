@@ -327,15 +327,19 @@ let test_defaults_not_written () =
   let open Monster_test in
   let open MyGame.Example in
   let b = Rt.Builder.create () in
+  let name = Rt.String.create b "m" in
   let buf =
-    Monster.Builder.(start b |> finish) |> Monster.finish_buf Primitives.Bytes b
+    Monster.Builder.(start b |> add_name name |> finish)
+    |> Monster.finish_buf Primitives.Bytes b
   in
+  let name = Rt.String.create b "m" in
   (* Note: skip nan_default and inf_default — Melange's Int64 emulation may
      produce different bit patterns for NaN/Inf through bits_of_float, causing
      the builder to write non-default bytes. Test non-float defaults only. *)
   let buf' =
     Monster.Builder.(
       start b
+      |> add_name name
       |> add_hp 100
       |> add_mana 150
       |> add_color Color.blue
@@ -1164,10 +1168,15 @@ let test_verify_rejects () =
   Bytes.set_int32_le zero_root 0 0l;
   check "zero root offset rejected" (not (is_ok (verify_backends "root" zero_root)));
   let b = Rt.Builder.create () in
+  let name = Rt.String.create b "m" in
   let no_name =
-    Monster.Builder.(start b |> add_hp 3 |> finish)
+    Monster.Builder.(start b |> add_name name |> add_hp 3 |> finish)
     |> Monster.finish_buf Primitives.Bytes b
   in
+  (* The builder refuses to omit `name`, so drop it from the vtable. *)
+  let root = Int32.to_int (Bytes.get_int32_le no_name 0) in
+  let vtable = root - Int32.to_int (Bytes.get_int32_le no_name root) in
+  Bytes.set_uint16_le no_name (vtable + 10) 0;
   check
     "missing required field rejected"
     (vkind (verify_backends "required" no_name) = Some Vf.Missing_required_field);
@@ -1385,6 +1394,9 @@ let () =
   run "verify 64-bit" test_verify_offset64;
   Printf.printf "Melange: FlexBuffers\n%!";
   run "reader and verifier" test_flexbuffers;
+  Printf.printf "Melange: Random objects\n%!";
+  run "pack, verify, unpack" (fun () ->
+    List.iter (fun m -> check m false) (Random_objects.failures ()));
   Printf.printf
     "\nMelange: %d passed, %d failed (of %d)\n%!"
     (!tests_run - !tests_failed)

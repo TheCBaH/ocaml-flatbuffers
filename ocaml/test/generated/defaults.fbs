@@ -1,0 +1,23 @@
+// Float and double defaults that must survive code generation exactly.
+table Defaults {
+  f_zero: float = 0;
+  f_integral: float = -3;
+  f_small: float = 1e-8;
+  f_tenth: float = 0.1;
+  f_large: float = 1234567.891;
+  f_nan: float = nan;
+  f_inf: float = inf;
+  f_neg_inf: float = -inf;
+  d_zero: double = 0;
+  d_integral: double = 5;
+  d_small: double = 1e-8;
+  d_tenth: double = 0.1;
+  d_full: double = 3.141592653589793;
+  d_large: double = 1234567.891;
+  d_huge: double = -1e300;
+  d_nan: double = nan;
+  d_inf: double = inf;
+  d_neg_inf: double = -inf;
+}
+
+root_type Defaults;

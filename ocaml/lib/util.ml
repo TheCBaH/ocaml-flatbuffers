@@ -2,28 +2,24 @@
    Modified by Vladimir N. Silyaev, 2026.
    SPDX-License-Identifier: Apache-2.0 *)
 
-#if TARGET_INT_SIZE <> 31 && TARGET_INT_SIZE <> 32 && TARGET_INT_SIZE <> 63
-#error "TARGET_INT_SIZE must be 31, 32, or 63"
-#endif
-
-let as_signed bits i =
-  let shift = TARGET_INT_SIZE - bits in
+(* [Sys.int_size] must be tested in the compiled code: js_of_ocaml and Wasm
+   share the library built on a 64-bit host but have narrower integers. *)
+let[@inline] as_signed bits i =
+  let shift = Sys.int_size - bits in
   (i lsl shift) asr shift
 ;;
+
+let int32_unsigned_max_int = Int32.of_int Stdlib.max_int
 
 (* [Int32.unsigned_to_int] returns an option. Baseline native and JavaScript
    compilers allocate its [Some] result in this offset-read hot path, so keep
    the same bounds semantics without the intermediate option. *)
-#if TARGET_INT_SIZE = 63
-let int32_unsigned_to_int n = Int32.to_int n land ((0xFFFF lsl 16) lor 0xFFFF)
-#else
-let int32_unsigned_max_int = Int32.of_int Stdlib.max_int
-
-let int32_unsigned_to_int n =
-  if compare Int32.zero n <= 0 && compare n int32_unsigned_max_int <= 0
+let[@inline] int32_unsigned_to_int n =
+  if Sys.int_size > 32
+  then Int32.to_int n land ((0xFFFF lsl 16) lor 0xFFFF)
+  else if compare Int32.zero n <= 0 && compare n int32_unsigned_max_int <= 0
   then Int32.to_int n
   else failwith "int32_unsigned_to_int overflow"
-#endif
 ;;
 
 (* common fb mappings when using stdlib types *)

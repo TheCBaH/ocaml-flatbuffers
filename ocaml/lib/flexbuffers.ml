@@ -494,7 +494,7 @@ type options =
 let default_options =
   { max_depth = 64
   ; max_values = 1_000_000
-  ; max_apparent_size = max_int
+  ; max_apparent_size = (if Sys.int_size > 32 then 1 lsl 34 else max_int)
   ; check_alignment = true
   ; check_string_terminator = true
   ; check_utf8 = true
@@ -830,14 +830,17 @@ and verify_map v depth t data =
   done
 ;;
 
-let verify ?(options = default_options) ?(off = 0) ?len p b =
+let run ~min_depth options off len p b =
   let rd = reader p b in
   let len = Option.value len ~default:(rd.length - off) in
   let finish = if off < 0 || len < 0 || off > rd.length - len then -1 else off + len in
   try
     if finish < 0 then fail Out_of_bounds off;
     let v = { rd; start = off; finish; options; values = 0; apparent = 0 } in
-    if options.max_depth < 1 || options.max_values < 1 || options.max_apparent_size < 0
+    if
+      options.max_depth < min_depth
+      || options.max_values < 1
+      || options.max_apparent_size < 0
     then fail Value_limit_exceeded off;
     if len < 3 then fail Out_of_bounds off;
     let parent_width = rd.u8 (finish - 1) in
@@ -861,10 +864,16 @@ let verify ?(options = default_options) ?(off = 0) ?len p b =
       ; byte_width = 1 lsl (packed land 3)
       ; value_type
       };
-    Ok ()
+    Ok v.apparent
   with
   | Verification_error error -> Error error
 ;;
+
+let verify ?(options = default_options) ?(off = 0) ?len p b =
+  Result.map ignore (run ~min_depth:1 options off len p b)
+;;
+
+let verify_charged ~options ~off ~len p b = run ~min_depth:0 options off (Some len) p b
 
 let root_verified ?options ?off ?len p b =
   match verify ?options ?off ?len p b with

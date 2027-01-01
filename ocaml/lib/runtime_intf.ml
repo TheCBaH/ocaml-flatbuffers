@@ -192,6 +192,7 @@ module type Intf_impl = sig
         type builder_elt
 
         val size : int
+        val minalign : int
         val set : Builder.t -> int -> builder_elt -> unit
       end) : VectorS with type 'b elt := Read.offset and type builder_elt := T.builder_elt
 
@@ -199,6 +200,7 @@ module type Intf_impl = sig
         type builder_elt
 
         val size : int
+        val minalign : int
         val set : Builder.t -> int -> builder_elt -> unit
       end) : VectorS with type 'b elt := Read.offset and type builder_elt := T.builder_elt
   end

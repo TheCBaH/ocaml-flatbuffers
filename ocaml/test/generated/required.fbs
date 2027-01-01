@@ -1,0 +1,19 @@
+namespace Required;
+
+struct Pos { x:int; }
+
+table Item { x:int; }
+
+union Any { Item }
+
+table Root {
+  name:string (required);
+  item:Item (required);
+  pos:Pos (required);
+  nums:[int] (required);
+  any:Any (required);
+  many:[Any] (required);
+  note:string;
+}
+
+root_type Root;

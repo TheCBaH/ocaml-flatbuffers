@@ -6,7 +6,7 @@ FLATBUFFERS_ARCHIVE := flatbuffers.tar.gz
 OCAMLFORMAT := opam exec -- ocamlformat
 # Generated fixtures retain the generator's formatting. The other exclusions
 # contain cppo directives and are formatted after preprocessing by the build.
-OCAMLFORMAT_EXCLUDE := ^ocaml/test/generated/|^ocaml/lib/(primitives\.ml|primitives\.mli|runtime\.ml|util\.ml|verifier\.ml)$$
+OCAMLFORMAT_EXCLUDE := ^ocaml/test/generated/|^ocaml/lib/(primitives\.ml|primitives\.mli|runtime\.ml)$$
 OCAMLFORMAT_FILES := $(shell git ls-files 'ocaml/*.ml' 'ocaml/*.mli' 'ocaml/**/*.ml' 'ocaml/**/*.mli' | grep -Ev '$(OCAMLFORMAT_EXCLUDE)')
 
 .PHONY: all patch flatc deps test test-generator-output test-jsoo test-melange generate generate-check format format-check bench clean clean-flatc rebuild-patch update-opam check-opam
@@ -15,10 +15,10 @@ all: flatc test
 
 patch:
 	@if [ -d $(SUBMODULE)/.git ] || [ -f $(SUBMODULE)/.git ]; then \
+		cp src/bfbs_gen_ocaml.cpp src/bfbs_gen_ocaml.h $(SUBMODULE)/src/; \
 		if ! git -C $(SUBMODULE) diff HEAD --quiet; then \
 			echo "Submodule already has local changes, skipping patch"; \
 		else \
-			cp src/bfbs_gen_ocaml.cpp src/bfbs_gen_ocaml.h $(SUBMODULE)/src/; \
 			git -C $(SUBMODULE) apply --3way ../$(PATCH); \
 			echo "Patch applied"; \
 		fi; \
@@ -53,12 +53,16 @@ deps:
 test: flatc
 	opam exec -- dune test --root . --ignore-promoted-rules
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
+	./ocaml/test/rejected/test.sh ./$(FLATC)
+	./ocaml/test/cpp_oracle/test.sh ./$(FLATC)
+	./ocaml/test/interop/test.sh ./$(FLATC)
 
 test-generator-output: flatc
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
+	./ocaml/test/rejected/test.sh ./$(FLATC)
 
 generate: flatc
-	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector
+	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names
 
 generate-check: generate check-opam
 	@if ! git diff --quiet -- ocaml/test/generated/ flatbuffers-tools.opam; then \
@@ -99,8 +103,9 @@ update-opam:
 	echo "Updated flatbuffers-tools.opam: $$SHA"
 
 test-jsoo:
-	opam exec -- dune build --root . --ignore-promoted-rules ocaml/jsoo/test_jsoo.bc.js
+	opam exec -- dune build --root . --ignore-promoted-rules ocaml/jsoo/test_jsoo.bc.js ocaml/test/js/core_test.bc.js
 	node _build/default/ocaml/jsoo/test_jsoo.bc.js
+	node _build/default/ocaml/test/js/core_test.bc.js
 
 test-melange:
 	opam exec -- dune build --root . --ignore-promoted-rules ocaml/melange/

@@ -44,12 +44,26 @@ the zero-copy accessors it emits a builder, an allocating object API
 (`unpack`/`pack`), `lookup_by_key` for tables and structs carrying a `key`
 field, and the verification entry points described below.
 
+String defaults other than `""` are rejected, because the binary schema the
+generator reads does not carry them.
+
+Generation also fails when two schema names map to the same OCaml name, for
+example `foo_bar` and `fooBar`. Types named like a module the generated code
+uses (`String`, `Option`, `Array` and so on) get a `_` suffix.
+
+In the object API a union tag unknown to the schema unpacks as `` `Unknown of
+int ``, which `pack` rejects, and `pack` omits empty vectors that are not
+`required`.
+
 ### Custom builders
 
 `Flatbuffers.Builder` exposes complete constructors for tables, vectors, and
 strings. Build referenced objects before the table or vector that contains
 them, and use every returned offset only with the same builder before its next
 `finish` or `reset`.
+
+A generated `Builder.finish` raises `Invalid_argument` when a `required` field
+(string keys included) has not been added.
 
 Custom inline-struct writers can use the explicitly low-level
 `Builder.Unsafe` setters. The callback receives the start of a region already
@@ -62,7 +76,7 @@ let set_pair b i (x, y) =
   Flatbuffers.Builder.Unsafe.set_scalar Flatbuffers.Primitives.TInt b (i + 4) y
 
 let pairs =
-  Flatbuffers.Builder.create_vector_struct set_pair ~size:8 builder values
+  Flatbuffers.Builder.create_vector_struct set_pair ~size:8 ~align:4 builder values
 ```
 
 `Builder.Unsafe.reserve` and its manual vector operations are available for
@@ -261,6 +275,7 @@ type options =
   ; check_string_terminator : bool      (* default true *)
   ; check_nested_flatbuffers : bool     (* default true *)
   ; check_flexbuffers : bool            (* default true *)
+  ; flexbuffers : Flexbuffers.options
   ; reject_unknown_union_tags : bool    (* default false *)
   }
 ```
@@ -270,6 +285,8 @@ recursion and total work. `max_apparent_size` bounds the total number of bytes
 the traversal claims to visit; because a DAG can reference the same sub-object
 many times, `max_tables` alone does not bound that. All three are configurable,
 and each produces its own error kind so a rejection can be attributed.
+FlexBuffer fields additionally obey `flexbuffers`; their depth and apparent size
+are limited to what the outer limits leave and count against them.
 
 The four `check_*` flags exist because those checks are format policy rather
 than memory safety; turning them off keeps the traversal safe but accepts more
@@ -328,13 +345,12 @@ allocation totals stay in `int64` where a 31-bit OCaml `int` cannot hold the
 value. Melange remains skipped because it does not support 32-bit architectures.
 
 Big-endian hosts are supported and covered by `linux/s390x` CI. FlatBuffers
-remain little-endian on the wire: native s390x builds select unconditional byte
-swaps at preprocessing time, while the JavaScript backends use explicit
-little-endian access independent of the compiler host.
+remain little-endian on the wire: native code tests `Sys.big_endian` to swap
+bytes, while the JavaScript backends use explicit little-endian access.
 
-Code that has to care about the width of an `int` is selected at preprocessing
-time using `TARGET_INT_SIZE`: 31 for native 32-bit targets, 63 for native
-64-bit targets, and 32 for the JavaScript backends. Such code must not write
+Code that has to care about the width of an `int` tests `Sys.int_size`, so one
+installed library serves native code (31 or 63 bits) and the JavaScript and
+Wasm backends. Such code must not write
 integer literals above `max_int` for the narrowest supported target
 (1073741823) — those are a compile error on 31-bit, not a truncation. The
 verifier follows both rules: a 32- or 64-bit value from the buffer that cannot

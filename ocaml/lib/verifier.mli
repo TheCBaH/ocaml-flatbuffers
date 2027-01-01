@@ -36,6 +36,9 @@ type options =
   ; check_flexbuffers : bool
     (** Semantically verify fields annotated [flexbuffer]. When false, only
             the containing byte vector is checked. *)
+  ; flexbuffers : Flexbuffers.options
+    (** Limits for those fields. [max_depth] and [max_apparent_size] are
+            further bounded by what remains of the limits above. *)
   ; reject_unknown_union_tags : bool
     (** When false (default, matching upstream), a union discriminator that
             is not known to this schema is accepted after structural checks;

@@ -244,6 +244,7 @@ module Struct = struct
     type builder_elt
 
     val size : int
+    val minalign : int
     val set : Builder.t -> int -> builder_elt -> unit
   end) =
   struct
@@ -254,13 +255,14 @@ module Struct = struct
     let[@inline] to_array (Buf (vt, b)) i = vt.to_array_vec_struct b i T.size
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec_struct b i T.size
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec_struct b f i T.size
-    let[@inline] create b a = Builder.create_vector_struct T.set ~size:T.size b a
+    let[@inline] create b a = Builder.create_vector_struct T.set ~size:T.size ~align:T.minalign b a
   end
 
   module Vector64 (T : sig
     type builder_elt
 
     val size : int
+    val minalign : int
     val set : Builder.t -> int -> builder_elt -> unit
   end) =
   struct
@@ -271,7 +273,7 @@ module Struct = struct
     let[@inline] to_array (Buf (vt, b)) i = vt.to_array_vec64_struct b i T.size
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec64_struct b i T.size
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec64_struct b f i T.size
-    let[@inline] create b a = Builder.create_vector64_struct T.set ~size:T.size b a
+    let[@inline] create b a = Builder.create_vector64_struct T.set ~size:T.size ~align:T.minalign b a
   end
 
 end
@@ -329,7 +331,9 @@ let[@inline] get_root ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (
 
 let get_identifier ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (b: 'b) =
   let ident_start = off + 4 + if size_prefixed then 4 else 0 in
-  Primitives.get_string t b ~off:ident_start ~len:4
+  if ident_start > Primitives.length t b - 4
+  then ""
+  else Primitives.get_string t b ~off:ident_start ~len:4
 ;;
 
 let[@inline] get_nested_root (type b) (Buf (vt, b) : b buf) (vec_off : Read.offset) : 'a root =

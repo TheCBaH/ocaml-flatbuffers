@@ -152,9 +152,12 @@ let check_absent_optional_and_required () =
     "absent list"
     []
     (Inventory.items_to_list ~default:(fun _ -> "unknown") buf inventory);
+  (* The generated builder refuses to omit the field. *)
   let missing =
-    let b = Rt.Builder.create () in
-    Inventory.Builder.(start b |> finish) |> Inventory.finish_buf P.Bytes b
+    let module B = Flatbuffers.Runtime.Builder in
+    let b = B.create () in
+    let t = B.end_table (B.start_table b ~n_fields:0) in
+    B.finish ~identifier:"UVEC" P.Bytes b t
   in
   match Inventory.verify P.Bytes missing with
   | Ok () -> Alcotest.fail "accepted a missing required union vector"

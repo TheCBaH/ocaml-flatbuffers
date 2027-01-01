@@ -19,10 +19,6 @@
      path is kept in preallocated arrays, and the [error] record is built only
      when a check fails. *)
 
-#if TARGET_INT_SIZE <> 31 && TARGET_INT_SIZE <> 32 && TARGET_INT_SIZE <> 63
-#error "TARGET_INT_SIZE must be 31, 32, or 63"
-#endif
-
 type options =
   { max_depth : int
   ; max_tables : int
@@ -31,6 +27,7 @@ type options =
   ; check_string_terminator : bool
   ; check_nested_flatbuffers : bool
   ; check_flexbuffers : bool
+  ; flexbuffers : Flexbuffers.options
   ; reject_unknown_union_tags : bool
   }
 
@@ -39,15 +36,12 @@ let default_options =
   ; max_tables = 1_000_000
   ; (* Generous enough never to fire on a well-formed buffer, small enough to
        bound expansion through heavily shared sub-objects. *)
-#if TARGET_INT_SIZE = 63
-    max_apparent_size = 1 lsl 34
-#else
-    max_apparent_size = max_int
-#endif
+    max_apparent_size = (if Sys.int_size > 32 then 1 lsl 34 else max_int)
   ; check_alignment = true
   ; check_string_terminator = true
   ; check_nested_flatbuffers = true
   ; check_flexbuffers = true
+  ; flexbuffers = Flexbuffers.default_options
   ; reject_unknown_union_tags = false
   }
 ;;
@@ -98,7 +92,8 @@ let pp_error_kind ppf = function
   | Arithmetic_overflow -> Format.pp_print_string ppf "arithmetic overflow"
   | Invalid_offset -> Format.pp_print_string ppf "invalid offset"
   | Invalid_vtable -> Format.pp_print_string ppf "invalid vtable"
-  | Invalid_alignment { alignment } -> Format.fprintf ppf "misaligned (expected %d)" alignment
+  | Invalid_alignment { alignment } ->
+    Format.fprintf ppf "misaligned (expected %d)" alignment
   | Missing_required_field -> Format.pp_print_string ppf "missing required field"
   | Missing_string_terminator -> Format.pp_print_string ppf "missing string terminator"
   | Invalid_identifier { expected; actual } ->
@@ -114,8 +109,10 @@ let pp_error_kind ppf = function
   | Unknown_union_tag t -> Format.fprintf ppf "unknown union tag %Ld" t
   | Depth_limit_exceeded -> Format.pp_print_string ppf "maximum depth exceeded"
   | Table_limit_exceeded -> Format.pp_print_string ppf "maximum table count exceeded"
-  | Apparent_size_limit_exceeded -> Format.pp_print_string ppf "maximum apparent size exceeded"
-  | Invalid_flexbuffer error -> Format.fprintf ppf "invalid FlexBuffer: %a" Flexbuffers.pp_error error
+  | Apparent_size_limit_exceeded ->
+    Format.pp_print_string ppf "maximum apparent size exceeded"
+  | Invalid_flexbuffer error ->
+    Format.fprintf ppf "invalid FlexBuffer: %a" Flexbuffers.pp_error error
 ;;
 
 let pp_path ppf path =
@@ -178,7 +175,8 @@ type reader =
   ; u32 : int -> int (* unsigned 32-bit, or -1 *)
   ; u64 : int -> int (* unsigned 64-bit, or -1 *)
   ; sub : int -> int -> string
-  ; verify_flexbuffer : off:int -> len:int -> (unit, Flexbuffers.error) result
+  ; verify_flexbuffer :
+      options:Flexbuffers.options -> off:int -> len:int -> (int, Flexbuffers.error) result
   }
 
 (* Reading an unsigned 32-bit field needs care about the width of [int].
@@ -187,31 +185,26 @@ type reader =
    Melange — [Primitives.get_soffset] is an exact, non-allocating conversion,
    and a negative result means the unsigned value is 2^31 or above, which no
    valid 32-bit offset or length reaches: FlatBuffers caps a 32-bit-addressed
-   buffer at 2^31-1 bytes. The build selects this implementation for those
-   targets before the OCaml compiler sees it.
+   buffer at 2^31-1 bytes.
 
-   Where [int] is 31 bits (linux/i386, linux/arm/v7) it truncates to the low 31
-   bits, and the truncation is not detectable from the result: 0x80000000 comes
+   Where [int] is 31 bits (linux/i386, linux/arm/v7, Wasm) it truncates to the
+   low 31 bits, and the truncation is not detectable from the result: 0x80000000 comes
    back as 0, a perfectly plausible length, so the verifier would accept a
    buffer whose length the reader then refuses to convert. Inspect the [int32]
    before converting there. *)
-#if TARGET_INT_SIZE = 31
-let u32_reader (type b) (p : b Primitives.t) (b : b) =
-  fun i ->
+let u32_reader (type b) (p : b Primitives.t) (b : b) i =
+  if Sys.int_size = 31
+  then (
     let x = Primitives.get_scalar Primitives.TInt p b i in
     if Int32.compare x 0l < 0
     then -1
     else (
       let n = Int32.to_int x in
-      if n < 0 then -1 else n)
-;;
-#else
-let u32_reader (type b) (p : b Primitives.t) (b : b) =
-  fun i ->
+      if n < 0 then -1 else n))
+  else (
     let s = Primitives.get_soffset p b i in
-    if s >= 0 then s else -1
+    if s >= 0 then s else -1)
 ;;
-#endif
 
 let reader (type b) (p : b Primitives.t) (b : b) =
   { len = Primitives.length p b
@@ -225,7 +218,8 @@ let reader (type b) (p : b Primitives.t) (b : b) =
   ; u32 = u32_reader p b
   ; u64 = (fun i -> u64_to_int (Primitives.get_scalar Primitives.TLong p b i))
   ; sub = (fun off len -> Primitives.get_string p b ~off ~len)
-  ; verify_flexbuffer = (fun ~off ~len -> Flexbuffers.verify ~off ~len p b)
+  ; verify_flexbuffer =
+      (fun ~options ~off ~len -> Flexbuffers.verify_charged ~options ~off ~len p b)
   }
 ;;
 
@@ -355,7 +349,9 @@ let check_align v pos align =
   else fail v (Invalid_alignment { alignment = align }) pos
 ;;
 
-let[@inline] check_scalar v pos size align = check_align v pos align && check_range v pos size
+let[@inline] check_scalar v pos size align =
+  check_align v pos align && check_range v pos size
+;;
 
 (* --- checked reads ------------------------------------------------ *)
 
@@ -653,9 +649,7 @@ let field_string v ~name ~voff ~required ~off64 =
 
 let field_table v ~name ~voff ~required ~off64 fn =
   let p = begin_field v ~name ~voff ~required in
-  if p < 0
-  then p = field_absent_ok
-  else end_field v (verify_table_ref v p ~wide:off64 fn)
+  if p < 0 then p = field_absent_ok else end_field v (verify_table_ref v p ~wide:off64 fn)
 ;;
 
 let field_vector v ~name ~voff ~required ~off64 ~vec64 ~elem_size =
@@ -717,7 +711,8 @@ let verify_root_in_region v ?identifier (fn : table_fn) =
           let actual = v.rd.sub (start + 4) 4 in
           if String.equal actual id
           then true
-          else fail v (Invalid_identifier { expected = id; actual = Some actual }) (start + 4))
+          else
+            fail v (Invalid_identifier { expected = id; actual = Some actual }) (start + 4))
     in
     ident_ok
     &&
@@ -738,28 +733,28 @@ let verify_nested_at v t ~len_size fn =
     if n = 0
     then true
     else (
-        let saved_start = v.region_start
-        and saved_end = v.region_end
-        and saved_align = v.align_base
-        and saved_table = v.cur_table
-        and saved_vtable = v.cur_vtable
-        and saved_vtsize = v.cur_vtsize in
-        v.region_start <- data;
-        v.region_end <- data + n;
-        v.align_base <- data;
-        v.cur_table <- -1;
-        v.cur_vtable <- -1;
-        v.cur_vtsize <- 0;
-        push_path v path_kind_nested "" 0;
-        let r = verify_root_in_region v fn in
-        pop_path v;
-        v.region_start <- saved_start;
-        v.region_end <- saved_end;
-        v.align_base <- saved_align;
-        v.cur_table <- saved_table;
-        v.cur_vtable <- saved_vtable;
-        v.cur_vtsize <- saved_vtsize;
-        r))
+      let saved_start = v.region_start
+      and saved_end = v.region_end
+      and saved_align = v.align_base
+      and saved_table = v.cur_table
+      and saved_vtable = v.cur_vtable
+      and saved_vtsize = v.cur_vtsize in
+      v.region_start <- data;
+      v.region_end <- data + n;
+      v.align_base <- data;
+      v.cur_table <- -1;
+      v.cur_vtable <- -1;
+      v.cur_vtsize <- 0;
+      push_path v path_kind_nested "" 0;
+      let r = verify_root_in_region v fn in
+      pop_path v;
+      v.region_start <- saved_start;
+      v.region_end <- saved_end;
+      v.align_base <- saved_align;
+      v.cur_table <- saved_table;
+      v.cur_vtable <- saved_vtable;
+      v.cur_vtsize <- saved_vtsize;
+      r))
 ;;
 
 let field_nested_buffer v ~name ~voff ~required ~off64 ~vec64 fn =
@@ -783,19 +778,27 @@ let field_flexbuffer v ~name ~voff ~required ~off64 ~vec64 =
   else (
     let len_size = if vec64 then 8 else 4 in
     let t = verify_offset v p ~wide:off64 in
-    let valid_vector =
-      t >= 0 && verify_vector_bytes v t ~len_size ~elem_size:1 >= 0
-    in
+    let valid_vector = t >= 0 && verify_vector_bytes v t ~len_size ~elem_size:1 >= 0 in
     let valid_flexbuffer =
-      if not valid_vector || not v.opts.check_flexbuffers
+      if (not valid_vector) || not v.opts.check_flexbuffers
       then valid_vector
       else (
         let data = t + len_size in
         let len = vector_length v t ~len_size in
         push_path v path_kind_flexbuffer "" 0;
+        let limits = v.opts.flexbuffers in
+        let options =
+          { limits with
+            max_depth = Int.min limits.max_depth (v.opts.max_depth - v.depth)
+          ; max_apparent_size =
+              Int.min limits.max_apparent_size (v.opts.max_apparent_size - v.apparent)
+          }
+        in
         let result =
-          match v.rd.verify_flexbuffer ~off:data ~len with
-          | Ok () -> true
+          match v.rd.verify_flexbuffer ~options ~off:data ~len with
+          | Ok used ->
+            v.apparent <- v.apparent + used;
+            true
           | Error error -> fail v (Invalid_flexbuffer error) error.offset
         in
         pop_path v;
@@ -896,7 +899,8 @@ let field_union_vector v ~name ~type_voff ~voff ~required ~tag_size (dispatch : 
           if tn <> vn
           then fail v Inconsistent_union vv
           else (
-            let tdata = tv + 4 and vdata = vv + 4 in
+            let tdata = tv + 4
+            and vdata = vv + 4 in
             let rec loop i =
               if i >= vn
               then true
@@ -947,13 +951,13 @@ let create rd opts =
 ;;
 
 let verify_root
-  ?(options = default_options)
-  ?(size_prefixed = false)
-  ?(off = 0)
-  ?identifier
-  p
-  b
-  (fn : table_fn)
+      ?(options = default_options)
+      ?(size_prefixed = false)
+      ?(off = 0)
+      ?identifier
+      p
+      b
+      (fn : table_fn)
   =
   let rd = reader p b in
   let options =

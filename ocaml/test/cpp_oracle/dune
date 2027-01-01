@@ -1,0 +1,3 @@
+(executable
+ (name defaults)
+ (libraries generated))

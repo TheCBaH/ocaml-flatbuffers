@@ -1,0 +1,5 @@
+(library
+ (name random_objects)
+ (libraries generated flatbuffers)
+ (flags
+  (:standard -open Generated)))

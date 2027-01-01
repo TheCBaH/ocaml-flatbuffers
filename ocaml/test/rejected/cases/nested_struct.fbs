@@ -1,0 +1,3 @@
+struct S { x:int; }
+table T { v:[ubyte] (nested_flatbuffer: "S"); }
+root_type T;

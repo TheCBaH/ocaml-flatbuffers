@@ -29,3 +29,9 @@
  (name generated_jsoo)
  (wrapped false)
  (libraries flatbuffers_jsoo))
+
+(copy_files
+ (files ../../test/generated/struct_vectors.{ml,mli}))
+
+(copy_files
+ (files ../../test/generated/required.{ml,mli}))

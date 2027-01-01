@@ -4,3 +4,6 @@
  (libraries generated_mel)
  (preprocess
   (pps melange.ppx)))
+
+(copy_files
+ (files ../test/random/random_objects.ml))

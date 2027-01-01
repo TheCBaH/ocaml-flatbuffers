@@ -54,3 +54,45 @@
   (progn
    (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})
    (run flatc.ocaml -b %{schema} %{json}))))
+
+(rule
+ (alias gen-struct-vectors)
+ (deps (:schema struct_vectors.fbs))
+ (targets struct_vectors.ml struct_vectors.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-defaults)
+ (deps (:schema defaults.fbs))
+ (targets defaults.ml defaults.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-extension-only)
+ (deps (:schema extension_only.fbs))
+ (targets extension_only.ml extension_only.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-required)
+ (deps (:schema required.fbs))
+ (targets required.ml required.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-names)
+ (deps (:schema names.fbs))
+ (targets names.ml names.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-nested-names)
+ (deps (:schema nested_names.fbs))
+ (targets nested_names.ml nested_names.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))

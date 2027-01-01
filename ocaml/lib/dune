@@ -7,10 +7,6 @@
     %{bin:cppo}
     -D
     BIGSTRING
-    -D
-    ARCH_%{ocaml-config:architecture}
-    -D
-    "TARGET_INT_SIZE %{ocaml-config:int_size}"
     -I
     .
     -V

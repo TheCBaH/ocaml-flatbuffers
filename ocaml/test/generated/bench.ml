@@ -10,7 +10,7 @@ module Rt = Flatbuffers.Runtime
 
 module Struct = struct
 
-  let set_foo__2 b i (id_, count_, prefix_, length_) =
+  let set_foo__0 b i (id_, count_, prefix_, length_) =
     Rt.Builder.Unsafe.set_scalar TULong b (i + 0) id_;
     Rt.Builder.Unsafe.set_scalar TShort b (i + 8) count_;
     Rt.Builder.Unsafe.set_scalar TByte b (i + 10) prefix_;
@@ -18,8 +18,8 @@ module Struct = struct
     Rt.Builder.Unsafe.set_scalar TUInt b (i + 12) length_;
     ()
 
-  let set_bar__3 b i (parent_, time_, ratio_, size_) =
-    set_foo__2 b (i + 0) parent_;
+  let set_bar__1 b i (parent_, time_, ratio_, size_) =
+    set_foo__0 b (i + 0) parent_;
     Rt.Builder.Unsafe.set_scalar TInt b (i + 16) time_;
     Rt.Builder.Unsafe.set_scalar TFloat b (i + 20) ratio_;
     Rt.Builder.Unsafe.set_scalar TUShort b (i + 24) size_;
@@ -30,7 +30,7 @@ end
 module Verify = struct
   module V = Flatbuffers.Verifier
 
-  let rec table_foo_bar__3 v pos =
+  let rec table_foo_bar__0 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_inline v ~name:"sibling" ~voff:4 ~required:false ~size:32 ~align:8
@@ -38,10 +38,10 @@ module Verify = struct
          && V.field_inline v ~name:"rating" ~voff:8 ~required:false ~size:8 ~align:8
          && V.field_inline v ~name:"postfix" ~voff:10 ~required:false ~size:1 ~align:1
          )
-  and table_foo_bar_container__4 v pos =
+  and table_foo_bar_container__1 v pos =
     V.enter_table v pos
     && V.exit_table v
-         (  V.field_vector_table v ~name:"list" ~voff:4 ~required:false ~off64:false ~vec64:false table_foo_bar__3
+         (  V.field_vector_table v ~name:"list" ~voff:4 ~required:false ~off64:false ~vec64:false table_foo_bar__0
          && V.field_inline v ~name:"initialized" ~voff:6 ~required:false ~size:1 ~align:1
          && V.field_inline v ~name:"fruit" ~voff:8 ~required:false ~size:2 ~align:2
          && V.field_string v ~name:"location" ~voff:10 ~required:false ~off64:false
@@ -214,9 +214,9 @@ end = struct
   end = struct
     type t = (Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t)
 
-    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__2 end)
+    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
 
-    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__2 end)
+    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
 
     let[@inline] id b s = Rt.ULong.read_offset b s 0
     let[@inline] count b s = Rt.Short.read_offset b s 8
@@ -298,9 +298,9 @@ end = struct
   end = struct
     type t = ((Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t) * Rt.Int.t * Rt.Float.t * Rt.UShort.t)
 
-    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__3 end)
+    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
 
-    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__3 end)
+    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
 
     let[@inline] parent b s = Rt.Struct.read_offset b s 0
     let[@inline] time b s = Rt.Int.read_offset b s 16
@@ -374,7 +374,7 @@ end = struct
 
       let start b = Rt.Builder.start_table b ~n_fields:4
       let finish b = Rt.Builder.end_table b
-      let add_sibling = Rt.Struct.push_slot Struct.set_bar__3 32 8 0
+      let add_sibling = Rt.Struct.push_slot Struct.set_bar__1 32 8 0
       let add_name = Rt.Ref.push_slot 1
       let add_rating = Rt.Double.(push_slot_default 2 ~default:(of_default 0.0))
       let add_postfix = Rt.UByte.(push_slot_default 3 ~default:(of_default 0L))
@@ -455,7 +455,7 @@ end = struct
     let identifier = None
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_foo_bar_container__4
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_foo_bar_container__1
     let root_verified ?options ?size_prefixed ?off p b =
       match verify ?options ?size_prefixed ?off p b with
       | Ok () -> Ok (root ?size_prefixed ?off p b)
@@ -493,10 +493,10 @@ end = struct
     }
 
     let pack b__ (obj : obj) =
-      let list' = FooBar.Vector.create b__ (Array.map (fun x -> FooBar.pack b__ x) obj.list) in
+      let list' = if Array.length obj.list = 0 then None else Some (FooBar.Vector.create b__ (Array.map (fun x -> FooBar.pack b__ x) obj.list)) in
       let location' = Option.map (fun s -> Rt.String.create b__ s) obj.location in
       let t = Builder.start b__ in
-      let t = Builder.add_list list' t in
+      let t = match list' with None -> t | Some off -> Builder.add_list off t in
       let t = Builder.add_initialized obj.initialized t in
       let t = Builder.add_fruit obj.fruit t in
       let t = match location' with None -> t | Some off -> Builder.add_location off t in

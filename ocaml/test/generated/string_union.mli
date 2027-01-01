@@ -47,6 +47,7 @@ and Content : sig
     | `None_
     | `Greeting of Greeting.obj
     | `Name of string
+    | `Unknown of int
   ]
 end
 

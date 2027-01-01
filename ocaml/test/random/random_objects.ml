@@ -1,0 +1,423 @@
+(* Copyright 2026 Vladimir N. Silyaev
+   SPDX-License-Identifier: Apache-2.0 *)
+
+(* Seeded random objects, shared by the native, js_of_ocaml and Melange tests.
+   Integer literals must fit 31 bits. *)
+
+module P = Flatbuffers.Primitives
+module M = Monster_test.MyGame.Example
+module Sv = Struct_vectors
+module Rq = Required.Required
+
+type st =
+  { rs : Random.State.t
+  ; json : bool (* only values that survive flatc's JSON text *)
+  }
+
+let make ?(json = false) seed i = { rs = Random.State.make [| seed; i |]; json }
+let int st n = Random.State.int st.rs n
+let bool st = Random.State.bool st.rs
+let pick st a = a.(int st (Array.length a))
+let range st lo hi = lo + int st (hi - lo + 1)
+let array st ?(max = 3) f = Array.init (int st (max + 1)) (fun _ -> f st)
+let option st f = if bool st then Some (f st) else None
+
+let int32 st =
+  let lo = Int32.of_int (Random.State.bits st.rs) in
+  Int32.logxor lo (Int32.shift_left (Int32.of_int (int st 4)) 30)
+;;
+
+let int64 st =
+  let part n = Int64.shift_left (Int64.of_int (Random.State.bits st.rs)) n in
+  Int64.logxor (part 0) (Int64.logxor (part 30) (part 34))
+;;
+
+let byte st = range st (-128) 127
+let ubyte st = Char.chr (int st 256)
+let short st = range st (-32768) 32767
+let ushort st = range st 0 65535
+
+let specials =
+  [| 0.; -0.; 1.; -1.; 3.; 3.14159; infinity; neg_infinity; nan; max_float; 1e-45 |]
+;;
+
+(* flatc prints six decimals for float and twelve for double. *)
+let fraction st denominator =
+  float_of_int (range st (-4194304) 4194304) /. float_of_int denominator
+;;
+
+let float32 st =
+  let round x = Int32.float_of_bits (Int32.bits_of_float x) in
+  if st.json
+  then fraction st 64
+  else if int st 4 = 0
+  then round (pick st specials)
+  else Int32.float_of_bits (int32 st)
+;;
+
+let double st =
+  if st.json
+  then fraction st 1024
+  else if int st 4 = 0
+  then pick st specials
+  else Int64.float_of_bits (int64 st)
+;;
+
+let chars = [| "a"; "Z"; "0"; " "; "\""; "\\"; "/"; "\n"; "\t"; "\001"; "é"; "€"; "😀" |]
+
+let string st =
+  String.concat "" (Array.to_list (array st ~max:6 (fun st -> pick st chars)))
+;;
+
+(* Strictly ascending keys, so a sorted vector keeps the generated order. *)
+let ascending st f =
+  let next = ref 0 in
+  array st (fun st ->
+    next := !next + 1 + int st 100;
+    f st !next)
+;;
+
+let color st = M.Color.of_underlying (ubyte st)
+let race st = M.Race.of_underlying (range st (-1) 2)
+let long_enum st = M.LongEnum.of_underlying (int64 st)
+let test st : M.Test.obj = { a = short st; b = byte st }
+let ability st id : M.Ability.obj = { id = Int32.of_int id; distance = int32 st }
+
+let vec3 st : M.Vec3.obj =
+  { x = float32 st
+  ; y = float32 st
+  ; z = float32 st
+  ; test1 = double st
+  ; test2 = color st
+  ; test3 = test st
+  }
+;;
+
+let stat st count : M.Stat.obj = { id = option st string; val_ = int64 st; count }
+let referrable _ id : M.Referrable.obj = { id = Int64.of_int id }
+let simple st : M.TestSimpleTableWithEnum.obj = { color = color st }
+let buffer_of_bytes bytes = Array.init (Bytes.length bytes) (Bytes.get bytes)
+
+(* A valid FlexBuffer holding one small int. *)
+let flex st = if bool st then [||] else [| Char.chr (int st 128); '\004'; '\001' |]
+
+let rec monster ?name st depth : M.Monster.obj =
+  let child st = monster st (depth - 1) in
+  let children () =
+    if depth = 0
+    then [||]
+    else
+      ascending st (fun st i ->
+        monster ~name:(Printf.sprintf "%04d%s" i (string st)) st (depth - 1))
+  in
+  let sub () = if depth = 0 || int st 3 > 0 then None else Some (child st) in
+  let union () =
+    match if depth = 0 then 0 else int st 4 with
+    | 1 -> `Monster (child st)
+    | 2 -> `Simple (simple st)
+    | 3 -> `Example2
+    | _ -> `None_
+  in
+  let nested () =
+    if depth = 0 || int st 3 > 0
+    then [||]
+    else (
+      let b = Monster_test.Rt.Builder.create () in
+      let inner = M.Monster.pack b (child st) in
+      buffer_of_bytes (M.Monster.finish_buf P.Bytes b inner))
+  in
+  { pos = option st vec3
+  ; mana = short st
+  ; hp = short st
+  ; name =
+      (match name with
+       | Some name -> name
+       | None -> string st)
+  ; inventory = array st ~max:9 ubyte
+  ; color = color st
+  ; test =
+      (match union () with
+       | `Monster m -> `Monster m
+       | `Simple s -> `TestSimpleTableWithEnum s
+       | `Example2 -> `MyGameExample2Monster ()
+       | `None_ -> `None_)
+  ; test4 = array st test
+  ; testarrayofstring = array st string
+  ; testarrayoftables = children ()
+  ; enemy = sub ()
+  ; testnestedflatbuffer = nested ()
+  ; testempty = option st (fun st -> stat st (ushort st))
+  ; testbool = bool st
+  ; testhashs32_fnv1 = int32 st
+  ; testhashu32_fnv1 = int32 st
+  ; testhashs64_fnv1 = int64 st
+  ; testhashu64_fnv1 = int64 st
+  ; testhashs32_fnv1_a = int32 st
+  ; testhashu32_fnv1_a = int32 st
+  ; testhashs64_fnv1_a = int64 st
+  ; testhashu64_fnv1_a = int64 st
+  ; testarrayofbools = array st bool
+  ; testf = float32 st
+  ; testf2 = float32 st
+  ; testf3 = float32 st
+  ; testarrayofstring2 = array st string
+  ; testarrayofsortedstruct = ascending st ability
+  ; flex = flex st
+  ; test5 = array st test
+  ; vector_of_longs = array st int64
+  ; vector_of_doubles = array st double
+  ; parent_namespace_test = option st (fun _ -> ())
+  ; vector_of_referrables = ascending st referrable
+  ; single_weak_reference = int64 st
+  ; vector_of_weak_references = array st int64
+  ; vector_of_strong_referrables = ascending st referrable
+  ; co_owning_reference = int64 st
+  ; vector_of_co_owning_references = array st int64
+  ; non_owning_reference = int64 st
+  ; vector_of_non_owning_references = array st int64
+  ; any_unique =
+      (match union () with
+       | `Monster m -> `M m
+       | `Simple s -> `Ts s
+       | `Example2 -> `M2 ()
+       | `None_ -> `None_)
+  ; any_ambiguous =
+      (match union () with
+       | `Monster m -> `M1 m
+       | `Simple _ when depth > 0 -> `M2 (child st)
+       | `Example2 when depth > 0 -> `M3 (child st)
+       | _ -> `None_)
+  ; vector_of_enums = array st color
+  ; signed_enum = race st
+  ; testrequirednestedflatbuffer = nested ()
+  ; scalar_key_sorted_tables = ascending st stat
+  ; native_inline = option st test
+  ; long_enum_non_enum_default = long_enum st
+  ; long_enum_normal_default = long_enum st
+  ; nan_default = float32 st
+  ; inf_default = float32 st
+  ; positive_inf_default = float32 st
+  ; infinity_default = float32 st
+  ; positive_infinity_default = float32 st
+  ; negative_inf_default = float32 st
+  ; negative_infinity_default = float32 st
+  ; double_inf_default = double st
+  }
+;;
+
+let monster st = monster st 2
+
+let struct_vectors st : Sv.Root.obj =
+  let triple st : Sv.Triple.obj = { a = short st; b = short st; c = short st } in
+  let vec3 st : Sv.Vec3.obj = { x = float32 st; y = float32 st; z = float32 st } in
+  { d = double st
+  ; triples = array st ~max:4 triple
+  ; vecs = array st ~max:4 vec3 (* flatc cannot print vector64 fields. *)
+  ; vecs64 = (if st.json then [||] else array st ~max:4 vec3)
+  }
+;;
+
+let item st : Rq.Item.obj = { x = int32 st }
+
+let required st : Rq.Root.obj =
+  { name = string st
+  ; item = item st
+  ; pos = { x = int32 st }
+  ; nums = array st int32
+  ; any = `Item (item st)
+  ; many = array st (fun st -> `Item (item st))
+  ; note = option st string
+  }
+;;
+
+(* Build with any subset of the fields: [finish] must either reject the table or
+   produce a buffer that verifies. *)
+let partial_required st b =
+  let open Rq in
+  let module Rt = Required.Rt in
+  let name = Rt.String.create b "n" in
+  let item = Item.pack b (item st) in
+  let nums = Rt.Int.Vector.create b [| 1l |] in
+  let many = Root.Builder.create_many b [| `Item item |] in
+  let present = ref 0 in
+  let add f t =
+    if int st 8 > 0
+    then (
+      incr present;
+      f t)
+    else t
+  in
+  let t =
+    Root.Builder.start b
+    |> add (Root.Builder.add_name name)
+    |> add (Root.Builder.add_item item)
+    |> add (Root.Builder.add_pos 1l)
+    |> add (Root.Builder.add_nums nums)
+    |> add (Root.Builder.add_any_item item)
+    |> add (Root.Builder.add_many many)
+  in
+  !present = 6, fun () -> Root.finish_buf P.Bytes b (Root.Builder.finish t)
+;;
+
+let partial_monster st b =
+  let name = Monster_test.Rt.String.create b "n" in
+  let present = int st 4 > 0 in
+  let t = M.Monster.Builder.(start b |> add_hp (short st)) in
+  let t = if present then M.Monster.Builder.add_name name t else t in
+  present, fun () -> M.Monster.finish_buf P.Bytes b (M.Monster.Builder.finish t)
+;;
+
+let verified = function
+  | Ok () -> ()
+  | Error e -> failwith (Flatbuffers.Verifier.error_to_string e)
+;;
+
+let equal expected actual =
+  if compare expected actual <> 0 then failwith "unpacked object differs"
+;;
+
+let monster_to_bytes ?size_prefixed b obj =
+  M.Monster.finish_buf ?size_prefixed P.Bytes b (M.Monster.pack b obj)
+;;
+
+let monster_of_bytes ?size_prefixed buf =
+  verified (M.Monster.verify ?size_prefixed P.Bytes buf);
+  let (Monster_test.Rt.Root (buf, m)) = M.Monster.root ?size_prefixed P.Bytes buf in
+  M.Monster.unpack buf m
+;;
+
+let struct_vectors_to_bytes ?size_prefixed b obj =
+  Sv.Root.finish_buf ?size_prefixed P.Bytes b (Sv.Root.pack b obj)
+;;
+
+let struct_vectors_of_bytes ?size_prefixed buf =
+  verified (Sv.Root.verify ?size_prefixed P.Bytes buf);
+  let (Sv.Rt.Root (buf, r)) = Sv.Root.root ?size_prefixed P.Bytes buf in
+  Sv.Root.unpack buf r
+;;
+
+let required_to_bytes ?size_prefixed b obj =
+  Rq.Root.finish_buf ?size_prefixed P.Bytes b (Rq.Root.pack b obj)
+;;
+
+let required_of_bytes ?size_prefixed buf =
+  verified (Rq.Root.verify ?size_prefixed P.Bytes buf);
+  let (Required.Rt.Root (buf, r)) = Rq.Root.root ?size_prefixed P.Bytes buf in
+  Rq.Root.unpack buf r
+;;
+
+(* Nested buffers may be laid out differently and hold the same object. *)
+let rec canonical_monster (m : M.Monster.obj) : M.Monster.obj =
+  let nested bytes =
+    if Array.length bytes = 0
+    then bytes
+    else (
+      (* The outer [verify] covered this buffer; flatc omits its identifier. *)
+      let buf = Bytes.init (Array.length bytes) (Array.get bytes) in
+      let (Monster_test.Rt.Root (buf, m)) = M.Monster.root P.Bytes buf in
+      let obj = M.Monster.unpack buf m in
+      let b = Monster_test.Rt.Builder.create () in
+      buffer_of_bytes (monster_to_bytes b (canonical_monster obj)))
+  in
+  let union = function
+    | `Monster m -> `Monster (canonical_monster m)
+    | u -> u
+  in
+  let unique = function
+    | `M m -> `M (canonical_monster m)
+    | u -> u
+  in
+  let ambiguous = function
+    | `M1 m -> `M1 (canonical_monster m)
+    | `M2 m -> `M2 (canonical_monster m)
+    | `M3 m -> `M3 (canonical_monster m)
+    | u -> u
+  in
+  { m with
+    test = union m.test
+  ; testarrayoftables = Array.map canonical_monster m.testarrayoftables
+  ; enemy = Option.map canonical_monster m.enemy
+  ; any_unique = unique m.any_unique
+  ; any_ambiguous = ambiguous m.any_ambiguous
+  ; testnestedflatbuffer = nested m.testnestedflatbuffer
+  ; testrequirednestedflatbuffer = nested m.testrequirednestedflatbuffer
+  }
+;;
+
+let count = 200
+let seed = 0x5EED
+
+(* Returns a description of the first failing case of each property. *)
+let failures () =
+  (* A rejected [finish] leaves its table open, so [next] then makes a new
+     builder instead of resetting one. *)
+  let check name next property =
+    let rec loop i =
+      if i = count
+      then None
+      else (
+        match property (make seed i) (next ()) with
+        | () -> loop (i + 1)
+        | exception e ->
+          Some
+            (Printf.sprintf "%s, seed %d case %d: %s" name seed i (Printexc.to_string e)))
+    in
+    loop 0
+  in
+  let monster_reused =
+    let open Monster_test.Rt.Builder in
+    let b = create () in
+    fun () ->
+      reset b;
+      b
+  in
+  let sv_reused =
+    let open Sv.Rt.Builder in
+    let b = create () in
+    fun () ->
+      reset b;
+      b
+  in
+  let rq_reused =
+    let open Required.Rt.Builder in
+    let b = create () in
+    fun () ->
+      reset b;
+      b
+  in
+  let round_trip generate to_bytes of_bytes st b =
+    let obj = generate st in
+    let size_prefixed = bool st in
+    equal
+      obj
+      (of_bytes
+         ?size_prefixed:(Some size_prefixed)
+         (to_bytes ?size_prefixed:(Some size_prefixed) b obj))
+  in
+  let partial build verify st b =
+    let complete, finish = build st b in
+    match finish () with
+    | buf -> verified (verify buf)
+    | exception Invalid_argument _ when not complete -> ()
+  in
+  List.filter_map
+    Fun.id
+    [ check
+        "Monster"
+        monster_reused
+        (round_trip monster monster_to_bytes monster_of_bytes)
+    ; check
+        "Struct_vectors"
+        sv_reused
+        (round_trip struct_vectors struct_vectors_to_bytes struct_vectors_of_bytes)
+    ; check "Required" rq_reused (round_trip required required_to_bytes required_of_bytes)
+    ; check
+        "partial Required"
+        (fun () -> Required.Rt.Builder.create ())
+        (partial partial_required (fun buf -> Rq.Root.verify P.Bytes buf))
+    ; check
+        "partial Monster"
+        (fun () -> Monster_test.Rt.Builder.create ())
+        (partial partial_monster (fun buf -> M.Monster.verify P.Bytes buf))
+    ]
+;;

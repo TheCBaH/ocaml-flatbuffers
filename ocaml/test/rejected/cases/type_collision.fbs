@@ -1,0 +1,4 @@
+table FooBar {}
+table foo_bar {}
+table T { a:FooBar; b:foo_bar; }
+root_type T;

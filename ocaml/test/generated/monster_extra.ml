@@ -11,7 +11,7 @@ module Rt = Flatbuffers.Runtime
 module Verify = struct
   module V = Flatbuffers.Verifier
 
-  let rec table_monster_extra__17 v pos =
+  let rec table_monster_extra__0 v pos =
     V.enter_table v pos
     && V.exit_table v
          (  V.field_inline v ~name:"d0" ~voff:4 ~required:false ~size:8 ~align:8
@@ -160,7 +160,7 @@ end = struct
     let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = Option.get identifier
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
     let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_monster_extra__17
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_monster_extra__0
     let root_verified ?options ?size_prefixed ?off p b =
       match verify ?options ?size_prefixed ?off p b with
       | Ok () -> Ok (root ?size_prefixed ?off p b)
@@ -222,8 +222,8 @@ end = struct
     }
 
     let pack b__ (obj : obj) =
-      let dvec' = Rt.Double.Vector.create b__ obj.dvec in
-      let fvec' = Rt.Float.Vector.create b__ obj.fvec in
+      let dvec' = if Array.length obj.dvec = 0 then None else Some (Rt.Double.Vector.create b__ obj.dvec) in
+      let fvec' = if Array.length obj.fvec = 0 then None else Some (Rt.Float.Vector.create b__ obj.fvec) in
       let t = Builder.start b__ in
       let t = Builder.add_d0 obj.d0 t in
       let t = Builder.add_d1 obj.d1 t in
@@ -233,8 +233,8 @@ end = struct
       let t = Builder.add_f1 obj.f1 t in
       let t = Builder.add_f2 obj.f2 t in
       let t = Builder.add_f3 obj.f3 t in
-      let t = Builder.add_dvec dvec' t in
-      let t = Builder.add_fvec fvec' t in
+      let t = match dvec' with None -> t | Some off -> Builder.add_dvec off t in
+      let t = match fvec' with None -> t | Some off -> Builder.add_fvec off t in
       Builder.finish t
   end
 end (* MyGame *)

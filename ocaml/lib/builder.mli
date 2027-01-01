@@ -36,13 +36,21 @@ val trim : ?capacity:int -> t -> unit
     vector. *)
 val start_table : t -> n_fields:int -> t
 
+(** [require_slot b id name] raises [Invalid_argument] naming [name] unless
+    field [id] has been added to the open table. The table stays open. *)
+val require_slot : t -> int -> string -> unit
+
 (** Finish the open table and return its offset. Raises [Invalid_argument] when
-    no table is open. *)
+    no table is open, or if the table or its vtable exceeds 65535 bytes. *)
 val end_table : t -> offset
 
 (** [finish prim b root] writes the root header, returns the completed buffer,
     and resets [b] for reuse. [root] must have been created by [b] during the
-    current build cycle. The builder must be idle. *)
+    current build cycle. The builder must be idle.
+
+    [identifier] must be 4 bytes. 32-bit vectors, 32-bit offsets and buffers
+    without 64-bit content are limited to 2^31-1 bytes; exceeding a limit
+    raises [Invalid_argument]. *)
 val finish
   :  ?identifier:string
   -> ?size_prefixed:bool
@@ -70,7 +78,8 @@ val push_slot_struct : (t -> int -> 'a -> unit) -> int -> int -> int -> 'a -> t 
     same builder in its current build cycle; all offsets are validated before
     the builder moves. Repeated offsets are allowed and element order is
     preserved. The [size] supplied to a struct-vector writer is the exact
-    writable size of each element. *)
+    writable size of each element, and [align] its schema alignment, a
+    positive power of two. *)
 val create_vector : 'a Primitives.ty -> t -> 'a array -> offset
 
 val create_vector_ref : t -> offset array -> offset
@@ -111,11 +120,18 @@ val create_vector64 : 'a Primitives.ty -> t -> 'a array -> offset
 val create_vector64_struct
   :  (t -> int -> 'a -> unit)
   -> size:int
+  -> align:int
   -> t
   -> 'a array
   -> offset
 
-val create_vector_struct : (t -> int -> 'a -> unit) -> size:int -> t -> 'a array -> offset
+val create_vector_struct
+  :  (t -> int -> 'a -> unit)
+  -> size:int
+  -> align:int
+  -> t
+  -> 'a array
+  -> offset
 
 (** Serialize one standalone struct so it can be referenced by a union. The
     writer receives a reserved [size]-byte region at setter position zero.

@@ -151,31 +151,45 @@ let[@inline] set_int64_le b i x =
   Bytes.unsafe_set b (i + 7) (Char.chr (byte 56))
 ;;
 #else
-#ifdef ARCH_s390x
 external swap16 : int -> int = "%bswap16"
 external swap32 : int32 -> int32 = "%bswap_int32"
 external swap64 : int64 -> int64 = "%bswap_int64"
 
-let[@inline] get_bytes_uint16_le b i = swap16 (Bytes.get_uint16_ne b i)
-let[@inline] get_string_uint16_le b i = swap16 (String.get_uint16_ne b i)
-let[@inline] get_bytes_int32_le b i = swap32 (Bytes.get_int32_ne b i)
-let[@inline] get_string_int32_le b i = swap32 (String.get_int32_ne b i)
-let[@inline] get_bytes_int64_le b i = swap64 (Bytes.get_int64_ne b i)
-let[@inline] get_string_int64_le b i = swap64 (String.get_int64_ne b i)
-let[@inline] set_int16_le b i x = Bytes.set_int16_ne b i (swap16 x)
-let[@inline] set_int32_le b i x = Bytes.set_int32_ne b i (swap32 x)
-let[@inline] set_int64_le b i x = Bytes.set_int64_ne b i (swap64 x)
-#else
-let[@inline] get_bytes_uint16_le b i = Bytes.get_uint16_ne b i
-let[@inline] get_string_uint16_le b i = String.get_uint16_ne b i
-let[@inline] get_bytes_int32_le b i = Bytes.get_int32_ne b i
-let[@inline] get_string_int32_le b i = String.get_int32_ne b i
-let[@inline] get_bytes_int64_le b i = Bytes.get_int64_ne b i
-let[@inline] get_string_int64_le b i = String.get_int64_ne b i
-let[@inline] set_int16_le b i x = Bytes.set_int16_ne b i x
-let[@inline] set_int32_le b i x = Bytes.set_int32_ne b i x
-let[@inline] set_int64_le b i x = Bytes.set_int64_ne b i x
-#endif
+let[@inline] get_bytes_uint16_le b i =
+  if Sys.big_endian then swap16 (Bytes.get_uint16_ne b i) else Bytes.get_uint16_ne b i
+;;
+
+let[@inline] get_string_uint16_le b i =
+  if Sys.big_endian then swap16 (String.get_uint16_ne b i) else String.get_uint16_ne b i
+;;
+
+let[@inline] get_bytes_int32_le b i =
+  if Sys.big_endian then swap32 (Bytes.get_int32_ne b i) else Bytes.get_int32_ne b i
+;;
+
+let[@inline] get_string_int32_le b i =
+  if Sys.big_endian then swap32 (String.get_int32_ne b i) else String.get_int32_ne b i
+;;
+
+let[@inline] get_bytes_int64_le b i =
+  if Sys.big_endian then swap64 (Bytes.get_int64_ne b i) else Bytes.get_int64_ne b i
+;;
+
+let[@inline] get_string_int64_le b i =
+  if Sys.big_endian then swap64 (String.get_int64_ne b i) else String.get_int64_ne b i
+;;
+
+let[@inline] set_int16_le b i x =
+  Bytes.set_int16_ne b i (if Sys.big_endian then swap16 x else x)
+;;
+
+let[@inline] set_int32_le b i x =
+  Bytes.set_int32_ne b i (if Sys.big_endian then swap32 x else x)
+;;
+
+let[@inline] set_int64_le b i x =
+  Bytes.set_int64_ne b i (if Sys.big_endian then swap64 x else x)
+;;
 #endif
 
 let[@inline] get_int16_le b i = Util.as_signed 16 (get_bytes_uint16_le b i)
@@ -276,13 +290,13 @@ let[@inline] compare_scalar (type a) (t : a ty) (x : a) (y : a) =
 
 let[@inline] get_scalar (type a b) (t : a ty) (prim : b t) (b : b) (i : int) : a =
   match t, prim with
-  | TBool, Bytes -> Bytes.get b i == '\001'
-  | TBool, String -> String.get b i == '\001'
+  | TBool, Bytes -> Bytes.get b i <> '\000'
+  | TBool, String -> String.get b i <> '\000'
 #ifdef BIGSTRING
-  | TBool, Bigstring -> Bigstringaf.get b i == '\001'
+  | TBool, Bigstring -> Bigstringaf.get b i <> '\000'
 #endif
 #ifdef JSDATAVIEW
-  | TBool, JsDataView -> Js_dataview.get b i == '\001'
+  | TBool, JsDataView -> Js_dataview.get b i <> '\000'
 #endif
   | TByte, Bytes -> Bytes.get_int8 b i
   | TByte, String -> String.get_int8 b i
