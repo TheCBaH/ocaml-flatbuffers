@@ -4,7 +4,7 @@
     flatc version: 25.12.19
 *)
 
-module Rt : Flatbuffers.Runtime.Intf
+module Rt = Flatbuffers.Runtime
 
 module rec Names : sig
   (* Table Names.Flatbuffers (//names.fbs) *)

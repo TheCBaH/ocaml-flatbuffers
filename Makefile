@@ -55,7 +55,9 @@ test: flatc
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
 	./ocaml/test/rejected/test.sh ./$(FLATC)
 	./ocaml/test/flags/test.sh ./$(FLATC)
+	./ocaml/test/modules/test.sh ./$(FLATC)
 	./ocaml/test/mutation/test.sh
+	./ocaml/test/types/test.sh
 	./ocaml/test/cpp_oracle/test.sh ./$(FLATC)
 	./ocaml/test/interop/test.sh ./$(FLATC)
 
@@ -63,9 +65,10 @@ test-generator-output: flatc
 	./ocaml/test/output_naming/test.sh ./$(FLATC)
 	./ocaml/test/rejected/test.sh ./$(FLATC)
 	./ocaml/test/flags/test.sh ./$(FLATC)
+	./ocaml/test/modules/test.sh ./$(FLATC)
 
 generate: flatc
-	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names @gen-enums @gen-examples
+	opam exec -- dune build --root . --force @gen-sample @gen-string-union @gen-more-defaults @gen-casing-test @gen-union-vector @gen-struct-vectors @gen-defaults @gen-extension-only @gen-required @gen-names @gen-nested-names @gen-enums @gen-shared-runtime @gen-examples
 
 generate-check: generate check-opam
 	@if ! git diff --quiet -- ocaml/test/generated/ ocaml/examples/schema/ '*.opam'; then \

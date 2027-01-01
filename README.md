@@ -116,6 +116,48 @@ Dune build:
   (run flatc.ocaml --ocaml %{deps})))
 ```
 
+### Shared includes
+
+By default the output for a schema is self-contained: it also defines what the
+schema includes. Two schemas that include `common.fbs` then define two separate
+types for each of its tables. With `--ocaml-module-per-file`, the module for a
+schema holds only what that schema declares, and refers to the module of each
+included schema for the rest:
+
+```bash
+flatc.ocaml --ocaml --ocaml-module-per-file common.fbs orders.fbs stock.fbs
+```
+
+This writes `common.ml`, `orders.ml`, `stock.ml` and their interfaces.
+`Orders` and `Stock` both use the types of `Common`, so a value built with one
+can be passed to the other.
+
+- Name every included schema, directly or indirectly, on a command line with
+  the flag; none is generated just because another includes it. Without Dune,
+  compile the modules of included schemas first.
+- Each module is named after its schema file. Two files of the same name, and
+  names the generated code needs, such as `vector.fbs` or `struct.fbs`, are
+  rejected.
+- Circular includes are rejected, as OCaml modules cannot depend on each other.
+  A schema that includes itself is fine.
+- A `root_type` must be declared in the schema that names it.
+
+In Dune, give each schema a rule:
+
+```dune
+(rule
+ (targets common.ml common.mli)
+ (deps common.fbs)
+ (action
+  (run flatc.ocaml --ocaml --ocaml-module-per-file %{deps})))
+
+(rule
+ (targets orders.ml orders.mli)
+ (deps orders.fbs common.fbs)
+ (action
+  (run flatc.ocaml --ocaml --ocaml-module-per-file %{dep:orders.fbs})))
+```
+
 ## Examples
 
 [`ocaml/examples`](ocaml/examples) holds one schema,
@@ -177,6 +219,23 @@ let () =
 in detail.
 
 ## Generated API
+
+Every generated module's `Rt` is `Flatbuffers.Runtime`, so tables of different
+schemas can be built into one message and share its strings and vectors:
+
+```ocaml
+let title = Rt.String.create b "shared" in
+let item = Beta.Item.Builder.(start b |> add_name title |> finish) in
+let msg = Alpha.Msg.Builder.(start b |> add_title title |> finish) in
+```
+
+Offsets carry the type of what they point at, and readers also their buffer, so
+mixing them up does not compile. This holds for code that goes through the
+generated modules. The operations of `Rt` that the generated code is built on,
+such as `Rt.Builder.create_string`, `Rt.Ref.read_table` and `Rt.get_root`,
+return a value of whatever type is asked of it, and using them directly can
+produce an offset of the wrong type. Structs are typed by the tuple of their
+fields, so two structs with the same fields are interchangeable.
 
 Every table has `root`, `verify`, `root_verified`, `finish_buf` and
 `finish_view`, so any table can be the message of a buffer. The schema's file

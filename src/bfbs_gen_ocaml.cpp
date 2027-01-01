@@ -28,6 +28,7 @@
 #include <map>
 #include <memory>
 #include <queue>
+#include <set>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -225,18 +226,26 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     root_node_ = {};
     ident_counter_ = 0;
     verify_counter_ = 0;
+    current_.clear();
     enum_reader_idents_.clear();
     union_vector_reader_idents_.clear();
     verify_idents_.clear();
-    // build single module tree for all definitions
+    output_file_.clear();
+    external_.clear();
+    aliases_.clear();
+    if (options_.ocaml_module_per_file && !SplitByFile()) return ERROR;
+    // build single module tree for the definitions to emit
     ForAllObjects(schema->objects(), [&](const r::Object *object) {
+      if (IsExternal(object->name()->str())) return;
       auto node = AddNode(object->name()->str());
       node->object = object;
     });
     ForAllEnums(schema->enums(), [&](const r::Enum *enum_def) {
+      if (IsExternal(enum_def->name()->str())) return;
       auto node = AddNode(enum_def->name()->str());
       node->enum_def = enum_def;
     });
+    if (options_.ocaml_module_per_file) NameExternals();
 
     std::string intf, impl;
     EmitCodeHeader(intf, impl);
@@ -314,6 +323,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   }
 
  private:
+  struct Node;
+
   const std::string RuntimeNS = "Rt";
 
   std::string UnionReadIdent(const r::Enum *enum_def) {
@@ -348,6 +359,185 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       enum_reader_idents_[object_name] = repr;
     }
     return repr;
+  }
+
+  // ===== One module per schema file =====
+
+  // Finds the schema being compiled and the files of the other definitions.
+  bool SplitByFile() {
+    if (!schema_->fbs_files()) {
+      status_detail = ": the schema does not record its files";
+      return false;
+    }
+    std::map<std::string, std::vector<std::string>> includes;
+    std::set<std::string> included;
+    for (const auto *file : *schema_->fbs_files()) {
+      auto &names = includes[file->filename()->str()];
+      if (!file->included_filenames()) continue;
+      for (const auto *name : *file->included_filenames()) {
+        names.push_back(name->str());
+        if (name->str() != file->filename()->str()) {
+          included.insert(name->str());
+        }
+      }
+    }
+
+    // OCaml modules cannot depend on each other.
+    std::vector<std::string> path;
+    std::set<std::string> done;
+    std::function<bool(const std::string &)> visit =
+        [&](const std::string &file) {
+          auto at = std::find(path.begin(), path.end(), file);
+          if (at != path.end()) {
+            status_detail = ": circular include: ";
+            for (; at != path.end(); ++at) {
+              status_detail += StripPath(*at) + " -> ";
+            }
+            status_detail += StripPath(file);
+            return false;
+          }
+          if (done.count(file)) return true;
+          path.push_back(file);
+          for (const auto &next : includes[file]) {
+            // A schema including itself adds nothing.
+            if (next != file && !visit(next)) return false;
+          }
+          path.pop_back();
+          done.insert(file);
+          return true;
+        };
+    std::map<std::string, std::string> modules;
+    for (const auto &file : includes) {
+      if (!visit(file.first)) return false;
+    }
+    // Without cycles, only the schema being compiled is not included.
+    for (const auto &file : includes) {
+      if (!included.count(file.first)) output_file_ = file.first;
+    }
+
+    for (const auto &file : includes) {
+      const std::string module = FileModule(file.first);
+      if (!IsFileModuleName(module)) {
+        status_detail = ": " + StripPath(file.first) +
+                        " does not give a usable module name: " + module;
+        return false;
+      }
+      const auto added = modules.emplace(module, file.first);
+      if (!added.second) {
+        status_detail = ": two schemas give the module " + module + ": " +
+                        added.first->second + " and " + file.first;
+        return false;
+      }
+    }
+
+    auto collect = [&](const std::string &name, const std::string &file) {
+      if (file != output_file_) external_[name] = file;
+    };
+    ForAllObjects(schema_->objects(), [&](const r::Object *object) {
+      collect(object->name()->str(), object->declaration_file()->str());
+    });
+    ForAllEnums(schema_->enums(), [&](const r::Enum *enum_def) {
+      collect(enum_def->name()->str(), enum_def->declaration_file()->str());
+    });
+
+    const auto root = schema_->root_table();
+    if (root && IsExternal(root->name()->str())) {
+      status_detail = ": root_type " + root->name()->str() +
+                      " must be declared in " + StripPath(output_file_);
+      return false;
+    }
+    return true;
+  }
+
+  std::string OutputStem(const std::string &file) {
+    const std::string name = namer_.File(StripExtension(StripPath(file)));
+    return name.substr(0, name.rfind('.'));
+  }
+
+  std::string FileModule(const std::string &file) {
+    std::string module = OutputStem(file);
+    if (!module.empty()) {
+      module[0] = static_cast<char>(
+          std::toupper(static_cast<unsigned char>(module[0])));
+    }
+    return module;
+  }
+
+  // A name the generated code does not already use for a module.
+  static bool IsFileModuleName(const std::string &name) {
+    for (const char *taken :
+         { "Array", "Builder", "Flatbuffers", "Int64", "List", "Mutate",
+           "Option", "Rt", "Stdlib", "String", "Struct", "Union", "Vector",
+           "Vector64", "Verify" }) {
+      if (name == taken) return false;
+    }
+    if (name.empty() || !std::isalpha(static_cast<unsigned char>(name[0]))) {
+      return false;
+    }
+    return std::all_of(name.begin(), name.end(), [](char c) {
+      return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
+    });
+  }
+
+  static void CollectModuleNames(const Node &node,
+                                 std::set<std::string> &names) {
+    for (const auto &child : node.nodes) {
+      names.insert(child.name);
+      CollectModuleNames(child, names);
+    }
+  }
+
+  // A local module of the same name would hide another file's, which is then
+  // reached through an alias.
+  void NameExternals() {
+    std::set<std::string> local;
+    CollectModuleNames(root_node_, local);
+    for (const auto &definition : external_) {
+      const std::string module = FileModule(definition.second);
+      if (local.count(module)) aliases_[module] = "File'" + module;
+    }
+  }
+
+  bool IsExternal(const std::string &full_name) const {
+    return external_.count(full_name) != 0;
+  }
+
+  // The full path of another file's definition.
+  std::string ExternalRef(const std::string &full_name) {
+    std::string ref = FileModule(external_.at(full_name));
+    const auto alias = aliases_.find(ref);
+    if (alias != aliases_.end()) ref = alias->second;
+    for (const auto &label : NamespaceComponents(full_name)) {
+      ref += "." + namer_.Namespace(label);
+    }
+    return ref;
+  }
+
+  const r::Enum *External(const r::Enum *enum_def) const {
+    return IsExternal(enum_def->name()->str()) ? enum_def : nullptr;
+  }
+
+  // The enum of another file that a value of this type belongs to, or null.
+  // Its type is private there, so values are converted on the way in and out.
+  const r::Enum *ExternalEnum(const r::Type *type, bool element_type = false) {
+    const auto base = element_type ? type->element() : type->base_type();
+    if (!IsScalar(base) || type->index() < 0) return nullptr;
+    const auto enum_def = GetEnum(type, element_type);
+    return External(enum_def);
+  }
+
+  // An expression of the underlying type, as the enum.
+  std::string ToEnum(const r::Enum *enum_def, const std::string &value) {
+    if (!enum_def) return value;
+    return ExternalRef(enum_def->name()->str()) + ".of_underlying (" + value +
+           ")";
+  }
+
+  // An expression of the enum type, as the underlying scalar.
+  std::string OfEnum(const r::Enum *enum_def, const std::string &value) {
+    if (!enum_def) return value;
+    return "(" + value + " : " + ExternalRef(enum_def->name()->str()) +
+           ".t :> " + GenerateImplNs(enum_def->underlying_type()) + ".t)";
   }
 
   // Get FQ names of objects/enums that an object's type definition depends on
@@ -424,7 +614,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       const std::string args = GenerateUnionArgs(enum_def->underlying_type());
       impl += "\n" + indent + "let " + reader_name + args +
               " b__ i__ t__ o__ =\n";
-      impl += indent + "  match " + ns + ".to_default t__ with\n";
+      impl += indent + "  match " + ns + ".to_default " +
+              OfEnum(External(enum_def), "t__") +
+              " with\n";
       ForAllEnumValues(enum_def, [&](const reflection::EnumVal *e) {
         auto arg = namer_.Variable(e->name()->str());
         impl += indent + "  | " + Int64ToString(e->value()) +
@@ -446,9 +638,11 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         const std::string vector_reader_name = UnionVectorReadIdent(enum_def);
         impl += "\n" + indent + "let " + vector_reader_name + args +
                 " b__ tags__ values__ i__ =\n";
-        impl += indent + "  let t__ = " + ns +
-                ".Vector.get b__ tags__ i__ in\n";
-        impl += indent + "  match " + ns + ".to_default t__ with\n";
+        const auto external = External(enum_def);
+        impl += indent + "  let t__ = " +
+                ToEnum(external, ns + ".Vector.get b__ tags__ i__") + " in\n";
+        impl += indent + "  match " + ns + ".to_default " +
+                OfEnum(external, "t__") + " with\n";
         ForAllEnumValues(enum_def, [&](const reflection::EnumVal *e) {
           auto arg = namer_.Variable(e->name()->str());
           impl += indent + "  | " + Int64ToString(e->value()) +
@@ -546,6 +740,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           auto elem_type = field->type()->element();
           uint32_t elem_size = field->type()->element_size();
           std::string set_fn;
+          const std::string elem = OfEnum(ExternalEnum(field->type(), true),
+                                          "v_");
           if (IsScalar(elem_type)) {
             set_fn = RuntimeNS + ".Builder.Unsafe.set_scalar T" +
                      r::EnumNameBaseType(elem_type);
@@ -557,10 +753,12 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           set_body += indent + "  Array.iteri (fun j_ v_ -> " + set_fn +
                       " b (i + " + NumToString(field->offset()) +
                       " + j_ * " + NumToString(elem_size) +
-                      ") v_) " + arg_name + "_;\n";
+                      ") " + elem + ") " + arg_name + "_;\n";
         } else {
           set_body += indent + "  " + StructSetFn(field->type()) + " b (i + " +
-                      NumToString(field->offset()) + ") " + arg_name + "_;\n";
+                      NumToString(field->offset()) + ") " +
+                      OfEnum(ExternalEnum(field->type()), arg_name + "_") +
+                      ";\n";
         }
         if (field->padding() != 0) {
           auto pad_offset = field->offset();
@@ -1080,14 +1278,17 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     intf += indent +
             "val finish_buf : ?size_prefixed:bool -> 'a "
             "Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a\n";
-    impl += indent + "let finish_buf ?(size_prefixed = false) = " + RuntimeNS +
-            ".Builder.finish " + identifier + " ~size_prefixed\n";
+    // Eta-expanded, to stay polymorphic without a signature.
+    impl += indent + "let finish_buf ?(size_prefixed = false) p b t = " +
+            RuntimeNS +
+            ".Builder.finish " + identifier + " ~size_prefixed p b t\n";
 
     intf += indent +
             "val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t "
             "Rt.wip -> Rt.Builder.view * int * int\n\n";
-    impl += indent + "let finish_view ?(size_prefixed = false) = " + RuntimeNS +
-            ".Builder.finish_view " + identifier + " ~size_prefixed\n\n";
+    impl += indent + "let finish_view ?(size_prefixed = false) b t = " +
+            RuntimeNS + ".Builder.finish_view " + identifier +
+            " ~size_prefixed b t\n\n";
   }
 
   void GenerateRootVerify(const r::Object *object, const std::string &indent,
@@ -1135,7 +1336,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     // vector module
     if (object->is_struct()) {
       std::string struct_functor_arg =
-              " (struct type builder_elt = t let size = " +
+              " (struct type nonrec t = t type builder_elt = t let size = " +
               NumToString(object->bytesize()) + " let minalign = " +
               NumToString(object->minalign()) + " let set = Struct." +
               StructSetIdent(object) + " end)";
@@ -1149,7 +1350,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
               RuntimeNS + ".fb and type builder_elt := t\n\n";
       impl += indent + "module Vector64 = " + RuntimeNS +
               ".Struct.Vector64" + struct_functor_arg + "\n\n";
-      if (IsUnionStructObject(object)) {
+      // Per file, the union may be in a schema that includes this one.
+      if (options_.ocaml_module_per_file || IsUnionStructObject(object)) {
         intf += indent + "val create : Rt.Builder.t -> t -> t Rt.wip\n\n";
         impl += indent +
                 "let create b value = Rt.Builder.create_struct Struct." +
@@ -1162,12 +1364,13 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
               "module Vector : Rt.VectorS with type 'b elt := ('b, t) " +
               RuntimeNS + ".fb and type builder_elt := " + "t " + RuntimeNS +
               ".wip" + "\n\n";
-      impl += indent + "module Vector = " + RuntimeNS + ".Ref.Vector\n\n";
+      const std::string elt = " (struct type nonrec t = t end)\n\n";
+      impl += indent + "module Vector = " + RuntimeNS + ".Ref.Vector_of" + elt;
       intf += indent +
               "module Vector64 : Rt.VectorS with type 'b elt := ('b, t) " +
               RuntimeNS + ".fb and type builder_elt := " + "t " + RuntimeNS +
               ".wip" + "\n\n";
-      impl += indent + "module Vector64 = " + RuntimeNS + ".Ref64.Vector\n\n";
+      impl += indent + "module Vector64 = " + RuntimeNS + ".Ref64.Vector_of" + elt;
     }
 
     if (!object->is_struct()) GenerateEntryPoints(object, level, intf, impl);
@@ -1217,9 +1420,11 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                 ".fb -> int -> " + elem_reader_type + "\n";
         impl += indent + "let[@inline] " + namer_.Function(field_name) +
                 " b s i = " +
-                GenerateImplNs(field->type(), true) +
-                ".read_offset b s (" + NumToString(field->offset()) +
-                " + i * " + NumToString(elem_size) + ")\n";
+                ToEnum(ExternalEnum(field->type(), true),
+                       GenerateImplNs(field->type(), true) +
+                           ".read_offset b s (" + NumToString(field->offset()) +
+                           " + i * " + NumToString(elem_size) + ")") +
+                "\n";
         return;
       }
 
@@ -1261,8 +1466,11 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       // generate accessor implementation
       if (object->is_struct()) {
         impl += indent + "let[@inline] " + namer_.Function(field_name) +
-                " b s = " + GenerateImplNs(field->type()) +
-                ".read_offset b s " + NumToString(field->offset()) + "\n";
+                " b s = " +
+                ToEnum(ExternalEnum(field->type()),
+                       GenerateImplNs(field->type()) + ".read_offset b s " +
+                           NumToString(field->offset())) +
+                "\n";
       } else {
         if (IsUnionVectorField(field)) {
           const r::Field *type_field = FindFieldById(object, field->id() - 1);
@@ -1323,10 +1531,19 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
             getter_fn = ".(read_table_default";
             default_arg = " ~default:(" + GenerateDefault(field) + "))";
           }
+          std::string read =
+              GenerateImplNs(field->type(), false, is_offset64) + getter_fn +
+              " b o " + NumToString(field->offset()) + default_arg;
+          const auto external = ExternalEnum(field->type());
+          if (external && field->optional()) {
+            read = "Stdlib.Option.map " +
+                   ExternalRef(external->name()->str()) + ".of_underlying (" +
+                   read + ")";
+          } else {
+            read = ToEnum(external, read);
+          }
           impl += indent + "let[@inline] " + namer_.Function(field_name) +
-                  " b o = " + GenerateImplNs(field->type(), false, is_offset64) +
-                  getter_fn + " b o " + NumToString(field->offset()) +
-                  default_arg + "\n";
+                  " b o = " + read + "\n";
         }
       }
 
@@ -1359,7 +1576,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           if (rel.empty()) {
             type_ref = "t";
           } else {
-            type_ref = namer_.Namespace(rel) + ".t";
+            type_ref = ModuleRef(rel) + ".t";
           }
 
           // interface: returns a root of the nested type
@@ -1424,9 +1641,12 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                      ".String.to_string buf (" + namer_.Function(key_name) +
                      " buf elt)) key";
         } else {
+          const auto external = ExternalEnum(key_field->type());
           cmp_expr = "Flatbuffers.Primitives.compare_scalar " +
-                     ScalarTypeConstructor(key_field->type()) + " (" +
-                     namer_.Function(key_name) + " buf elt) key";
+                     ScalarTypeConstructor(key_field->type()) + " " +
+                     OfEnum(external,
+                            "(" + namer_.Function(key_name) + " buf elt)") +
+                     " " + OfEnum(external, "key");
         }
 
         if (object->is_struct()) {
@@ -1473,6 +1693,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           right_pattern += ")";
           impl += indent + "let create_sorted_vector b values =\n";
           impl += indent + "  let sorted = Array.copy values in\n";
+          left_key = OfEnum(ExternalEnum(key_field->type()), left_key);
+          right_key = OfEnum(ExternalEnum(key_field->type()), right_key);
           impl += indent + "  Array.sort (fun " + left_pattern + " " +
                   right_pattern + " -> Flatbuffers.Primitives.compare_scalar " +
                   ScalarTypeConstructor(key_field->type()) + " " + left_key +
@@ -1523,7 +1745,8 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       }
 
       intf += indent2 + "val start : Rt.Builder.t -> t\n";
-      intf += indent2 + "val finish : t -> " + namer_.Namespace(obj_shortname) + ".t Rt.wip\n";
+      intf += indent2 + "val finish : t -> " + ModuleRef(NamespaceRelComponents(obj_name, obj_ns)) +
+              ".t Rt.wip\n";
 
       ForAllFields(object, /*reverse=*/false, [&](const r::Field *field) {
         // Skip writing deprecated fields altogether.
@@ -1550,14 +1773,17 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                   " -> t -> t\n";
 
           impl += indent2 + "type " + prepared_type +
-                  " = Rt.Builder.offset * Rt.Builder.offset\n";
+                  " = unit Rt.wip * unit Rt.wip\n";
           impl += indent2 + "let create_" + fn + " b values =\n";
           impl += indent2 + "  let tags = Array.map (function\n";
           ForAllEnumValues(enum_def, [&](const r::EnumVal *e) {
             const auto variant = ObjVariantName(e->name()->str());
             impl += indent2 + "    | `" + variant;
             if (e->union_type()->base_type() != r::None) impl += " _";
-            impl += " -> " + union_ns + "." + EnumConstant(enum_def, e) + "\n";
+            impl += " -> " +
+                    OfEnum(External(enum_def),
+                           union_ns + "." + EnumConstant(enum_def, e)) +
+                    "\n";
           });
           impl += indent2 + "  ) values in\n";
           impl += indent2 + "  let offsets = Array.map (function\n";
@@ -1567,7 +1793,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
             if (e->union_type()->base_type() == r::None) {
               impl += " -> None\n";
             } else {
-              impl += " offset -> Some offset\n";
+              impl += " offset -> Some (Rt.Builder.erase offset)\n";
             }
           });
           impl += indent2 + "  ) values in\n";
@@ -1584,12 +1810,15 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           ForAllEnumValues(GetEnum(field->type()), [&](const r::EnumVal *e) {
             if (e->union_type()->base_type() == r::None) return;
             const auto variant_name = namer_.Variant(e->name()->str());
+            // Eta-expanded: a partial application would not generalize.
             impl += indent2 + "let add_" + namer_.Function(field_name) + "_" +
-                    variant_name + " = Rt.Ref.push_union " +
+                    variant_name + " v__ t__ = Rt.Ref.push_union " +
                     NumToString(field->id() - 1) + " " +
                     NumToString(field->id()) + " " +
-                    GenerateIntfNs(field->type(), obj_ns) + "." +
-                    EnumConstant(GetEnum(field->type()), e) + "\n";
+                    OfEnum(External(GetEnum(field->type())),
+                           GenerateIntfNs(field->type(), obj_ns) + "." +
+                               EnumConstant(GetEnum(field->type()), e)) +
+                    " v__ t__\n";
             intf += indent2 + "val add_" + namer_.Function(field_name) + "_" +
                     variant_name + " : " +
                     GenerateUnionBuilderType(e->union_type(), obj_ns) +
@@ -1612,9 +1841,18 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           } else {
             push_fn = ".push_slot";
           }
-          impl += indent2 + "let add_" + namer_.Function(field_name) + " = " +
+          // References are eta-expanded, to stay polymorphic.
+          const bool is_ref =
+              !IsImmediateType(field->type()) && !IsStruct(field->type());
+          const auto external = ExternalEnum(field->type());
+          const std::string params = is_ref || external ? " v__ t__" : "";
+          const std::string args =
+              external ? " " + OfEnum(external, "v__") + " t__" : params;
+          impl += indent2 + "let add_" + namer_.Function(field_name) + params +
+                  " = " +
                   GenerateImplNs(field->type(), false, is_offset64) + push_fn +
-                  repr_arg + " " + NumToString(field->id()) + default_arg + "\n";
+                  repr_arg + " " + NumToString(field->id()) + default_arg + args +
+                  "\n";
           intf += indent2 + "val add_" + namer_.Function(field_name) + " : " +
                   GenerateBuilderType(field->type(), obj_ns) + " -> t -> t\n";
         }
@@ -1663,11 +1901,12 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
                "  if i < 0 || i >= " + NumToString(type->fixed_length()) +
                " then Stdlib.invalid_arg \"index out of bounds\";\n" + body +
                "  " + RuntimeNS + ".set_struct_field " + ty + " m o (" + offset +
-               " + i * " + NumToString(type->element_size()) + ") v\n";
+               " + i * " + NumToString(type->element_size()) + ") " +
+               OfEnum(ExternalEnum(type, true), "v") + "\n";
       } else {
         fns += body + "let[@inline] " + name + " m o v = " + RuntimeNS +
                (is_struct ? ".set_struct_field " : ".set_table_field ") + ty +
-               " m o " + offset + " v\n";
+               " m o " + offset + " " + OfEnum(ExternalEnum(type), "v") + "\n";
       }
     });
     if (sigs.empty()) return;
@@ -1717,8 +1956,10 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
             value = std::string("of_default Stdlib.") + special;
           }
         }
-        params += " ?(" + name + " = " + GenerateImplNs(field->type()) + "." +
-                  value + ")";
+        params += " ?(" + name + " = " +
+                  ToEnum(ExternalEnum(field->type()),
+                         GenerateImplNs(field->type()) + "." + value) +
+                  ")";
       } else {
         params += (required ? " ~" : " ?") + name;
       }
@@ -1804,10 +2045,11 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       if (elem == r::Obj) {
         value = child(GetObject(field->type(), true));
       } else {
-        value = GenerateImplNs(field->type(), true) + ".of_default " +
-                (IsBool(elem)            ? "false"
-                 : IsFloatingPoint(elem) ? "0.0"
-                                         : "0L");
+        value = ToEnum(ExternalEnum(field->type(), true),
+                       GenerateImplNs(field->type(), true) + ".of_default " +
+                           (IsBool(elem)            ? "false"
+                            : IsFloatingPoint(elem) ? "0.0"
+                                                    : "0L"));
       }
       return "Array.init " + NumToString(field->type()->fixed_length()) +
              " (fun _ -> " + value + ")";
@@ -1815,7 +2057,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     const bool absent = !is_struct && field->optional();
     if (IsScalar(bt)) {
       if (absent) return "None";
-      return GenerateImplNs(field->type()) + "." + GenerateDefault(field);
+      return ToEnum(ExternalEnum(field->type()),
+                    GenerateImplNs(field->type()) + "." +
+                        GenerateDefault(field));
     }
     if (bt == r::String) return absent ? "None" : StringDefault(field);
     if (bt == r::Obj) {
@@ -2046,7 +2290,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   std::string NsRef(const std::vector<std::string> &rel,
                      const std::string &member) {
     if (rel.empty()) return member;
-    return namer_.Namespace(rel) + "." + member;
+    return ModuleRef(rel) + "." + member;
   }
 
   std::string ObjVariantName(const std::string &name) {
@@ -2090,7 +2334,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   }
 
   bool CanGenerateObjFns(const r::Object *) {
-    return true;  // All dependencies visible via module rec
+    return true;  // Dependencies are emitted first, or in the same group
   }
 
   // A plain [ubyte] vector, which the object API holds as a string.
@@ -2308,7 +2552,9 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
   std::string UnknownTagDefault(const r::Enum *enum_def) {
     return " ~default:(fun t__ -> `Unknown (Int64.to_int (" +
-           GenerateImplNs(enum_def->underlying_type()) + ".to_default t__)))";
+           GenerateImplNs(enum_def->underlying_type()) + ".to_default " +
+           OfEnum(External(enum_def), "t__") +
+           ")))";
   }
 
   // The payload of an unknown member cannot be copied without its schema.
@@ -2458,16 +2704,16 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
           std::string pf = NsRef(rel, "pack");
           if (obj->is_struct()) {
             impl += ind + "  | `" + variant + " x -> Some (`" + variant +
-                    ", " + NsRef(rel, "create") + " b__ (" + pf +
-                    " x))\n";
+                    " (" + NsRef(rel, "create") + " b__ (" + pf +
+                    " x)))\n";
           } else {
             impl += ind + "  | `" + variant +
-                    " x -> Some (`" + variant + ", " + pf + " b__ x)\n";
+                    " x -> Some (`" + variant + " (" + pf + " b__ x))\n";
           }
         } else if (e->union_type()->base_type() == r::String) {
           impl += ind + "  | `" + variant +
-                  " x -> Some (`" + variant + ", " + RuntimeNS +
-                  ".String.create b__ x)\n";
+                  " x -> Some (`" + variant + " (" + RuntimeNS +
+                  ".String.create b__ x))\n";
         }
       });
       impl += ind + "  | " + PackUnknownTag(enum_def);
@@ -2563,7 +2809,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
         const auto variant = ObjVariantName(e->name()->str());
         const auto variant_fn = namer_.Variable(e->name()->str());
         impl += ind + "  | Some (`" + variant +
-                ", off) -> Builder.add_" + fname + "_" + variant_fn +
+                " off) -> Builder.add_" + fname + "_" + variant_fn +
                 " off t\n";
       });
       impl += ind + "in\n";
@@ -2697,11 +2943,11 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       return ns + (base_type == r::Vector64 ? "Vector64" : "Vector");
     } else if (base_type == r::Obj) {
       auto object = GetObject(type, element_type);
-      return namer_.Namespace(
+      return ModuleRef(
           NamespaceRelComponents(object->name()->str(), in_ns));
     } else if (base_type == r::Union || IsInteger(base_type)) {
       auto enum_def = GetEnum(type, element_type);
-      return namer_.Namespace(
+      return ModuleRef(
           NamespaceRelComponents(enum_def->name()->str(), in_ns));
     } else {
       return "{{ ERROR GenerateIntfNs }}\n";
@@ -2783,19 +3029,29 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
       if (field->type()->base_type() == r::Array) {
         auto elem_type = field->type()->element();
         std::string elem_repr;
-        if (IsScalar(elem_type)) {
+        const auto external = ExternalEnum(field->type(), true);
+        if (!intf && external) {
+          elem_repr = ExternalRef(external->name()->str()) + ".t";
+        } else if (IsScalar(elem_type)) {
           auto ns = intf ? GenerateIntfNs(field->type(), in_ns, true)
                          : GenerateImplNs(field->type(), true);
           elem_repr = ns + ".t";
         } else if (elem_type == r::Obj) {
           auto obj = GetObject(field->type(), true);
-          if (intf) {
+          if (intf || IsExternal(obj->name()->str())) {
             elem_repr = GenerateIntfNs(field->type(), in_ns, true) + ".t";
           } else {
             elem_repr = StructReprArgTypes(obj, in_ns, false);
           }
         }
         res += (first ? "" : " * ") + elem_repr + " array";
+      } else if (!intf && ExternalEnum(field->type())) {
+        res += (first ? "" : " * ") +
+               ExternalRef(ExternalEnum(field->type())->name()->str()) + ".t";
+      } else if (!intf && IsStruct(field->type()) &&
+                 IsExternal(GetObject(field->type())->name()->str())) {
+        res += (first ? "" : " * ") +
+               ExternalRef(GetObject(field->type())->name()->str()) + ".t";
       } else if (IsScalar(field->type()->base_type()) ||
           (IsStruct(field->type()) && intf)) {
         res += (first ? "" : " * ") + GenerateType(field->type(), in_ns, intf);
@@ -2900,20 +3156,48 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     return labels;
   }
 
+  // A definition's module in the implementation. No schema name has a quote.
+  std::string FlatName(const std::string &full_name) {
+    std::string name;
+    for (const auto &label : NamespaceComponents(full_name)) {
+      name += namer_.Namespace(label) + "'";
+    }
+    return name;
+  }
+
+  std::string ModuleRef(const std::vector<std::string> &rel) {
+    // Flat names and other files' paths are already complete.
+    if (!rel.empty() && (!current_.empty() ||
+                         rel.front().find('.') != std::string::npos)) {
+      return rel.front();
+    }
+    return namer_.Namespace(rel);
+  }
+
+  // While emitting the implementation of `current_`, a reference is the flat
+  // module name, and is recorded as a dependency.
   std::vector<std::string> NamespaceRelComponents(const std::string &full_name,
                                                   const std::string &ns) {
-    std::vector<std::string> name_components = NamespaceComponents(full_name);
-    std::vector<std::string> ns_components = NamespaceComponents(ns);
-
-    auto namei = name_components.begin();
-    auto nsi = ns_components.begin();
-    while (namei != name_components.end() && nsi != ns_components.end() &&
-           *namei == *nsi) {
-      namei++;
-      nsi++;
+    if (IsExternal(full_name)) return { ExternalRef(full_name) };
+    if (!current_.empty()) {
+      if (full_name == current_ && ns == current_) return {};
+      if (full_name != current_) refs_.insert(full_name);
+      return { FlatName(full_name) };
     }
 
-    return std::vector<std::string>(namei, name_components.end());
+    std::vector<std::string> name_components = NamespaceComponents(full_name);
+    if (full_name == def_ && ns == def_) return {};
+    // The definition's signature sees its ancestors and their siblings, but
+    // not its own children except by its full name.
+    const std::vector<std::string> scope = NamespaceComponents(def_);
+    size_t common = 0;
+    while (common + 1 < name_components.size() && common + 1 < scope.size() &&
+           name_components[common] == scope[common]) {
+      ++common;
+    }
+
+    return std::vector<std::string>(name_components.begin() + common,
+                                    name_components.end());
   }
 
   Node *AddNode(const std::string &full_name) {
@@ -2960,7 +3244,14 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
     impl += "module Rt = Flatbuffers.Runtime\n\n";
 
-    intf += "module Rt : Flatbuffers.Runtime.Intf\n\n";
+    intf += "module Rt = Flatbuffers.Runtime\n\n";
+
+    for (const auto &alias : aliases_) {
+      const std::string line =
+          "module " + alias.second + " = " + alias.first + "\n\n";
+      impl += line;
+      intf += line;
+    }
   }
 
   // Collect all FQ object/enum names contained within a node (recursively)
@@ -3049,7 +3340,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     return result;
   }
 
-  std::string GenerateModuleDoc(const Node &node) {
+  std::string GenerateModuleDoc(const Node &node, int level) {
     std::string full_name;
     std::string declaring_file;
 
@@ -3071,23 +3362,21 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
 
     std::string doc;
     if (node.enum_def) {
-      doc = GenerateDocumentation(node.enum_def->documentation(), node.level,
+      doc = GenerateDocumentation(node.enum_def->documentation(), level,
                                   /*extra=*/header);
     } else if (node.object) {
-      doc = GenerateDocumentation(node.object->documentation(), node.level,
+      doc = GenerateDocumentation(node.object->documentation(), level,
                                   /*extra=*/header);
     }
 
     if (doc.empty() && !header.empty())
-      doc = Indent(node.level) + "(* " + CommentText(header) + " *)\n";
+      doc = Indent(level) + "(* " + CommentText(header) + " *)\n";
 
     return doc;
   }
 
-  // Strip 'private' from type declarations for .ml inline sig.
-  // In module rec, the inline sig seals the module, so enum types with
-  // 'type t = private Foo' would prevent using Foo values as t.
-  // The .mli still has 'private' for external type safety.
+  // Strip 'private' from the signatures inside recursive groups, which seal
+  // their modules: an enum declared `private Foo` could not be used as Foo.
   static std::string StripPrivate(const std::string &sig) {
     std::string result = sig;
     const std::string from = "type t = private ";
@@ -3114,99 +3403,159 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     return sig;
   }
 
-  bool ContainsRootTable(const Node &node) const {
-    if (node.object && node.object == schema_->root_table()) return true;
-    for (const auto &child : node.nodes) {
-      if (ContainsRootTable(child)) return true;
-    }
-    return false;
+  static std::string FullName(const Node &node) {
+    if (node.object) return node.object->name()->str();
+    if (node.enum_def) return node.enum_def->name()->str();
+    return "";
   }
 
-  // Rebuilds the modules on the path to the root table around the recursive
-  // ones, to hold the values: a recursive module of functions only is safe to
+  void GenerateNode(const Node &node, int level, std::string &intf,
+                    std::string &impl) {
+    def_ = FullName(node);
+    if (node.enum_def) {
+      GenerateEnum(node.enum_def, level, intf, impl);
+    } else if (node.object) {
+      GenerateObject(node.object, level, intf, impl);
+    }
+  }
+
+  // The interface of a module's body, nested as the namespaces are.
+  std::string EmitModuleSig(const Node &node) {
+    std::string sig, unused;
+    GenerateNode(node, node.level + 1, sig, unused);
+
+    bool first = true;
+    for (auto idx : SortedChildIndices(node)) {
+      const auto &child = node.nodes[idx];
+      const std::string indent = Indent(child.level);
+      std::string comment;
+      if (!(child.enum_def || child.object))
+        comment = " (* " + child.name + " *)";
+
+      sig += (first ? "" : "\n") + GenerateModuleDoc(child, child.level) +
+             indent + (first ? "module rec " : "and ") + child.name +
+             " : sig\n" + EmitModuleSig(child) + indent + "end" + comment + "\n";
+      first = false;
+    }
+    return sig;
+  }
+
+  struct Definition {
+    std::string name, flat, doc, sig, impl;
+    std::set<std::string> refs;
+  };
+
+  void CollectDefinitions(const Node &node, std::vector<Definition> &defs) {
+    if (node.object || node.enum_def) {
+      Definition def;
+      def.name = FullName(node);
+      def.flat = FlatName(def.name);
+      def.doc = GenerateModuleDoc(node, 0);
+      current_ = def.name;
+      refs_.clear();
+      GenerateNode(node, 1, def.sig, def.impl);
+      current_.clear();
+      def.refs = refs_;
+      defs.push_back(std::move(def));
+    }
+    for (const auto &child : node.nodes) CollectDefinitions(child, defs);
+  }
+
+  // Tarjan's strongly connected components, dependencies first.
+  static std::vector<std::vector<size_t>> Components(
+      const std::vector<Definition> &defs) {
+    std::map<std::string, size_t> ids;
+    for (size_t i = 0; i < defs.size(); ++i) ids[defs[i].name] = i;
+
+    std::vector<std::vector<size_t>> result;
+    std::vector<size_t> index(defs.size(), 0), low(defs.size(), 0), stack;
+    std::vector<bool> on_stack(defs.size(), false);
+    size_t count = 0;
+    std::function<void(size_t)> visit = [&](size_t v) {
+      index[v] = low[v] = ++count;
+      stack.push_back(v);
+      on_stack[v] = true;
+      for (const auto &ref : defs[v].refs) {
+        const size_t w = ids.at(ref);
+        if (!index[w]) {
+          visit(w);
+          low[v] = std::min(low[v], low[w]);
+        } else if (on_stack[w]) {
+          low[v] = std::min(low[v], index[w]);
+        }
+      }
+      if (low[v] != index[v]) return;
+      std::vector<size_t> component;
+      do {
+        component.push_back(stack.back());
+        on_stack[stack.back()] = false;
+        stack.pop_back();
+      } while (component.back() != v);
+      std::sort(component.begin(), component.end());
+      result.push_back(std::move(component));
+    };
+    for (size_t i = 0; i < defs.size(); ++i) {
+      if (!index[i]) visit(i);
+    }
+    return result;
+  }
+
+  // The public namespace tree, over the flat modules. The root table's file
+  // values are added here: a recursive module of functions only is safe to
   // take part in any cycle.
-  void EmitFacade(const Node &node, const std::string &path,
-                  std::string &impl) {
+  void EmitFacade(const Node &node, std::string &impl) {
     for (const auto &child : node.nodes) {
       const std::string indent = Indent(child.level);
-      const std::string source = path + "." + child.name;
-      if (ContainsRootTable(child)) {
-        impl += indent + "module " + child.name + " = struct\n" + indent +
-                "  include " + source + "\n";
-        EmitFacade(child, source, impl);
-        if (child.object == schema_->root_table()) {
-          auto ext = schema_->file_ext()->str();
-          impl += indent + "  let extension = " +
-                  (ext.empty() ? "None" : "Some " + StringLiteral(ext)) + "\n";
-          auto ident = schema_->file_ident()->str();
-          impl += indent + "  let identifier = " +
-                  (ident.empty() ? "None" : "Some " + StringLiteral(ident)) +
-                  "\n";
-        }
-        impl += indent + "end\n";
-      } else if (&node == &root_node_) {
-        impl += indent + "module " + child.name + " = " + source + "\n";
+      const std::string full_name = FullName(child);
+      const bool is_root =
+          child.object && child.object == schema_->root_table();
+      if (!full_name.empty() && child.nodes.empty() && !is_root) {
+        impl += indent + "module " + child.name + " = " + FlatName(full_name) +
+                "\n";
+        continue;
       }
+      impl += indent + "module " + child.name + " = struct\n";
+      if (!full_name.empty()) {
+        impl += indent + "  include " + FlatName(full_name) + "\n";
+      }
+      EmitFacade(child, impl);
+      if (is_root) {
+        auto ext = schema_->file_ext()->str();
+        impl += indent + "  let extension = " +
+                (ext.empty() ? "None" : "Some " + StringLiteral(ext)) + "\n";
+        auto ident = schema_->file_ident()->str();
+        impl += indent + "  let identifier = " +
+                (ident.empty() ? "None" : "Some " + StringLiteral(ident)) +
+                "\n";
+      }
+      impl += indent + "end\n";
     }
   }
 
-  // Returns {sig_content, impl_content} for a module's body
-  std::pair<std::string, std::string> EmitModuleContent(const Node &node) {
-    std::string sig, impl;
-
-    // Generate this node's own content (leaf: object or enum)
-    if (node.enum_def) {
-      GenerateEnum(node.enum_def, node.level + 1, sig, impl);
-    } else if (node.object) {
-      GenerateObject(node.object, node.level + 1, sig, impl);
-    }
-
-    // Generate children as module rec group
-    if (!node.nodes.empty()) {
-      auto order = SortedChildIndices(node);
-      bool first = true;
-      for (auto idx : order) {
-        const auto &child = node.nodes[idx];
-        auto child_content = EmitModuleContent(child);
-        std::string doc = GenerateModuleDoc(child);
-        std::string indent = Indent(child.level);
-
-        std::string comment;
-        if (!(child.enum_def || child.object))
-          comment = " (* " + child.name + " *)";
-
-        std::string kw = first ? "module rec " : "and ";
-
-        // .mli: module rec X : sig ... end (with private)
-        sig += (first ? "" : "\n") + doc + indent + kw + child.name +
-               " : sig\n" + child_content.first + indent + "end" +
-               comment + "\n";
-
-        // .ml: module rec X : sig ... end = struct ... end
-        // Strip 'private' from inline sig so types are transparent
-        // within the module rec group
-        std::string ml_sig = StripFileValues(StripPrivate(child_content.first));
-        impl += (first ? "" : "\n") + doc + indent + kw + child.name +
-                " : sig\n" + ml_sig + indent +
-                "end = struct\n" + child_content.second + indent + "end" +
-                comment + "\n";
-
-        first = false;
-      }
-    }
-
-    return {sig, impl};
-  }
-
+  // The implementation holds one module per definition, in dependency order,
+  // and `module rec` only for the cycles.
   void EmitCode(std::string &intf, std::string &impl) {
-    auto content = EmitModuleContent(root_node_);
-    intf += content.first;
-    if (!ContainsRootTable(root_node_)) {
-      impl += content.second;
-      return;
+    intf += EmitModuleSig(root_node_);
+
+    std::vector<Definition> defs;
+    CollectDefinitions(root_node_, defs);
+    for (const auto &component : Components(defs)) {
+      if (component.size() == 1) {
+        const auto &def = defs[component.front()];
+        impl += def.doc + "module " + def.flat + " = struct\n" + def.impl +
+                "end\n\n";
+        continue;
+      }
+      const char *keyword = "module rec ";
+      for (auto i : component) {
+        const auto &def = defs[i];
+        impl += def.doc + keyword + def.flat + " : sig\n" +
+                StripFileValues(StripPrivate(def.sig)) + "end = struct\n" +
+                def.impl + "end\n\n";
+        keyword = "and ";
+      }
     }
-    impl += "module Gen__ = struct\n" + content.second + "end\n\n";
-    EmitFacade(root_node_, "Gen__", impl);
+    EmitFacade(root_node_, impl);
   }
 
   void WriteFiles(const std::string &intf, const std::string &impl) {
@@ -3218,6 +3567,7 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
     auto root_table = schema_->root_table();
     std::string root_file =
         root_table ? root_table->declaration_file()->str() : "flatc_output";
+    if (options_.ocaml_module_per_file) root_file = output_file_;
     const std::string impl_file =
         namer_.File(StripExtension(StripPath(root_file)));
     const std::string intf_file = impl_file + "i";
@@ -3236,6 +3586,15 @@ class OCamlBfbsGenerator : public BaseBfbsGenerator {
   std::map<std::string, std::string> enum_reader_idents_;
   std::map<std::string, std::string> union_vector_reader_idents_;
   std::map<std::string, std::string> verify_idents_;
+  // Per file: the schema being compiled, the files of the definitions of
+  // others, and the aliases of hidden file modules.
+  std::string output_file_;
+  std::map<std::string, std::string> external_;
+  std::map<std::string, std::string> aliases_;
+  // The definition being emitted.
+  std::string def_;
+  std::string current_;
+  std::set<std::string> refs_;
   const std::string flatc_version_;
   const BfbsNamer namer_;
   CodeGenOptions options_;

@@ -4,7 +4,7 @@
     flatc version: 25.12.19
 *)
 
-module Rt : Flatbuffers.Runtime.Intf
+module Rt = Flatbuffers.Runtime
 
 (* Enum ABC (//more_defaults.fbs) *)
 module rec Abc : sig

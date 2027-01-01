@@ -470,11 +470,11 @@ let check_table_size_limit () =
     |> snd
     |> B.end_table
   in
-  ignore (table [ 65_528 ] : B.offset);
+  ignore (table [ 65_528 ] : _ B.offset);
   Alcotest.check_raises
     "inline size"
     (Invalid_argument "Builder.end_table: table exceeds 65535 bytes")
-    (fun () -> ignore (table [ 40_000; 40_000 ] : B.offset));
+    (fun () -> ignore (table [ 40_000; 40_000 ] : _ B.offset));
   Alcotest.check_raises
     "vtable size"
     (Invalid_argument "Builder.end_table: vtable exceeds 65535 bytes")
@@ -482,7 +482,7 @@ let check_table_size_limit () =
        let b = B.create () in
        let t = B.start_table b ~n_fields:32_767 in
        let t = B.push_slot_scalar P.TByte 32_766 1 t in
-       ignore (B.end_table t : B.offset))
+       ignore (B.end_table t : _ B.offset))
 ;;
 
 let check_identifier_length () =
@@ -511,7 +511,8 @@ let check_32_bit_limits () =
            "buffer"
            (Invalid_argument "Builder.prealign: buffer exceeds 2^31-1 bytes")
            (fun () ->
-              ignore (B.create_struct reserve ~size ~align:1 (B.create ()) () : B.offset)))
+              ignore
+                (B.create_struct reserve ~size ~align:1 (B.create ()) () : _ B.offset)))
       [ 1 lsl (Sys.int_size - 5); 1 lsl 31 ]
 ;;
 

@@ -48,651 +48,285 @@ module Verify = struct
          )
 end
 
-module Gen__ = struct
-module rec BenchmarksFlatbuffers : sig
-  (* Struct benchmarks_flatbuffers.Foo (//bench.fbs) *)
-  module rec Foo : sig
-    type t = (Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t)
+(* Struct benchmarks_flatbuffers.Foo (//bench.fbs) *)
+module BenchmarksFlatbuffers'Foo' = struct
+  type t = (Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t)
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
+  module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
+  module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
 
-    val id : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.ULong.t
-    val count : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-    val prefix : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Byte.t
-    val length : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.UInt.t
+  let[@inline] id b s = Rt.ULong.read_offset b s 0
+  let[@inline] count b s = Rt.Short.read_offset b s 8
+  let[@inline] prefix b s = Rt.Byte.read_offset b s 10
+  let[@inline] length b s = Rt.UInt.read_offset b s 12
 
-    type obj = {
-      id : Rt.ULong.t;
-      count : Rt.Short.t;
-      prefix : Rt.Byte.t;
-      length : Rt.UInt.t;
-    }
+  type obj = {
+    id : Rt.ULong.t;
+    count : Rt.Short.t;
+    prefix : Rt.Byte.t;
+    length : Rt.UInt.t;
+  }
 
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : obj -> t
+  let default_obj () : obj = {
+    id = Rt.ULong.of_default 0L;
+    count = Rt.Short.of_default 0L;
+    prefix = Rt.Byte.of_default 0L;
+    length = Rt.UInt.of_default 0L;
+  }
+  let unpack b__ s__ : obj = {
+    id = id b__ s__;
+    count = count b__ s__;
+    prefix = prefix b__ s__;
+    length = length b__ s__;
+  }
 
-    (** Overwrite a field in place. *)
-    module Mutate : sig
-      val id : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.ULong.t -> unit
-      val count : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
-      val prefix : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Byte.t -> unit
-      val length : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UInt.t -> unit
-    end
+  let pack (obj : obj) = (obj.id, obj.count, obj.prefix, obj.length)
+
+  module Mutate = struct
+    let[@inline] id m o v = Rt.set_struct_field Flatbuffers.Primitives.TULong m o 0 v
+    let[@inline] count m o v = Rt.set_struct_field Flatbuffers.Primitives.TShort m o 8 v
+    let[@inline] prefix m o v = Rt.set_struct_field Flatbuffers.Primitives.TByte m o 10 v
+    let[@inline] length m o v = Rt.set_struct_field Flatbuffers.Primitives.TUInt m o 12 v
+  end
+end
+
+(* Struct benchmarks_flatbuffers.Bar (//bench.fbs) *)
+module BenchmarksFlatbuffers'Bar' = struct
+  type t = ((Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t) * Rt.Int.t * Rt.Float.t * Rt.UShort.t)
+
+  module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
+
+  module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
+
+  let[@inline] parent b s = Rt.Struct.read_offset b s 0
+  let[@inline] time b s = Rt.Int.read_offset b s 16
+  let[@inline] ratio b s = Rt.Float.read_offset b s 20
+  let[@inline] size b s = Rt.UShort.read_offset b s 24
+
+  type obj = {
+    parent : BenchmarksFlatbuffers'Foo'.obj;
+    time : Rt.Int.t;
+    ratio : Rt.Float.t;
+    size : Rt.UShort.t;
+  }
+
+  let default_obj () : obj = {
+    parent = BenchmarksFlatbuffers'Foo'.default_obj ();
+    time = Rt.Int.of_default 0L;
+    ratio = Rt.Float.of_default 0.0;
+    size = Rt.UShort.of_default 0L;
+  }
+  let unpack b__ s__ : obj = {
+    parent = BenchmarksFlatbuffers'Foo'.unpack b__ (parent b__ s__);
+    time = time b__ s__;
+    ratio = ratio b__ s__;
+    size = size b__ s__;
+  }
+
+  let pack (obj : obj) = (BenchmarksFlatbuffers'Foo'.pack obj.parent, obj.time, obj.ratio, obj.size)
+
+  module Mutate = struct
+    let[@inline] time m o v = Rt.set_struct_field Flatbuffers.Primitives.TInt m o 16 v
+    let[@inline] ratio m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 20 v
+    let[@inline] size m o v = Rt.set_struct_field Flatbuffers.Primitives.TUShort m o 24 v
+  end
+end
+
+(* Table benchmarks_flatbuffers.FooBar (//bench.fbs) *)
+module BenchmarksFlatbuffers'FooBar' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_foo_bar__0
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] sibling b o = Rt.Struct.read_table_opt b o 4
+  let[@inline] name b o = Rt.Ref.read_table_opt b o 6
+  let[@inline] rating b o = Rt.Double.(read_table_default b o 8 ~default:(of_default 0.0))
+  let[@inline] postfix b o = Rt.UByte.(read_table_default b o 10 ~default:(of_default 0L))
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:4
+    let finish b = Rt.Builder.end_table b
+    let add_sibling = Rt.Struct.push_slot Struct.set_bar__1 32 8 0
+    let add_name v__ t__ = Rt.Ref.push_slot 1 v__ t__
+    let add_rating = Rt.Double.(push_slot_default 2 ~default:(of_default 0.0))
+    let add_postfix = Rt.UByte.(push_slot_default 3 ~default:(of_default 0L))
   end
 
-  (* Enum benchmarks_flatbuffers.Enum (//bench.fbs) *)
-  and Enum : sig
-    type t = Rt.Short.t
+  let create ?sibling ?name ?(rating = Rt.Double.of_default 0.0) ?(postfix = Rt.UByte.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match sibling with None -> t__ | Some v__ -> Builder.add_sibling v__ t__ in
+    let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+    let t__ = Builder.add_rating rating t__ in
+    let t__ = Builder.add_postfix postfix t__ in
+    Builder.finish t__
 
-    val apples : t
-    val pears : t
-    val bananas : t
+  type obj = {
+    sibling : BenchmarksFlatbuffers'Bar'.obj option;
+    name : string option;
+    rating : Rt.Double.t;
+    postfix : Rt.UByte.t;
+  }
 
-    val of_underlying : Rt.Short.t -> t
-    val to_string : t -> string
+  let default_obj () : obj = {
+    sibling = None;
+    name = None;
+    rating = Rt.Double.of_default 0.0;
+    postfix = Rt.UByte.of_default 0L;
+  }
+  let unpack b__ o__ : obj = {
+    sibling = Rt.Option.fold ~none:None ~some:(fun x -> Some (BenchmarksFlatbuffers'Bar'.unpack b__ x)) (sibling b__ o__);
+    name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
+    rating = rating b__ o__;
+    postfix = postfix b__ o__;
+  }
 
-    (** Every value, as declared. *)
-    val all : t list
+  let pack b__ (obj : obj) =
+    let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
+    let t = Builder.start b__ in
+    let t = match obj.sibling with None -> t | Some s -> Builder.add_sibling (BenchmarksFlatbuffers'Bar'.pack s) t in
+    let t = match name' with None -> t | Some off -> Builder.add_name off t in
+    let t = Builder.add_rating obj.rating t in
+    let t = Builder.add_postfix obj.postfix t in
+    Builder.finish t
 
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
+  module Mutate = struct
+    let[@inline] rating m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 8 v
+    let[@inline] postfix m o v = Rt.set_table_field Flatbuffers.Primitives.TUByte m o 10 v
+  end
+end
 
-    module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
+(* Enum benchmarks_flatbuffers.Enum (//bench.fbs) *)
+module BenchmarksFlatbuffers'Enum' = struct
+  type t = Rt.Short.t
+
+  let apples = Rt.Short.of_default 0L
+  let pears = Rt.Short.of_default 1L
+  let bananas = Rt.Short.of_default 2L
+
+  let of_underlying x = x
+
+  let to_string e =
+    match Rt.Short.to_default e with
+    | 0L -> "apples"
+    | 1L -> "pears"
+    | 2L -> "bananas"
+    | x -> "<benchmarks_flatbuffers.Enum: " ^ (Int64.to_string x) ^ ">"
+
+  let all = [ apples; pears; bananas ]
+
+  let of_string = function
+    | "apples" -> Some apples
+    | "pears" -> Some pears
+    | "bananas" -> Some bananas
+    | _ -> None
+
+  module Vector = Rt.Short.Vector
+  module Vector64 = Rt.Short.Vector64
+end
+
+(* Table benchmarks_flatbuffers.FooBarContainer (//bench.fbs) *)
+module BenchmarksFlatbuffers'FooBarContainer' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_foo_bar_container__1
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] list b o = Rt.Ref.read_table_opt b o 4
+  let[@inline] initialized b o = Rt.Bool.(read_table_default b o 6 ~default:(of_default false))
+  let[@inline] fruit b o = Rt.Short.(read_table_default b o 8 ~default:(of_default 0L))
+  let[@inline] location b o = Rt.Ref.read_table_opt b o 10
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:4
+    let finish b = Rt.Builder.end_table b
+    let add_list v__ t__ = Rt.Ref.push_slot 0 v__ t__
+    let add_initialized = Rt.Bool.(push_slot_default 1 ~default:(of_default false))
+    let add_fruit = Rt.Short.(push_slot_default 2 ~default:(of_default 0L))
+    let add_location v__ t__ = Rt.Ref.push_slot 3 v__ t__
   end
 
-  (* Struct benchmarks_flatbuffers.Bar (//bench.fbs) *)
-  and Bar : sig
-    type t = (Foo.t * Rt.Int.t * Rt.Float.t * Rt.UShort.t)
+  let create ?list ?(initialized = Rt.Bool.of_default false) ?(fruit = Rt.Short.of_default 0L) ?location b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match list with None -> t__ | Some v__ -> Builder.add_list v__ t__ in
+    let t__ = Builder.add_initialized initialized t__ in
+    let t__ = Builder.add_fruit fruit t__ in
+    let t__ = match location with None -> t__ | Some v__ -> Builder.add_location v__ t__ in
+    Builder.finish t__
 
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
+  type obj = {
+    list : BenchmarksFlatbuffers'FooBar'.obj array;
+    initialized : Rt.Bool.t;
+    fruit : BenchmarksFlatbuffers'Enum'.t;
+    location : string option;
+  }
 
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
+  let default_obj () : obj = {
+    list = [||];
+    initialized = Rt.Bool.of_default false;
+    fruit = Rt.Short.of_default 0L;
+    location = None;
+  }
+  let unpack b__ o__ : obj = {
+    list = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> BenchmarksFlatbuffers'FooBar'.unpack b__ x) (BenchmarksFlatbuffers'FooBar'.Vector.to_array b__ v)) (list b__ o__);
+    initialized = initialized b__ o__;
+    fruit = fruit b__ o__;
+    location = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (location b__ o__);
+  }
 
-    val parent : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Foo.t) Rt.fb
-    val time : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-    val ratio : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val size : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.UShort.t
+  let pack b__ (obj : obj) =
+    let list' = if Array.length obj.list = 0 then None else Some (BenchmarksFlatbuffers'FooBar'.Vector.create b__ (Array.map (fun x -> BenchmarksFlatbuffers'FooBar'.pack b__ x) obj.list)) in
+    let location' = Option.map (fun s -> Rt.String.create b__ s) obj.location in
+    let t = Builder.start b__ in
+    let t = match list' with None -> t | Some off -> Builder.add_list off t in
+    let t = Builder.add_initialized obj.initialized t in
+    let t = Builder.add_fruit obj.fruit t in
+    let t = match location' with None -> t | Some off -> Builder.add_location off t in
+    Builder.finish t
 
-    type obj = {
-      parent : Foo.obj;
-      time : Rt.Int.t;
-      ratio : Rt.Float.t;
-      size : Rt.UShort.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : obj -> t
-
-    (** Overwrite a field in place. *)
-    module Mutate : sig
-      val time : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
-      val ratio : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-      val size : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UShort.t -> unit
-    end
+  module Mutate = struct
+    let[@inline] initialized m o v = Rt.set_table_field Flatbuffers.Primitives.TBool m o 6 v
+    let[@inline] fruit m o v = Rt.set_table_field Flatbuffers.Primitives.TShort m o 8 v
   end
-
-  (* Table benchmarks_flatbuffers.FooBar (//bench.fbs) *)
-  and FooBar : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val sibling : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Bar.t) Rt.fbopt
-    val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val rating : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val postfix : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.UByte.t
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> FooBar.t Rt.wip
-      val add_sibling : Bar.t -> t -> t
-      val add_name : Rt.String.t Rt.wip -> t -> t
-      val add_rating : Rt.Double.t -> t -> t
-      val add_postfix : Rt.UByte.t -> t -> t
-    end
-
-    val create : ?sibling:Bar.t -> ?name:Rt.String.t Rt.wip -> ?rating:Rt.Double.t -> ?postfix:Rt.UByte.t -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      sibling : Bar.obj option;
-      name : string option;
-      rating : Rt.Double.t;
-      postfix : Rt.UByte.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val rating : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val postfix : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UByte.t -> bool
-    end
-  end
-
-  (* Table benchmarks_flatbuffers.FooBarContainer (//bench.fbs) *)
-  and FooBarContainer : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val list : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, FooBar.Vector.t) Rt.fbopt
-    val initialized : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Bool.t
-    val fruit : 'b Rt.buf -> ('b, t) Rt.fb -> Enum.t
-    val location : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> FooBarContainer.t Rt.wip
-      val add_list : FooBar.Vector.t Rt.wip -> t -> t
-      val add_initialized : Rt.Bool.t -> t -> t
-      val add_fruit : Enum.t -> t -> t
-      val add_location : Rt.String.t Rt.wip -> t -> t
-    end
-
-    val create : ?list:FooBar.Vector.t Rt.wip -> ?initialized:Rt.Bool.t -> ?fruit:Enum.t -> ?location:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      list : FooBar.obj array;
-      initialized : Rt.Bool.t;
-      fruit : Enum.t;
-      location : string option;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val initialized : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Bool.t -> bool
-      val fruit : 'b Rt.mut -> ('b, t) Rt.fb -> Enum.t -> bool
-    end
-  end
-end = struct
-  (* Struct benchmarks_flatbuffers.Foo (//bench.fbs) *)
-  module rec Foo : sig
-    type t = (Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t)
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-    val id : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.ULong.t
-    val count : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-    val prefix : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Byte.t
-    val length : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.UInt.t
-
-    type obj = {
-      id : Rt.ULong.t;
-      count : Rt.Short.t;
-      prefix : Rt.Byte.t;
-      length : Rt.UInt.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : obj -> t
-
-    (** Overwrite a field in place. *)
-    module Mutate : sig
-      val id : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.ULong.t -> unit
-      val count : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
-      val prefix : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Byte.t -> unit
-      val length : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UInt.t -> unit
-    end
-  end = struct
-    type t = (Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t)
-
-    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
-
-    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 16 let minalign = 8 let set = Struct.set_foo__0 end)
-
-    let[@inline] id b s = Rt.ULong.read_offset b s 0
-    let[@inline] count b s = Rt.Short.read_offset b s 8
-    let[@inline] prefix b s = Rt.Byte.read_offset b s 10
-    let[@inline] length b s = Rt.UInt.read_offset b s 12
-
-    type obj = {
-      id : Rt.ULong.t;
-      count : Rt.Short.t;
-      prefix : Rt.Byte.t;
-      length : Rt.UInt.t;
-    }
-
-    let default_obj () : obj = {
-      id = Rt.ULong.of_default 0L;
-      count = Rt.Short.of_default 0L;
-      prefix = Rt.Byte.of_default 0L;
-      length = Rt.UInt.of_default 0L;
-    }
-    let unpack b__ s__ : obj = {
-      id = id b__ s__;
-      count = count b__ s__;
-      prefix = prefix b__ s__;
-      length = length b__ s__;
-    }
-
-    let pack (obj : obj) = (obj.id, obj.count, obj.prefix, obj.length)
-
-    module Mutate = struct
-      let[@inline] id m o v = Rt.set_struct_field Flatbuffers.Primitives.TULong m o 0 v
-      let[@inline] count m o v = Rt.set_struct_field Flatbuffers.Primitives.TShort m o 8 v
-      let[@inline] prefix m o v = Rt.set_struct_field Flatbuffers.Primitives.TByte m o 10 v
-      let[@inline] length m o v = Rt.set_struct_field Flatbuffers.Primitives.TUInt m o 12 v
-    end
-  end
-
-  (* Enum benchmarks_flatbuffers.Enum (//bench.fbs) *)
-  and Enum : sig
-    type t = Rt.Short.t
-
-    val apples : t
-    val pears : t
-    val bananas : t
-
-    val of_underlying : Rt.Short.t -> t
-    val to_string : t -> string
-
-    (** Every value, as declared. *)
-    val all : t list
-
-    (** The inverse of [to_string] on [all]. *)
-    val of_string : string -> t option
-
-    module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-  end = struct
-    type t = Rt.Short.t
-
-    let apples = Rt.Short.of_default 0L
-    let pears = Rt.Short.of_default 1L
-    let bananas = Rt.Short.of_default 2L
-
-    let of_underlying x = x
-
-    let to_string e =
-      match Rt.Short.to_default e with
-      | 0L -> "apples"
-      | 1L -> "pears"
-      | 2L -> "bananas"
-      | x -> "<benchmarks_flatbuffers.Enum: " ^ (Int64.to_string x) ^ ">"
-
-    let all = [ apples; pears; bananas ]
-
-    let of_string = function
-      | "apples" -> Some apples
-      | "pears" -> Some pears
-      | "bananas" -> Some bananas
-      | _ -> None
-
-    module Vector = Rt.Short.Vector
-    module Vector64 = Rt.Short.Vector64
-  end
-
-  (* Struct benchmarks_flatbuffers.Bar (//bench.fbs) *)
-  and Bar : sig
-    type t = (Foo.t * Rt.Int.t * Rt.Float.t * Rt.UShort.t)
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-    val parent : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Foo.t) Rt.fb
-    val time : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-    val ratio : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-    val size : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.UShort.t
-
-    type obj = {
-      parent : Foo.obj;
-      time : Rt.Int.t;
-      ratio : Rt.Float.t;
-      size : Rt.UShort.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : obj -> t
-
-    (** Overwrite a field in place. *)
-    module Mutate : sig
-      val time : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
-      val ratio : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-      val size : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UShort.t -> unit
-    end
-  end = struct
-    type t = ((Rt.ULong.t * Rt.Short.t * Rt.Byte.t * Rt.UInt.t) * Rt.Int.t * Rt.Float.t * Rt.UShort.t)
-
-    module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
-
-    module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 32 let minalign = 8 let set = Struct.set_bar__1 end)
-
-    let[@inline] parent b s = Rt.Struct.read_offset b s 0
-    let[@inline] time b s = Rt.Int.read_offset b s 16
-    let[@inline] ratio b s = Rt.Float.read_offset b s 20
-    let[@inline] size b s = Rt.UShort.read_offset b s 24
-
-    type obj = {
-      parent : Foo.obj;
-      time : Rt.Int.t;
-      ratio : Rt.Float.t;
-      size : Rt.UShort.t;
-    }
-
-    let default_obj () : obj = {
-      parent = Foo.default_obj ();
-      time = Rt.Int.of_default 0L;
-      ratio = Rt.Float.of_default 0.0;
-      size = Rt.UShort.of_default 0L;
-    }
-    let unpack b__ s__ : obj = {
-      parent = Foo.unpack b__ (parent b__ s__);
-      time = time b__ s__;
-      ratio = ratio b__ s__;
-      size = size b__ s__;
-    }
-
-    let pack (obj : obj) = (Foo.pack obj.parent, obj.time, obj.ratio, obj.size)
-
-    module Mutate = struct
-      let[@inline] time m o v = Rt.set_struct_field Flatbuffers.Primitives.TInt m o 16 v
-      let[@inline] ratio m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 20 v
-      let[@inline] size m o v = Rt.set_struct_field Flatbuffers.Primitives.TUShort m o 24 v
-    end
-  end
-
-  (* Table benchmarks_flatbuffers.FooBar (//bench.fbs) *)
-  and FooBar : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val sibling : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Bar.t) Rt.fbopt
-    val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-    val rating : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
-    val postfix : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.UByte.t
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> FooBar.t Rt.wip
-      val add_sibling : Bar.t -> t -> t
-      val add_name : Rt.String.t Rt.wip -> t -> t
-      val add_rating : Rt.Double.t -> t -> t
-      val add_postfix : Rt.UByte.t -> t -> t
-    end
-
-    val create : ?sibling:Bar.t -> ?name:Rt.String.t Rt.wip -> ?rating:Rt.Double.t -> ?postfix:Rt.UByte.t -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      sibling : Bar.obj option;
-      name : string option;
-      rating : Rt.Double.t;
-      postfix : Rt.UByte.t;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val rating : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
-      val postfix : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.UByte.t -> bool
-    end
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector
-
-    module Vector64 = Rt.Ref64.Vector
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_foo_bar__0
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-    let[@inline] sibling b o = Rt.Struct.read_table_opt b o 4
-    let[@inline] name b o = Rt.Ref.read_table_opt b o 6
-    let[@inline] rating b o = Rt.Double.(read_table_default b o 8 ~default:(of_default 0.0))
-    let[@inline] postfix b o = Rt.UByte.(read_table_default b o 10 ~default:(of_default 0L))
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:4
-      let finish b = Rt.Builder.end_table b
-      let add_sibling = Rt.Struct.push_slot Struct.set_bar__1 32 8 0
-      let add_name = Rt.Ref.push_slot 1
-      let add_rating = Rt.Double.(push_slot_default 2 ~default:(of_default 0.0))
-      let add_postfix = Rt.UByte.(push_slot_default 3 ~default:(of_default 0L))
-    end
-
-    let create ?sibling ?name ?(rating = Rt.Double.of_default 0.0) ?(postfix = Rt.UByte.of_default 0L) b__ =
-      let t__ = Builder.start b__ in
-      let t__ = match sibling with None -> t__ | Some v__ -> Builder.add_sibling v__ t__ in
-      let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
-      let t__ = Builder.add_rating rating t__ in
-      let t__ = Builder.add_postfix postfix t__ in
-      Builder.finish t__
-
-    type obj = {
-      sibling : Bar.obj option;
-      name : string option;
-      rating : Rt.Double.t;
-      postfix : Rt.UByte.t;
-    }
-
-    let default_obj () : obj = {
-      sibling = None;
-      name = None;
-      rating = Rt.Double.of_default 0.0;
-      postfix = Rt.UByte.of_default 0L;
-    }
-    let unpack b__ o__ : obj = {
-      sibling = Rt.Option.fold ~none:None ~some:(fun x -> Some (Bar.unpack b__ x)) (sibling b__ o__);
-      name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
-      rating = rating b__ o__;
-      postfix = postfix b__ o__;
-    }
-
-    let pack b__ (obj : obj) =
-      let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
-      let t = Builder.start b__ in
-      let t = match obj.sibling with None -> t | Some s -> Builder.add_sibling (Bar.pack s) t in
-      let t = match name' with None -> t | Some off -> Builder.add_name off t in
-      let t = Builder.add_rating obj.rating t in
-      let t = Builder.add_postfix obj.postfix t in
-      Builder.finish t
-
-    module Mutate = struct
-      let[@inline] rating m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 8 v
-      let[@inline] postfix m o v = Rt.set_table_field Flatbuffers.Primitives.TUByte m o 10 v
-    end
-  end
-
-  (* Table benchmarks_flatbuffers.FooBarContainer (//bench.fbs) *)
-  and FooBarContainer : sig
-    type t
-
-    module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-    val list : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, FooBar.Vector.t) Rt.fbopt
-    val initialized : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Bool.t
-    val fruit : 'b Rt.buf -> ('b, t) Rt.fb -> Enum.t
-    val location : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-
-    module Builder : sig
-      type t
-
-      val start : Rt.Builder.t -> t
-      val finish : t -> FooBarContainer.t Rt.wip
-      val add_list : FooBar.Vector.t Rt.wip -> t -> t
-      val add_initialized : Rt.Bool.t -> t -> t
-      val add_fruit : Enum.t -> t -> t
-      val add_location : Rt.String.t Rt.wip -> t -> t
-    end
-
-    val create : ?list:FooBar.Vector.t Rt.wip -> ?initialized:Rt.Bool.t -> ?fruit:Enum.t -> ?location:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-    type obj = {
-      list : FooBar.obj array;
-      initialized : Rt.Bool.t;
-      fruit : Enum.t;
-      location : string option;
-    }
-
-    val default_obj : unit -> obj
-    val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-    val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-    (** Overwrite a field in place, or return [false] if the table does not
-        store it. *)
-    module Mutate : sig
-      val initialized : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Bool.t -> bool
-      val fruit : 'b Rt.mut -> ('b, t) Rt.fb -> Enum.t -> bool
-    end
-  end = struct
-    type t
-
-    module Vector = Rt.Ref.Vector
-
-    module Vector64 = Rt.Ref64.Vector
-
-    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-    let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_foo_bar_container__1
-    let root_verified ?options ?size_prefixed ?off p b =
-      match verify ?options ?size_prefixed ?off p b with
-      | Ok () -> Ok (root ?size_prefixed ?off p b)
-      | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-    let[@inline] list b o = Rt.Ref.read_table_opt b o 4
-    let[@inline] initialized b o = Rt.Bool.(read_table_default b o 6 ~default:(of_default false))
-    let[@inline] fruit b o = Rt.Short.(read_table_default b o 8 ~default:(of_default 0L))
-    let[@inline] location b o = Rt.Ref.read_table_opt b o 10
-
-    module Builder = struct
-      type t = Rt.Builder.t
-
-      let start b = Rt.Builder.start_table b ~n_fields:4
-      let finish b = Rt.Builder.end_table b
-      let add_list = Rt.Ref.push_slot 0
-      let add_initialized = Rt.Bool.(push_slot_default 1 ~default:(of_default false))
-      let add_fruit = Rt.Short.(push_slot_default 2 ~default:(of_default 0L))
-      let add_location = Rt.Ref.push_slot 3
-    end
-
-    let create ?list ?(initialized = Rt.Bool.of_default false) ?(fruit = Rt.Short.of_default 0L) ?location b__ =
-      let t__ = Builder.start b__ in
-      let t__ = match list with None -> t__ | Some v__ -> Builder.add_list v__ t__ in
-      let t__ = Builder.add_initialized initialized t__ in
-      let t__ = Builder.add_fruit fruit t__ in
-      let t__ = match location with None -> t__ | Some v__ -> Builder.add_location v__ t__ in
-      Builder.finish t__
-
-    type obj = {
-      list : FooBar.obj array;
-      initialized : Rt.Bool.t;
-      fruit : Enum.t;
-      location : string option;
-    }
-
-    let default_obj () : obj = {
-      list = [||];
-      initialized = Rt.Bool.of_default false;
-      fruit = Rt.Short.of_default 0L;
-      location = None;
-    }
-    let unpack b__ o__ : obj = {
-      list = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> FooBar.unpack b__ x) (FooBar.Vector.to_array b__ v)) (list b__ o__);
-      initialized = initialized b__ o__;
-      fruit = fruit b__ o__;
-      location = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (location b__ o__);
-    }
-
-    let pack b__ (obj : obj) =
-      let list' = if Array.length obj.list = 0 then None else Some (FooBar.Vector.create b__ (Array.map (fun x -> FooBar.pack b__ x) obj.list)) in
-      let location' = Option.map (fun s -> Rt.String.create b__ s) obj.location in
-      let t = Builder.start b__ in
-      let t = match list' with None -> t | Some off -> Builder.add_list off t in
-      let t = Builder.add_initialized obj.initialized t in
-      let t = Builder.add_fruit obj.fruit t in
-      let t = match location' with None -> t | Some off -> Builder.add_location off t in
-      Builder.finish t
-
-    module Mutate = struct
-      let[@inline] initialized m o v = Rt.set_table_field Flatbuffers.Primitives.TBool m o 6 v
-      let[@inline] fruit m o v = Rt.set_table_field Flatbuffers.Primitives.TShort m o 8 v
-    end
-  end
-end (* BenchmarksFlatbuffers *)
 end
 
 module BenchmarksFlatbuffers = struct
-  include Gen__.BenchmarksFlatbuffers
+  module Bar = BenchmarksFlatbuffers'Bar'
+  module Foo = BenchmarksFlatbuffers'Foo'
+  module FooBar = BenchmarksFlatbuffers'FooBar'
   module FooBarContainer = struct
-    include Gen__.BenchmarksFlatbuffers.FooBarContainer
+    include BenchmarksFlatbuffers'FooBarContainer'
     let extension = None
     let identifier = None
   end
+  module Enum = BenchmarksFlatbuffers'Enum'
 end

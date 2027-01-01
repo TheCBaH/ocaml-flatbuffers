@@ -8,8 +8,15 @@
     Offsets are valid only with the builder and build cycle that created them;
     using one after {!reset} or {!finish}, or with another builder, raises
     [Invalid_argument]. There is no public null/sentinel offset: optional
-    references are represented by omitting their table slot. *)
-type offset
+    references are represented by omitting their table slot.
+
+    The parameter is what the object holds, and is checked between generated
+    modules. The constructors of this module cannot know it, so they return an
+    offset of any type. *)
+type 'a offset
+
+(** Forget what an object holds, to put the members of a union in one vector. *)
+val erase : 'a offset -> unit offset
 
 type t
 
@@ -46,7 +53,7 @@ val require_slot : t -> int -> string -> unit
 
 (** Finish the open table and return its offset. Raises [Invalid_argument] when
     no table is open, or if the table or its vtable exceeds 65535 bytes. *)
-val end_table : t -> offset
+val end_table : t -> 'a offset
 
 (** [finish prim b root] writes the root header, returns the completed buffer,
     and resets [b] for reuse. [root] must have been created by [b] during the
@@ -60,7 +67,7 @@ val finish
   -> ?size_prefixed:bool
   -> 'a Primitives.t
   -> t
-  -> offset
+  -> 'b offset
   -> 'a
 
 (** The builder's own storage: [bytes], or a [DataView] under Melange. *)
@@ -74,7 +81,7 @@ val finish_view
   :  ?identifier:string
   -> ?size_prefixed:bool
   -> t
-  -> offset
+  -> 'a offset
   -> view * int * int
 
 (** Add scalar, reference, union, and inline-struct fields to the open table.
@@ -86,9 +93,9 @@ val finish_view
 val push_slot_scalar : 'a Primitives.ty -> int -> 'a -> t -> t
 
 val push_slot_scalar_default : 'a Primitives.ty -> int -> default:'a -> 'a -> t -> t
-val push_slot_ref : int -> offset -> t -> t
-val push_slot_ref64 : int -> offset -> t -> t
-val push_slot_union : int -> int -> Primitives.T.ubyte -> offset -> t -> t
+val push_slot_ref : int -> 'a offset -> t -> t
+val push_slot_ref64 : int -> 'a offset -> t -> t
+val push_slot_union : int -> int -> Primitives.T.ubyte -> 'a offset -> t -> t
 val push_slot_struct : (t -> int -> 'a -> unit) -> int -> int -> int -> 'a -> t -> t
 
 (** Create complete vectors and strings while the builder is idle. Reference
@@ -98,29 +105,29 @@ val push_slot_struct : (t -> int -> 'a -> unit) -> int -> int -> int -> 'a -> t 
     preserved. The [size] supplied to a struct-vector writer is the exact
     writable size of each element, and [align] its schema alignment, a
     positive power of two. *)
-val create_vector : 'a Primitives.ty -> t -> 'a array -> offset
+val create_vector : 'a Primitives.ty -> t -> 'a array -> 'v offset
 
-val create_vector_ref : t -> offset array -> offset
-val create_vector_ref64 : t -> offset array -> offset
+val create_vector_ref : t -> 'a offset array -> 'b offset
+val create_vector_ref64 : t -> 'a offset array -> 'b offset
 
 (** Copy and sort completed table offsets before building a reference vector.
     Generated keyed-table modules supply a schema-aware comparator. *)
 val create_sorted_vector_ref
   :  t
-  -> compare:(offset -> offset -> int)
-  -> offset array
-  -> offset
+  -> compare:('a offset -> 'a offset -> int)
+  -> 'a offset array
+  -> 'b offset
 
 val compare_table_scalar_key
   :  'a Primitives.ty
   -> voff:int
   -> default:'a
   -> t
-  -> offset
-  -> offset
+  -> 'b offset
+  -> 'b offset
   -> int
 
-val compare_table_string_key : voff:int -> t -> offset -> offset -> int
+val compare_table_string_key : voff:int -> t -> 'a offset -> 'a offset -> int
 
 (** [create_union_vector tag_type b tags values] creates the parallel tag and
     value vectors required by a vector of unions and returns them in that
@@ -130,10 +137,10 @@ val create_union_vector
   :  'a Primitives.ty
   -> t
   -> 'a array
-  -> offset option array
-  -> offset * offset
+  -> 'b offset option array
+  -> 'c offset * 'd offset
 
-val create_vector64 : 'a Primitives.ty -> t -> 'a array -> offset
+val create_vector64 : 'a Primitives.ty -> t -> 'a array -> 'v offset
 
 val create_vector64_struct
   :  (t -> int -> 'a -> unit)
@@ -141,7 +148,7 @@ val create_vector64_struct
   -> align:int
   -> t
   -> 'a array
-  -> offset
+  -> 'v offset
 
 val create_vector_struct
   :  (t -> int -> 'a -> unit)
@@ -149,13 +156,13 @@ val create_vector_struct
   -> align:int
   -> t
   -> 'a array
-  -> offset
+  -> 'v offset
 
 (** [create_vector_init ty b n f] is [create_vector ty b (Array.init n f)]
     without the array. [f] is called in index order while the vector is open, so
     it cannot build anything; if it raises, the builder is idle again. The
     struct and [64] forms follow their array counterparts. *)
-val create_vector_init : 'a Primitives.ty -> t -> int -> (int -> 'a) -> offset
+val create_vector_init : 'a Primitives.ty -> t -> int -> (int -> 'a) -> 'v offset
 
 val create_vector_struct_init
   :  (t -> int -> 'a -> unit)
@@ -164,9 +171,9 @@ val create_vector_struct_init
   -> t
   -> int
   -> (int -> 'a)
-  -> offset
+  -> 'v offset
 
-val create_vector64_init : 'a Primitives.ty -> t -> int -> (int -> 'a) -> offset
+val create_vector64_init : 'a Primitives.ty -> t -> int -> (int -> 'a) -> 'v offset
 
 val create_vector64_struct_init
   :  (t -> int -> 'a -> unit)
@@ -175,26 +182,32 @@ val create_vector64_struct_init
   -> t
   -> int
   -> (int -> 'a)
-  -> offset
+  -> 'v offset
 
 (** Byte vectors copied in bulk. [create_of_buf] copies a whole buffer of any
     backend. The [64] forms build vectors with a 64-bit length. *)
-val create_of_string : t -> string -> offset
+val create_of_string : t -> string -> 'v offset
 
-val create_of_bytes : t -> bytes -> offset
-val create_of_buf : 'b Primitives.t -> t -> 'b -> offset
-val create64_of_string : t -> string -> offset
-val create64_of_bytes : t -> bytes -> offset
-val create64_of_buf : 'b Primitives.t -> t -> 'b -> offset
+val create_of_bytes : t -> bytes -> 'v offset
+val create_of_buf : 'b Primitives.t -> t -> 'b -> 'v offset
+val create64_of_string : t -> string -> 'v offset
+val create64_of_bytes : t -> bytes -> 'v offset
+val create64_of_buf : 'b Primitives.t -> t -> 'b -> 'v offset
 
 (** Serialize one standalone struct so it can be referenced by a union. The
     writer receives a reserved [size]-byte region at setter position zero.
     [size] must be positive and [align] must be a positive power of two. *)
-val create_struct : (t -> int -> 'a -> unit) -> size:int -> align:int -> t -> 'a -> offset
+val create_struct
+  :  (t -> int -> 'a -> unit)
+  -> size:int
+  -> align:int
+  -> t
+  -> 'a
+  -> 'v offset
 
-val create_string : t -> string -> offset
-val create_shared_string : t -> string -> offset
-val create_nested_vector : t -> bytes -> offset
+val create_string : t -> string -> 'v offset
+val create_shared_string : t -> string -> 'v offset
+val create_nested_vector : t -> bytes -> 'v offset
 
 (** Low-level operations used by generated struct writers and custom code.
 
@@ -216,22 +229,22 @@ module Unsafe : sig
       matching [end]. *)
   val start_vector : t -> n_elts:int -> elt_size:int -> unit
 
-  val end_vector : t -> offset
+  val end_vector : t -> 'v offset
   val start_vector64 : t -> n_elts:int -> elt_size:int -> unit
-  val end_vector64 : t -> offset
+  val end_vector64 : t -> 'v offset
 
   (** Current backwards offset. It is primarily useful for diagnostics and
       specialized generators; it is not a substitute for a constructor's
       returned offset. *)
-  val current_offset : t -> offset
+  val current_offset : t -> 'v offset
 
   (** Write within storage already reserved by a constructor, [reserve], or a
       manual vector start. Positions are relative to the beginning of the
       current reserved region. *)
   val set_scalar : 'a Primitives.ty -> t -> int -> 'a -> unit
 
-  val set_uoffset : t -> int -> offset -> unit
-  val set_uoffset64 : t -> int -> offset -> unit
+  val set_uoffset : t -> int -> 'a offset -> unit
+  val set_uoffset64 : t -> int -> 'a offset -> unit
   val set_string : t -> int -> string -> unit
   val set_padding : t -> int -> int -> unit
 end
@@ -246,21 +259,21 @@ end
 val start_vector : t -> n_elts:int -> elt_size:int -> unit
 [@@deprecated "Use Builder.Unsafe.start_vector"]
 
-val end_vector : t -> offset [@@deprecated "Use Builder.Unsafe.end_vector"]
+val end_vector : t -> 'v offset [@@deprecated "Use Builder.Unsafe.end_vector"]
 
 val save_slot : id:int -> t -> unit
 [@@deprecated "Use the appropriate Builder.push_slot_* operation"]
 
 val prep : align:int -> bytes:int -> t -> unit [@@deprecated "Use Builder.Unsafe.reserve"]
-val current_offset : t -> offset [@@deprecated "Use Builder.Unsafe.current_offset"]
+val current_offset : t -> 'v offset [@@deprecated "Use Builder.Unsafe.current_offset"]
 
 val set_scalar : 'a Primitives.ty -> t -> int -> 'a -> unit
 [@@deprecated "Use Builder.Unsafe.set_scalar"]
 
-val set_uoffset : t -> int -> offset -> unit
+val set_uoffset : t -> int -> 'a offset -> unit
 [@@deprecated "Use Builder.Unsafe.set_uoffset"]
 
-val set_uoffset64 : t -> int -> offset -> unit
+val set_uoffset64 : t -> int -> 'a offset -> unit
 [@@deprecated "Use Builder.Unsafe.set_uoffset64"]
 
 val set_string : t -> int -> string -> unit [@@deprecated "Use Builder.Unsafe.set_string"]

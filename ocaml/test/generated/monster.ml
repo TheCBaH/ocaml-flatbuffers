@@ -54,879 +54,309 @@ module Verify = struct
     | _ -> V.union_unknown v tag slot
 end
 
-module Gen__ = struct
-module rec MyGame : sig
-  module rec Sample : sig
-    (* Struct MyGame.Sample.Vec3 (//monster.fbs) *)
-    module rec Vec3 : sig
-      type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-      val y : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-      val z : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-
-      type obj = {
-        x : Rt.Float.t;
-        y : Rt.Float.t;
-        z : Rt.Float.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : obj -> t
-
-      (** Overwrite a field in place. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-        val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-        val z : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-      end
-    end
-
-    (* Table MyGame.Sample.Weapon (//monster.fbs) *)
-    and Weapon : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-      val damage : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Weapon.t Rt.wip
-        val add_name : Rt.String.t Rt.wip -> t -> t
-        val add_damage : Rt.Short.t -> t -> t
-      end
-
-      val create : ?name:Rt.String.t Rt.wip -> ?damage:Rt.Short.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        name : string option;
-        damage : Rt.Short.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val damage : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-      end
-    end
-
-    (* Enum MyGame.Sample.Color (//monster.fbs) *)
-    and Color : sig
-      type t = Rt.Byte.t
-
-      val red : t
-      val green : t
-      val blue : t
-
-      val of_underlying : Rt.Byte.t -> t
-      val to_string : t -> string
-
-      (** Every value, as declared. *)
-      val all : t list
-
-      (** The inverse of [to_string] on [all]. *)
-      val of_string : string -> t option
-
-      module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-      module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    end
-
-    (* Union MyGame.Sample.Equipment (//monster.fbs) *)
-    and Equipment : sig
-      type t = Rt.UType.t
-
-      val none : t
-      val weapon : t
-
-      val of_underlying : Rt.UType.t -> t
-      val to_string : t -> string
-
-      (** Every value, as declared. *)
-      val all : t list
-
-      (** The inverse of [to_string] on [all]. *)
-      val of_string : string -> t option
-
-      type obj = [
-        | `None_
-        | `Weapon of Weapon.obj
-        | `Unknown of int
-      ]
-
-      type wip = [
-        | `None_
-        | `Weapon of Weapon.t Rt.wip
-      ]
-    end
-
-    (* Table MyGame.Sample.Monster (//monster.fbs) *)
-    and Monster : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val pos : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.t) Rt.fbopt
-      val mana : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-      val hp : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-      val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-      val inventory : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val color : 'b Rt.buf -> ('b, t) Rt.fb -> Color.t
-      val weapons : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Weapon.Vector.t) Rt.fbopt
-      val equipped_type : 'b Rt.buf -> ('b, t) Rt.fb -> Equipment.t
-      val equipped : ?none:'a -> ?weapon:(('b, Weapon.t) Rt.fb -> 'a) -> default:(Equipment.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
-      val path : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.Vector.t) Rt.fbopt
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Monster.t Rt.wip
-        val add_pos : Vec3.t -> t -> t
-        val add_mana : Rt.Short.t -> t -> t
-        val add_hp : Rt.Short.t -> t -> t
-        val add_name : Rt.String.t Rt.wip -> t -> t
-        val add_inventory : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_color : Color.t -> t -> t
-        val add_weapons : Weapon.Vector.t Rt.wip -> t -> t
-        val add_equipped_weapon : Weapon.t Rt.wip -> t -> t
-        val add_path : Vec3.Vector.t Rt.wip -> t -> t
-      end
-
-      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> ?name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?weapons:Weapon.Vector.t Rt.wip -> ?equipped:Equipment.wip -> ?path:Vec3.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        pos : Vec3.obj option;
-        mana : Rt.Short.t;
-        hp : Rt.Short.t;
-        name : string option;
-        inventory : string;
-        color : Color.t;
-        weapons : Weapon.obj array;
-        equipped : Equipment.obj;
-        path : Vec3.obj array;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val mana : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-        val hp : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-        val color : 'b Rt.mut -> ('b, t) Rt.fb -> Color.t -> bool
-      end
-    end
-  end (* Sample *)
-end = struct
-  module rec Sample : sig
-    (* Struct MyGame.Sample.Vec3 (//monster.fbs) *)
-    module rec Vec3 : sig
-      type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-      val y : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-      val z : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-
-      type obj = {
-        x : Rt.Float.t;
-        y : Rt.Float.t;
-        z : Rt.Float.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : obj -> t
-
-      (** Overwrite a field in place. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-        val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-        val z : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-      end
-    end
-
-    (* Table MyGame.Sample.Weapon (//monster.fbs) *)
-    and Weapon : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-      val damage : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Weapon.t Rt.wip
-        val add_name : Rt.String.t Rt.wip -> t -> t
-        val add_damage : Rt.Short.t -> t -> t
-      end
-
-      val create : ?name:Rt.String.t Rt.wip -> ?damage:Rt.Short.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        name : string option;
-        damage : Rt.Short.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val damage : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-      end
-    end
-
-    (* Enum MyGame.Sample.Color (//monster.fbs) *)
-    and Color : sig
-      type t = Rt.Byte.t
-
-      val red : t
-      val green : t
-      val blue : t
-
-      val of_underlying : Rt.Byte.t -> t
-      val to_string : t -> string
-
-      (** Every value, as declared. *)
-      val all : t list
-
-      (** The inverse of [to_string] on [all]. *)
-      val of_string : string -> t option
-
-      module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-      module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    end
-
-    (* Union MyGame.Sample.Equipment (//monster.fbs) *)
-    and Equipment : sig
-      type t = Rt.UType.t
-
-      val none : t
-      val weapon : t
-
-      val of_underlying : Rt.UType.t -> t
-      val to_string : t -> string
-
-      (** Every value, as declared. *)
-      val all : t list
-
-      (** The inverse of [to_string] on [all]. *)
-      val of_string : string -> t option
-
-      type obj = [
-        | `None_
-        | `Weapon of Weapon.obj
-        | `Unknown of int
-      ]
-
-      type wip = [
-        | `None_
-        | `Weapon of Weapon.t Rt.wip
-      ]
-    end
-
-    (* Table MyGame.Sample.Monster (//monster.fbs) *)
-    and Monster : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val pos : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.t) Rt.fbopt
-      val mana : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-      val hp : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-      val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-      val inventory : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val color : 'b Rt.buf -> ('b, t) Rt.fb -> Color.t
-      val weapons : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Weapon.Vector.t) Rt.fbopt
-      val equipped_type : 'b Rt.buf -> ('b, t) Rt.fb -> Equipment.t
-      val equipped : ?none:'a -> ?weapon:(('b, Weapon.t) Rt.fb -> 'a) -> default:(Equipment.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
-      val path : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.Vector.t) Rt.fbopt
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Monster.t Rt.wip
-        val add_pos : Vec3.t -> t -> t
-        val add_mana : Rt.Short.t -> t -> t
-        val add_hp : Rt.Short.t -> t -> t
-        val add_name : Rt.String.t Rt.wip -> t -> t
-        val add_inventory : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_color : Color.t -> t -> t
-        val add_weapons : Weapon.Vector.t Rt.wip -> t -> t
-        val add_equipped_weapon : Weapon.t Rt.wip -> t -> t
-        val add_path : Vec3.Vector.t Rt.wip -> t -> t
-      end
-
-      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> ?name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?weapons:Weapon.Vector.t Rt.wip -> ?equipped:Equipment.wip -> ?path:Vec3.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        pos : Vec3.obj option;
-        mana : Rt.Short.t;
-        hp : Rt.Short.t;
-        name : string option;
-        inventory : string;
-        color : Color.t;
-        weapons : Weapon.obj array;
-        equipped : Equipment.obj;
-        path : Vec3.obj array;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val mana : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-        val hp : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-        val color : 'b Rt.mut -> ('b, t) Rt.fb -> Color.t -> bool
-      end
-    end
-  end = struct
-    (* Struct MyGame.Sample.Vec3 (//monster.fbs) *)
-    module rec Vec3 : sig
-      type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t
-
-      val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-      val y : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-      val z : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
-
-      type obj = {
-        x : Rt.Float.t;
-        y : Rt.Float.t;
-        z : Rt.Float.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : obj -> t
-
-      (** Overwrite a field in place. *)
-      module Mutate : sig
-        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-        val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-        val z : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
-      end
-    end = struct
-      type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
-
-      module Vector = Rt.Struct.Vector (struct type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__0 end)
-
-      module Vector64 = Rt.Struct.Vector64 (struct type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__0 end)
-
-      let[@inline] x b s = Rt.Float.read_offset b s 0
-      let[@inline] y b s = Rt.Float.read_offset b s 4
-      let[@inline] z b s = Rt.Float.read_offset b s 8
-
-      type obj = {
-        x : Rt.Float.t;
-        y : Rt.Float.t;
-        z : Rt.Float.t;
-      }
-
-      let default_obj () : obj = {
-        x = Rt.Float.of_default 0.0;
-        y = Rt.Float.of_default 0.0;
-        z = Rt.Float.of_default 0.0;
-      }
-      let unpack b__ s__ : obj = {
-        x = x b__ s__;
-        y = y b__ s__;
-        z = z b__ s__;
-      }
-
-      let pack (obj : obj) = (obj.x, obj.y, obj.z)
-
-      module Mutate = struct
-        let[@inline] x m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 0 v
-        let[@inline] y m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 4 v
-        let[@inline] z m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 8 v
-      end
-    end
-
-    (* Table MyGame.Sample.Weapon (//monster.fbs) *)
-    and Weapon : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-      val damage : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Weapon.t Rt.wip
-        val add_name : Rt.String.t Rt.wip -> t -> t
-        val add_damage : Rt.Short.t -> t -> t
-      end
-
-      val create : ?name:Rt.String.t Rt.wip -> ?damage:Rt.Short.t -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        name : string option;
-        damage : Rt.Short.t;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val damage : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-      end
-    end = struct
-      type t
-
-      module Vector = Rt.Ref.Vector
-
-      module Vector64 = Rt.Ref64.Vector
-
-      let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-      let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-      let verify ?options ?size_prefixed ?off p b =
-        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_weapon__1
-      let root_verified ?options ?size_prefixed ?off p b =
-        match verify ?options ?size_prefixed ?off p b with
-        | Ok () -> Ok (root ?size_prefixed ?off p b)
-        | Error e -> Error e
-      let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-      let[@inline] name b o = Rt.Ref.read_table_opt b o 4
-      let[@inline] damage b o = Rt.Short.(read_table_default b o 6 ~default:(of_default 0L))
-
-      module Builder = struct
-        type t = Rt.Builder.t
-
-        let start b = Rt.Builder.start_table b ~n_fields:2
-        let finish b = Rt.Builder.end_table b
-        let add_name = Rt.Ref.push_slot 0
-        let add_damage = Rt.Short.(push_slot_default 1 ~default:(of_default 0L))
-      end
-
-      let create ?name ?(damage = Rt.Short.of_default 0L) b__ =
-        let t__ = Builder.start b__ in
-        let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
-        let t__ = Builder.add_damage damage t__ in
-        Builder.finish t__
-
-      type obj = {
-        name : string option;
-        damage : Rt.Short.t;
-      }
-
-      let default_obj () : obj = {
-        name = None;
-        damage = Rt.Short.of_default 0L;
-      }
-      let unpack b__ o__ : obj = {
-        name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
-        damage = damage b__ o__;
-      }
-
-      let pack b__ (obj : obj) =
-        let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
-        let t = Builder.start b__ in
-        let t = match name' with None -> t | Some off -> Builder.add_name off t in
-        let t = Builder.add_damage obj.damage t in
-        Builder.finish t
-
-      module Mutate = struct
-        let[@inline] damage m o v = Rt.set_table_field Flatbuffers.Primitives.TShort m o 6 v
-      end
-    end
-
-    (* Enum MyGame.Sample.Color (//monster.fbs) *)
-    and Color : sig
-      type t = Rt.Byte.t
-
-      val red : t
-      val green : t
-      val blue : t
-
-      val of_underlying : Rt.Byte.t -> t
-      val to_string : t -> string
-
-      (** Every value, as declared. *)
-      val all : t list
-
-      (** The inverse of [to_string] on [all]. *)
-      val of_string : string -> t option
-
-      module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-      module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-    end = struct
-      type t = Rt.Byte.t
-
-      let red = Rt.Byte.of_default 0L
-      let green = Rt.Byte.of_default 1L
-      let blue = Rt.Byte.of_default 2L
-
-      let of_underlying x = x
-
-      let to_string e =
-        match Rt.Byte.to_default e with
-        | 0L -> "red"
-        | 1L -> "green"
-        | 2L -> "blue"
-        | x -> "<MyGame.Sample.Color: " ^ (Int64.to_string x) ^ ">"
-
-      let all = [ red; green; blue ]
-
-      let of_string = function
-        | "red" -> Some red
-        | "green" -> Some green
-        | "blue" -> Some blue
-        | _ -> None
-
-      module Vector = Rt.Byte.Vector
-      module Vector64 = Rt.Byte.Vector64
-    end
-
-    (* Union MyGame.Sample.Equipment (//monster.fbs) *)
-    and Equipment : sig
-      type t = Rt.UType.t
-
-      val none : t
-      val weapon : t
-
-      val of_underlying : Rt.UType.t -> t
-      val to_string : t -> string
-
-      (** Every value, as declared. *)
-      val all : t list
-
-      (** The inverse of [to_string] on [all]. *)
-      val of_string : string -> t option
-
-      type obj = [
-        | `None_
-        | `Weapon of Weapon.obj
-        | `Unknown of int
-      ]
-
-      type wip = [
-        | `None_
-        | `Weapon of Weapon.t Rt.wip
-      ]
-    end = struct
-      type t = Rt.UType.t
-
-      let none = Rt.UType.of_default 0L
-      let weapon = Rt.UType.of_default 1L
-
-      let of_underlying x = x
-
-      let to_string e =
-        match Rt.UType.to_default e with
-        | 0L -> "none"
-        | 1L -> "weapon"
-        | x -> "<MyGame.Sample.Equipment: " ^ (Int64.to_string x) ^ ">"
-
-      let all = [ none; weapon ]
-
-      let of_string = function
-        | "none" -> Some none
-        | "weapon" -> Some weapon
-        | _ -> None
-
-      type obj = [
-        | `None_
-        | `Weapon of Weapon.obj
-        | `Unknown of int
-      ]
-
-      type wip = [
-        | `None_
-        | `Weapon of Weapon.t Rt.wip
-      ]
-    end
-
-    (* Table MyGame.Sample.Monster (//monster.fbs) *)
-    and Monster : sig
-      type t
-
-      module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-      val pos : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.t) Rt.fbopt
-      val mana : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-      val hp : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
-      val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-      val inventory : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
-      val color : 'b Rt.buf -> ('b, t) Rt.fb -> Color.t
-      val weapons : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Weapon.Vector.t) Rt.fbopt
-      val equipped_type : 'b Rt.buf -> ('b, t) Rt.fb -> Equipment.t
-      val equipped : ?none:'a -> ?weapon:(('b, Weapon.t) Rt.fb -> 'a) -> default:(Equipment.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a
-      val path : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.Vector.t) Rt.fbopt
-
-      module Builder : sig
-        type t
-
-        val start : Rt.Builder.t -> t
-        val finish : t -> Monster.t Rt.wip
-        val add_pos : Vec3.t -> t -> t
-        val add_mana : Rt.Short.t -> t -> t
-        val add_hp : Rt.Short.t -> t -> t
-        val add_name : Rt.String.t Rt.wip -> t -> t
-        val add_inventory : Rt.UByte.Vector.t Rt.wip -> t -> t
-        val add_color : Color.t -> t -> t
-        val add_weapons : Weapon.Vector.t Rt.wip -> t -> t
-        val add_equipped_weapon : Weapon.t Rt.wip -> t -> t
-        val add_path : Vec3.Vector.t Rt.wip -> t -> t
-      end
-
-      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> ?name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?weapons:Weapon.Vector.t Rt.wip -> ?equipped:Equipment.wip -> ?path:Vec3.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-      type obj = {
-        pos : Vec3.obj option;
-        mana : Rt.Short.t;
-        hp : Rt.Short.t;
-        name : string option;
-        inventory : string;
-        color : Color.t;
-        weapons : Weapon.obj array;
-        equipped : Equipment.obj;
-        path : Vec3.obj array;
-      }
-
-      val default_obj : unit -> obj
-      val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-      val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-      (** Overwrite a field in place, or return [false] if the table does not
-          store it. *)
-      module Mutate : sig
-        val mana : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-        val hp : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
-        val color : 'b Rt.mut -> ('b, t) Rt.fb -> Color.t -> bool
-      end
-    end = struct
-      type t
-
-      module Vector = Rt.Ref.Vector
-
-      module Vector64 = Rt.Ref64.Vector
-
-      let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
-      let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
-      let verify ?options ?size_prefixed ?off p b =
-        Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_monster__0
-      let root_verified ?options ?size_prefixed ?off p b =
-        match verify ?options ?size_prefixed ?off p b with
-        | Ok () -> Ok (root ?size_prefixed ?off p b)
-        | Error e -> Error e
-      let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
-
-      let[@inline] pos b o = Rt.Struct.read_table_opt b o 4
-      let[@inline] mana b o = Rt.Short.(read_table_default b o 6 ~default:(of_default 150L))
-      let[@inline] hp b o = Rt.Short.(read_table_default b o 8 ~default:(of_default 100L))
-      let[@inline] name b o = Rt.Ref.read_table_opt b o 10
-      let[@inline] inventory b o = Rt.Ref.read_table_opt b o 14
-      let[@inline] color b o = Rt.Byte.(read_table_default b o 16 ~default:(of_default 2L))
-      let[@inline] weapons b o = Rt.Ref.read_table_opt b o 18
-      let[@inline] equipped_type b o = Rt.UType.(read_table_default b o 20 ~default:(of_default 0L))
-      let[@inline] equipped ?none ?weapon ~default b__ o__ = Union.read_table_equipment__1 b__ 22 (equipped_type b__ o__) ?none ?weapon ~default o__
-      let[@inline] path b o = Rt.Ref.read_table_opt b o 24
-
-      module Builder = struct
-        type t = Rt.Builder.t
-
-        let start b = Rt.Builder.start_table b ~n_fields:11
-        let finish b = Rt.Builder.end_table b
-        let add_pos = Rt.Struct.push_slot Struct.set_vec3__0 12 4 0
-        let add_mana = Rt.Short.(push_slot_default 1 ~default:(of_default 150L))
-        let add_hp = Rt.Short.(push_slot_default 2 ~default:(of_default 100L))
-        let add_name = Rt.Ref.push_slot 3
-        let add_inventory = Rt.Ref.push_slot 5
-        let add_color = Rt.Byte.(push_slot_default 6 ~default:(of_default 2L))
-        let add_weapons = Rt.Ref.push_slot 7
-        let add_equipped_weapon = Rt.Ref.push_union 8 9 Equipment.weapon
-        let add_path = Rt.Ref.push_slot 10
-      end
-
-      let create ?pos ?(mana = Rt.Short.of_default 150L) ?(hp = Rt.Short.of_default 100L) ?name ?inventory ?(color = Rt.Byte.of_default 2L) ?weapons ?equipped ?path b__ =
-        let t__ = Builder.start b__ in
-        let t__ = match pos with None -> t__ | Some v__ -> Builder.add_pos v__ t__ in
-        let t__ = Builder.add_mana mana t__ in
-        let t__ = Builder.add_hp hp t__ in
-        let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
-        let t__ = match inventory with None -> t__ | Some v__ -> Builder.add_inventory v__ t__ in
-        let t__ = Builder.add_color color t__ in
-        let t__ = match weapons with None -> t__ | Some v__ -> Builder.add_weapons v__ t__ in
-        let t__ = match equipped with None -> t__ | Some v__ -> (match v__ with
-          | `None_ -> t__
-          | `Weapon v__ -> Builder.add_equipped_weapon v__ t__
-          ) in
-        let t__ = match path with None -> t__ | Some v__ -> Builder.add_path v__ t__ in
-        Builder.finish t__
-
-      type obj = {
-        pos : Vec3.obj option;
-        mana : Rt.Short.t;
-        hp : Rt.Short.t;
-        name : string option;
-        inventory : string;
-        color : Color.t;
-        weapons : Weapon.obj array;
-        equipped : Equipment.obj;
-        path : Vec3.obj array;
-      }
-
-      let default_obj () : obj = {
-        pos = None;
-        mana = Rt.Short.of_default 150L;
-        hp = Rt.Short.of_default 100L;
-        name = None;
-        inventory = "";
-        color = Rt.Byte.of_default 2L;
-        weapons = [||];
-        equipped = `None_;
-        path = [||];
-      }
-      let unpack b__ o__ : obj = {
-        pos = Rt.Option.fold ~none:None ~some:(fun x -> Some (Vec3.unpack b__ x)) (pos b__ o__);
-        mana = mana b__ o__;
-        hp = hp b__ o__;
-        name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
-        inventory = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (inventory b__ o__);
-        color = color b__ o__;
-        weapons = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Weapon.unpack b__ x) (Weapon.Vector.to_array b__ v)) (weapons b__ o__);
-        equipped = equipped ~none:`None_ ~weapon:(fun x -> `Weapon (Weapon.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
-        path = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Vec3.unpack b__ x) (Vec3.Vector.to_array b__ v)) (path b__ o__);
-      }
-
-      let pack b__ (obj : obj) =
-        let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
-        let inventory' = if obj.inventory = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.inventory) in
-        let weapons' = if Array.length obj.weapons = 0 then None else Some (Weapon.Vector.create b__ (Array.map (fun x -> Weapon.pack b__ x) obj.weapons)) in
-        let equipped' = match obj.equipped with
-          | `None_ -> None
-          | `Weapon x -> Some (`Weapon, Weapon.pack b__ x)
-          | `Unknown tag__ -> invalid_arg ("MyGame.Sample.Equipment: cannot pack unknown union tag " ^ string_of_int tag__)
-        in
-        let path' = if Array.length obj.path = 0 then None else Some (Vec3.Vector.create_init b__ (Array.length obj.path) (fun i -> Vec3.pack obj.path.(i))) in
-        let t = Builder.start b__ in
-        let t = match obj.pos with None -> t | Some s -> Builder.add_pos (Vec3.pack s) t in
-        let t = Builder.add_mana obj.mana t in
-        let t = Builder.add_hp obj.hp t in
-        let t = match name' with None -> t | Some off -> Builder.add_name off t in
-        let t = match inventory' with None -> t | Some off -> Builder.add_inventory off t in
-        let t = Builder.add_color obj.color t in
-        let t = match weapons' with None -> t | Some off -> Builder.add_weapons off t in
-        let t = match equipped' with
-          | None -> t
-          | Some (`Weapon, off) -> Builder.add_equipped_weapon off t
-        in
-        let t = match path' with None -> t | Some off -> Builder.add_path off t in
-        Builder.finish t
-
-      module Mutate = struct
-        let[@inline] mana m o v = Rt.set_table_field Flatbuffers.Primitives.TShort m o 6 v
-        let[@inline] hp m o v = Rt.set_table_field Flatbuffers.Primitives.TShort m o 8 v
-        let[@inline] color m o v = Rt.set_table_field Flatbuffers.Primitives.TByte m o 16 v
-      end
-    end
-  end (* Sample *)
-end (* MyGame *)
+(* Enum MyGame.Sample.Color (//monster.fbs) *)
+module MyGame'Sample'Color' = struct
+  type t = Rt.Byte.t
+
+  let red = Rt.Byte.of_default 0L
+  let green = Rt.Byte.of_default 1L
+  let blue = Rt.Byte.of_default 2L
+
+  let of_underlying x = x
+
+  let to_string e =
+    match Rt.Byte.to_default e with
+    | 0L -> "red"
+    | 1L -> "green"
+    | 2L -> "blue"
+    | x -> "<MyGame.Sample.Color: " ^ (Int64.to_string x) ^ ">"
+
+  let all = [ red; green; blue ]
+
+  let of_string = function
+    | "red" -> Some red
+    | "green" -> Some green
+    | "blue" -> Some blue
+    | _ -> None
+
+  module Vector = Rt.Byte.Vector
+  module Vector64 = Rt.Byte.Vector64
+end
+
+(* Table MyGame.Sample.Weapon (//monster.fbs) *)
+module MyGame'Sample'Weapon' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_weapon__1
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] name b o = Rt.Ref.read_table_opt b o 4
+  let[@inline] damage b o = Rt.Short.(read_table_default b o 6 ~default:(of_default 0L))
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:2
+    let finish b = Rt.Builder.end_table b
+    let add_name v__ t__ = Rt.Ref.push_slot 0 v__ t__
+    let add_damage = Rt.Short.(push_slot_default 1 ~default:(of_default 0L))
+  end
+
+  let create ?name ?(damage = Rt.Short.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+    let t__ = Builder.add_damage damage t__ in
+    Builder.finish t__
+
+  type obj = {
+    name : string option;
+    damage : Rt.Short.t;
+  }
+
+  let default_obj () : obj = {
+    name = None;
+    damage = Rt.Short.of_default 0L;
+  }
+  let unpack b__ o__ : obj = {
+    name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
+    damage = damage b__ o__;
+  }
+
+  let pack b__ (obj : obj) =
+    let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
+    let t = Builder.start b__ in
+    let t = match name' with None -> t | Some off -> Builder.add_name off t in
+    let t = Builder.add_damage obj.damage t in
+    Builder.finish t
+
+  module Mutate = struct
+    let[@inline] damage m o v = Rt.set_table_field Flatbuffers.Primitives.TShort m o 6 v
+  end
+end
+
+(* Union MyGame.Sample.Equipment (//monster.fbs) *)
+module MyGame'Sample'Equipment' = struct
+  type t = Rt.UType.t
+
+  let none = Rt.UType.of_default 0L
+  let weapon = Rt.UType.of_default 1L
+
+  let of_underlying x = x
+
+  let to_string e =
+    match Rt.UType.to_default e with
+    | 0L -> "none"
+    | 1L -> "weapon"
+    | x -> "<MyGame.Sample.Equipment: " ^ (Int64.to_string x) ^ ">"
+
+  let all = [ none; weapon ]
+
+  let of_string = function
+    | "none" -> Some none
+    | "weapon" -> Some weapon
+    | _ -> None
+
+  type obj = [
+    | `None_
+    | `Weapon of MyGame'Sample'Weapon'.obj
+    | `Unknown of int
+  ]
+
+  type wip = [
+    | `None_
+    | `Weapon of MyGame'Sample'Weapon'.t Rt.wip
+  ]
+end
+
+(* Struct MyGame.Sample.Vec3 (//monster.fbs) *)
+module MyGame'Sample'Vec3' = struct
+  type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
+
+  module Vector = Rt.Struct.Vector (struct type nonrec t = t type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__0 end)
+
+  module Vector64 = Rt.Struct.Vector64 (struct type nonrec t = t type builder_elt = t let size = 12 let minalign = 4 let set = Struct.set_vec3__0 end)
+
+  let[@inline] x b s = Rt.Float.read_offset b s 0
+  let[@inline] y b s = Rt.Float.read_offset b s 4
+  let[@inline] z b s = Rt.Float.read_offset b s 8
+
+  type obj = {
+    x : Rt.Float.t;
+    y : Rt.Float.t;
+    z : Rt.Float.t;
+  }
+
+  let default_obj () : obj = {
+    x = Rt.Float.of_default 0.0;
+    y = Rt.Float.of_default 0.0;
+    z = Rt.Float.of_default 0.0;
+  }
+  let unpack b__ s__ : obj = {
+    x = x b__ s__;
+    y = y b__ s__;
+    z = z b__ s__;
+  }
+
+  let pack (obj : obj) = (obj.x, obj.y, obj.z)
+
+  module Mutate = struct
+    let[@inline] x m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 0 v
+    let[@inline] y m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 4 v
+    let[@inline] z m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 8 v
+  end
+end
+
+(* Table MyGame.Sample.Monster (//monster.fbs) *)
+module MyGame'Sample'Monster' = struct
+  type t
+
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
+
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_monster__0
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
+
+  let[@inline] pos b o = Rt.Struct.read_table_opt b o 4
+  let[@inline] mana b o = Rt.Short.(read_table_default b o 6 ~default:(of_default 150L))
+  let[@inline] hp b o = Rt.Short.(read_table_default b o 8 ~default:(of_default 100L))
+  let[@inline] name b o = Rt.Ref.read_table_opt b o 10
+  let[@inline] inventory b o = Rt.Ref.read_table_opt b o 14
+  let[@inline] color b o = Rt.Byte.(read_table_default b o 16 ~default:(of_default 2L))
+  let[@inline] weapons b o = Rt.Ref.read_table_opt b o 18
+  let[@inline] equipped_type b o = Rt.UType.(read_table_default b o 20 ~default:(of_default 0L))
+  let[@inline] equipped ?none ?weapon ~default b__ o__ = Union.read_table_equipment__1 b__ 22 (equipped_type b__ o__) ?none ?weapon ~default o__
+  let[@inline] path b o = Rt.Ref.read_table_opt b o 24
+
+  module Builder = struct
+    type t = Rt.Builder.t
+
+    let start b = Rt.Builder.start_table b ~n_fields:11
+    let finish b = Rt.Builder.end_table b
+    let add_pos = Rt.Struct.push_slot Struct.set_vec3__0 12 4 0
+    let add_mana = Rt.Short.(push_slot_default 1 ~default:(of_default 150L))
+    let add_hp = Rt.Short.(push_slot_default 2 ~default:(of_default 100L))
+    let add_name v__ t__ = Rt.Ref.push_slot 3 v__ t__
+    let add_inventory v__ t__ = Rt.Ref.push_slot 5 v__ t__
+    let add_color = Rt.Byte.(push_slot_default 6 ~default:(of_default 2L))
+    let add_weapons v__ t__ = Rt.Ref.push_slot 7 v__ t__
+    let add_equipped_weapon v__ t__ = Rt.Ref.push_union 8 9 MyGame'Sample'Equipment'.weapon v__ t__
+    let add_path v__ t__ = Rt.Ref.push_slot 10 v__ t__
+  end
+
+  let create ?pos ?(mana = Rt.Short.of_default 150L) ?(hp = Rt.Short.of_default 100L) ?name ?inventory ?(color = Rt.Byte.of_default 2L) ?weapons ?equipped ?path b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match pos with None -> t__ | Some v__ -> Builder.add_pos v__ t__ in
+    let t__ = Builder.add_mana mana t__ in
+    let t__ = Builder.add_hp hp t__ in
+    let t__ = match name with None -> t__ | Some v__ -> Builder.add_name v__ t__ in
+    let t__ = match inventory with None -> t__ | Some v__ -> Builder.add_inventory v__ t__ in
+    let t__ = Builder.add_color color t__ in
+    let t__ = match weapons with None -> t__ | Some v__ -> Builder.add_weapons v__ t__ in
+    let t__ = match equipped with None -> t__ | Some v__ -> (match v__ with
+      | `None_ -> t__
+      | `Weapon v__ -> Builder.add_equipped_weapon v__ t__
+      ) in
+    let t__ = match path with None -> t__ | Some v__ -> Builder.add_path v__ t__ in
+    Builder.finish t__
+
+  type obj = {
+    pos : MyGame'Sample'Vec3'.obj option;
+    mana : Rt.Short.t;
+    hp : Rt.Short.t;
+    name : string option;
+    inventory : string;
+    color : MyGame'Sample'Color'.t;
+    weapons : MyGame'Sample'Weapon'.obj array;
+    equipped : MyGame'Sample'Equipment'.obj;
+    path : MyGame'Sample'Vec3'.obj array;
+  }
+
+  let default_obj () : obj = {
+    pos = None;
+    mana = Rt.Short.of_default 150L;
+    hp = Rt.Short.of_default 100L;
+    name = None;
+    inventory = "";
+    color = Rt.Byte.of_default 2L;
+    weapons = [||];
+    equipped = `None_;
+    path = [||];
+  }
+  let unpack b__ o__ : obj = {
+    pos = Rt.Option.fold ~none:None ~some:(fun x -> Some (MyGame'Sample'Vec3'.unpack b__ x)) (pos b__ o__);
+    mana = mana b__ o__;
+    hp = hp b__ o__;
+    name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
+    inventory = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (inventory b__ o__);
+    color = color b__ o__;
+    weapons = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> MyGame'Sample'Weapon'.unpack b__ x) (MyGame'Sample'Weapon'.Vector.to_array b__ v)) (weapons b__ o__);
+    equipped = equipped ~none:`None_ ~weapon:(fun x -> `Weapon (MyGame'Sample'Weapon'.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
+    path = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> MyGame'Sample'Vec3'.unpack b__ x) (MyGame'Sample'Vec3'.Vector.to_array b__ v)) (path b__ o__);
+  }
+
+  let pack b__ (obj : obj) =
+    let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
+    let inventory' = if obj.inventory = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.inventory) in
+    let weapons' = if Array.length obj.weapons = 0 then None else Some (MyGame'Sample'Weapon'.Vector.create b__ (Array.map (fun x -> MyGame'Sample'Weapon'.pack b__ x) obj.weapons)) in
+    let equipped' = match obj.equipped with
+      | `None_ -> None
+      | `Weapon x -> Some (`Weapon (MyGame'Sample'Weapon'.pack b__ x))
+      | `Unknown tag__ -> invalid_arg ("MyGame.Sample.Equipment: cannot pack unknown union tag " ^ string_of_int tag__)
+    in
+    let path' = if Array.length obj.path = 0 then None else Some (MyGame'Sample'Vec3'.Vector.create_init b__ (Array.length obj.path) (fun i -> MyGame'Sample'Vec3'.pack obj.path.(i))) in
+    let t = Builder.start b__ in
+    let t = match obj.pos with None -> t | Some s -> Builder.add_pos (MyGame'Sample'Vec3'.pack s) t in
+    let t = Builder.add_mana obj.mana t in
+    let t = Builder.add_hp obj.hp t in
+    let t = match name' with None -> t | Some off -> Builder.add_name off t in
+    let t = match inventory' with None -> t | Some off -> Builder.add_inventory off t in
+    let t = Builder.add_color obj.color t in
+    let t = match weapons' with None -> t | Some off -> Builder.add_weapons off t in
+    let t = match equipped' with
+      | None -> t
+      | Some (`Weapon off) -> Builder.add_equipped_weapon off t
+    in
+    let t = match path' with None -> t | Some off -> Builder.add_path off t in
+    Builder.finish t
+
+  module Mutate = struct
+    let[@inline] mana m o v = Rt.set_table_field Flatbuffers.Primitives.TShort m o 6 v
+    let[@inline] hp m o v = Rt.set_table_field Flatbuffers.Primitives.TShort m o 8 v
+    let[@inline] color m o v = Rt.set_table_field Flatbuffers.Primitives.TByte m o 16 v
+  end
 end
 
 module MyGame = struct
-  include Gen__.MyGame
   module Sample = struct
-    include Gen__.MyGame.Sample
     module Monster = struct
-      include Gen__.MyGame.Sample.Monster
+      include MyGame'Sample'Monster'
       let extension = None
       let identifier = None
     end
+    module Vec3 = MyGame'Sample'Vec3'
+    module Weapon = MyGame'Sample'Weapon'
+    module Color = MyGame'Sample'Color'
+    module Equipment = MyGame'Sample'Equipment'
   end
 end

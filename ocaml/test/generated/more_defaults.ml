@@ -23,27 +23,8 @@ module Verify = struct
          )
 end
 
-module Gen__ = struct
 (* Enum ABC (//more_defaults.fbs) *)
-module rec Abc : sig
-  type t = Rt.Int.t
-
-  val a : t
-  val b : t
-  val c : t
-
-  val of_underlying : Rt.Int.t -> t
-  val to_string : t -> string
-
-  (** Every value, as declared. *)
-  val all : t list
-
-  (** The inverse of [to_string] on [all]. *)
-  val of_string : string -> t option
-
-  module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
-  module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
-end = struct
+module Abc' = struct
   type t = Rt.Int.t
 
   let a = Rt.Int.of_default 0L
@@ -72,68 +53,12 @@ end = struct
 end
 
 (* Table MoreDefaults (//more_defaults.fbs) *)
-and MoreDefaults : sig
+module MoreDefaults' = struct
   type t
 
-  module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-  val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-  val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-  val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-  val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-  val ints : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Int.Vector.t) Rt.fbopt
-  val floats : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Float.Vector.t) Rt.fbopt
-  val empty_string : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-
-  (** [empty_string], or the schema's default when absent. *)
-  val empty_string_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
-
-  val some_string : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
-
-  (** [some_string], or the schema's default when absent. *)
-  val some_string_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
-
-  val abcs : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Abc.Vector.t) Rt.fbopt
-  val bools : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Bool.Vector.t) Rt.fbopt
-
-  module Builder : sig
-    type t
-
-    val start : Rt.Builder.t -> t
-    val finish : t -> MoreDefaults.t Rt.wip
-    val add_ints : Rt.Int.Vector.t Rt.wip -> t -> t
-    val add_floats : Rt.Float.Vector.t Rt.wip -> t -> t
-    val add_empty_string : Rt.String.t Rt.wip -> t -> t
-    val add_some_string : Rt.String.t Rt.wip -> t -> t
-    val add_abcs : Abc.Vector.t Rt.wip -> t -> t
-    val add_bools : Rt.Bool.Vector.t Rt.wip -> t -> t
-  end
-
-  val create : ?ints:Rt.Int.Vector.t Rt.wip -> ?floats:Rt.Float.Vector.t Rt.wip -> ?empty_string:Rt.String.t Rt.wip -> ?some_string:Rt.String.t Rt.wip -> ?abcs:Abc.Vector.t Rt.wip -> ?bools:Rt.Bool.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
-
-  type obj = {
-    ints : Rt.Int.t array;
-    floats : Rt.Float.t array;
-    empty_string : string;
-    some_string : string;
-    abcs : Abc.t array;
-    bools : Rt.Bool.t array;
-  }
-
-  val default_obj : unit -> obj
-  val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-  val pack : Rt.Builder.t -> obj -> t Rt.wip
-end = struct
-  type t
-
-  module Vector = Rt.Ref.Vector
-
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -143,8 +68,8 @@ end = struct
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
   let[@inline] ints b o = Rt.Ref.read_table_opt b o 4
   let[@inline] floats b o = Rt.Ref.read_table_opt b o 6
@@ -162,12 +87,12 @@ end = struct
 
     let start b = Rt.Builder.start_table b ~n_fields:6
     let finish b = Rt.Builder.end_table b
-    let add_ints = Rt.Ref.push_slot 0
-    let add_floats = Rt.Ref.push_slot 1
-    let add_empty_string = Rt.Ref.push_slot 2
-    let add_some_string = Rt.Ref.push_slot 3
-    let add_abcs = Rt.Ref.push_slot 4
-    let add_bools = Rt.Ref.push_slot 5
+    let add_ints v__ t__ = Rt.Ref.push_slot 0 v__ t__
+    let add_floats v__ t__ = Rt.Ref.push_slot 1 v__ t__
+    let add_empty_string v__ t__ = Rt.Ref.push_slot 2 v__ t__
+    let add_some_string v__ t__ = Rt.Ref.push_slot 3 v__ t__
+    let add_abcs v__ t__ = Rt.Ref.push_slot 4 v__ t__
+    let add_bools v__ t__ = Rt.Ref.push_slot 5 v__ t__
   end
 
   let create ?ints ?floats ?empty_string ?some_string ?abcs ?bools b__ =
@@ -185,7 +110,7 @@ end = struct
     floats : Rt.Float.t array;
     empty_string : string;
     some_string : string;
-    abcs : Abc.t array;
+    abcs : Abc'.t array;
     bools : Rt.Bool.t array;
   }
 
@@ -202,7 +127,7 @@ end = struct
     floats = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Float.Vector.to_array b__ v) (floats b__ o__);
     empty_string = Rt.Option.fold ~none:"" ~some:(fun s -> Rt.String.to_string b__ s) (empty_string b__ o__);
     some_string = Rt.Option.fold ~none:"some" ~some:(fun s -> Rt.String.to_string b__ s) (some_string b__ o__);
-    abcs = Rt.Option.fold ~none:[||] ~some:(fun v -> Abc.Vector.to_array b__ v) (abcs b__ o__);
+    abcs = Rt.Option.fold ~none:[||] ~some:(fun v -> Abc'.Vector.to_array b__ v) (abcs b__ o__);
     bools = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Bool.Vector.to_array b__ v) (bools b__ o__);
   }
 
@@ -211,7 +136,7 @@ end = struct
     let floats' = if Array.length obj.floats = 0 then None else Some (Rt.Float.Vector.create b__ obj.floats) in
     let empty_string' = if obj.empty_string = "" then None else Some (Rt.String.create b__ obj.empty_string) in
     let some_string' = if obj.some_string = "some" then None else Some (Rt.String.create b__ obj.some_string) in
-    let abcs' = if Array.length obj.abcs = 0 then None else Some (Abc.Vector.create b__ obj.abcs) in
+    let abcs' = if Array.length obj.abcs = 0 then None else Some (Abc'.Vector.create b__ obj.abcs) in
     let bools' = if Array.length obj.bools = 0 then None else Some (Rt.Bool.Vector.create b__ obj.bools) in
     let t = Builder.start b__ in
     let t = match ints' with None -> t | Some off -> Builder.add_ints off t in
@@ -222,11 +147,10 @@ end = struct
     let t = match bools' with None -> t | Some off -> Builder.add_bools off t in
     Builder.finish t
 end
-end
 
 module MoreDefaults = struct
-  include Gen__.MoreDefaults
+  include MoreDefaults'
   let extension = None
   let identifier = None
 end
-module Abc = Gen__.Abc
+module Abc = Abc'

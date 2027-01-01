@@ -1,0 +1,82 @@
+// Shapes the other schemas lack, for the order of the generated modules.
+namespace Cycles.Other;
+
+table Far {
+  near: Cycles.Near;
+}
+
+namespace Cycles;
+
+struct Point {
+  x: int;
+}
+
+enum Color: byte { Red }
+
+union Choice { Near, Cycles.Other.Far, Point, Text: string }
+
+table Leaf {
+  name: string (key);
+  color: Color;
+}
+
+table Near {
+  name: string (key);
+  self: Near;
+  list: [Near];
+  far: Cycles.Other.Far;
+  choice: Choice;
+  choices: [Choice];
+  leaves: [Leaf];
+  nested: [ubyte] (nested_flatbuffer: "Inner");
+}
+
+table Inner {
+  back: Near;
+}
+
+table Tree {
+  kids: [Tree];
+}
+
+// A table that is also a namespace.
+table Owner {
+  x: int;
+  part: Cycles.Owner.Part;
+  parts: [Cycles.Owner.Part];
+}
+
+namespace Cycles.Owner;
+
+table Part {
+  x: int;
+  up: Cycles.Owner;
+}
+
+// Names that joining with "__" would confuse.
+namespace A.B;
+
+table C {
+  x: int;
+}
+
+namespace A__B;
+
+table C {
+  y: string;
+}
+
+namespace;
+
+table A__B__C {
+  a: A.B.C;
+  b: A__B.C;
+}
+
+table M__A__B__C {
+  c: A__B__C;
+}
+
+root_type Cycles.Near;
+file_identifier "CYCL";
+file_extension "cyc";

@@ -18,53 +18,13 @@ module Verify = struct
          )
 end
 
-module Gen__ = struct
 (* Table Root (//extension_only.fbs) *)
-module rec Root : sig
+module Root' = struct
   type t
 
-  module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+  module Vector = Rt.Ref.Vector_of (struct type nonrec t = t end)
 
-  module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
-
-  val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
-  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
-  val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
-  val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
-  val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
-  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
-
-  val x : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
-
-  module Builder : sig
-    type t
-
-    val start : Rt.Builder.t -> t
-    val finish : t -> Root.t Rt.wip
-    val add_x : Rt.Int.t -> t -> t
-  end
-
-  val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
-
-  type obj = {
-    x : Rt.Int.t;
-  }
-
-  val default_obj : unit -> obj
-  val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
-  val pack : Rt.Builder.t -> obj -> t Rt.wip
-
-  (** Overwrite a field in place, or return [false] if the table does not
-      store it. *)
-  module Mutate : sig
-    val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
-  end
-end = struct
-  type t
-
-  module Vector = Rt.Ref.Vector
-
-  module Vector64 = Rt.Ref64.Vector
+  module Vector64 = Rt.Ref64.Vector_of (struct type nonrec t = t end)
 
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
   let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
@@ -74,8 +34,8 @@ end = struct
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
+  let finish_buf ?(size_prefixed = false) p b t = Rt.Builder.finish ?identifier:None ~size_prefixed p b t
+  let finish_view ?(size_prefixed = false) b t = Rt.Builder.finish_view ?identifier:None ~size_prefixed b t
 
   let[@inline] x b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
 
@@ -112,10 +72,9 @@ end = struct
     let[@inline] x m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
   end
 end
-end
 
 module Root = struct
-  include Gen__.Root
+  include Root'
   let extension = Some "ext"
   let identifier = None
 end

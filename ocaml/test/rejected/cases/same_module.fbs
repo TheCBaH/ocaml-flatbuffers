@@ -1,0 +1,5 @@
+include "nested/same_module.fbs";
+
+table Outer {
+  inner: Inner;
+}

@@ -4,7 +4,7 @@
     flatc version: 25.12.19
 *)
 
-module Rt : Flatbuffers.Runtime.Intf
+module Rt = Flatbuffers.Runtime
 
 module rec MyGame : sig
   module rec Example2 : sig

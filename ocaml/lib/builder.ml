@@ -5,12 +5,16 @@
 (** FlatBuffers are constructed back-to-front. [index] is relative to the end
     of the buffer; the remaining fields prevent an offset from escaping its
     builder, build cycle, or completed-object constructor. *)
-type offset =
+type raw =
   { index : int
   ; owner : Store.t ref
   ; cycle : unit ref
   ; object_offset : bool
   }
+
+type 'a offset = raw
+
+let erase o = o
 
 (* dynamic array of offsets, sorted by a compare function. Used to dedupe vtables *)
 module IndCache = struct
@@ -113,7 +117,7 @@ type t =
   ; mutable has_64_bit : bool
     (* A 64-bit vector or offset may take the buffer past 2^31-1 bytes. *)
   ; mutable state : state
-  ; strings : (string, offset) Hashtbl.t
+  ; strings : (string, raw) Hashtbl.t
   ; vtables : IndCache.t
   }
 

@@ -23,6 +23,9 @@ No version has been released. Breaking changes are relative to commit
 
 #### Generated code
 
+- `Rt` is `Flatbuffers.Runtime` in every module, so builders, offsets and vector
+  types are shared between schemas. Code that treated the `Rt` of each module as
+  distinct must change.
 - `[ubyte]` fields are `string` in `obj` types.
 - Union `obj` types have a new `` `Unknown of int `` variant for tags the schema
   does not declare, which `pack` rejects. Exhaustive matches must handle it.
@@ -41,6 +44,11 @@ No version has been released. Breaking changes are relative to commit
 
 #### Runtime
 
+- `Flatbuffers.Runtime` keeps offsets abstract: `fb` and `fbopt` are no longer
+  `int`, and `Builder.offset` takes a parameter, `'a Builder.offset`, the same
+  type as `'a Rt.wip`. Write `_ Builder.offset` in annotations.
+  `Builder.erase` forgets it, to mix members in a union vector.
+- Bindings generated earlier do not compile against this runtime.
 - `Builder.create_vector_struct` and `create_vector64_struct` require `~align`,
   which must be a power of two.
 - A generated `finish` raises `Invalid_argument` when a `required` field is
@@ -65,10 +73,13 @@ No version has been released. Breaking changes are relative to commit
   `force_defaults` builder option.
 - JavaScript string and `Uint8Array` helpers.
 - The `--ocaml-no-object-api` and `--ocaml-no-verifier` generator flags.
+- The `--ocaml-module-per-file` generator flag: one module per schema, so that
+  schemas with a shared include use the same types.
 
 ### Fixed
 
 - Struct vector alignment, and the precision of float and double defaults.
 - The installed library under js_of_ocaml and Wasm.
+- References between a table and the namespace of the same name.
 - A schema file named without a directory produced files called `.ml` and
   `.mli`.

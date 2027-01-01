@@ -1,5 +1,6 @@
 #!/bin/sh
-# Output generated with the OCaml flags omits what they name and compiles.
+# Output generated with and without the OCaml flags compiles, and the flags omit
+# what they name.
 set -eu
 
 flatc=${1:-flatc.ocaml}
@@ -23,7 +24,8 @@ generate() {
   "$flatc" --ocaml "$@" -I "$upstream/tests/include_test" -o "$dir" \
     "$upstream/samples/monster.fbs" "$upstream/tests/monster_test.fbs" \
     "$upstream/tests/arrays_test.fbs" "$upstream/tests/64bit/test_64bit.fbs" \
-    "$generated"/*.fbs
+    "$generated"/*.fbs "$script_dir/cycles.fbs"
+  cp "$script_dir/cycles_use.ml" "$dir"
   printf '(library\n (name flags_%s)\n (libraries flatbuffers))\n' \
     "$(basename "$dir")" >"$dir/dune"
 }
@@ -36,6 +38,7 @@ absent() {
   fi
 }
 
+generate default
 generate no_object_api --ocaml-no-object-api
 generate no_verifier --ocaml-no-verifier
 generate neither --ocaml-no-object-api --ocaml-no-verifier

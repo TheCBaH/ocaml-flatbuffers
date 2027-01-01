@@ -103,3 +103,12 @@
  (targets nested_names.ml nested_names.mli)
  (mode promote)
  (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
+ (alias gen-shared-runtime)
+ (deps
+  (:schemas alpha.fbs beta.fbs))
+ (targets alpha.ml alpha.mli beta.ml beta.mli)
+ (mode promote)
+ (action
+  (run flatc.ocaml --ocaml --bfbs-filenames . %{schemas})))
