@@ -23,7 +23,7 @@ The repository is named `ocaml-flatbuffers` and provides these opam packages:
 | Package | Contents |
 | --- | --- |
 | `flatbuffers` | Runtime for native code, bytecode, js_of_ocaml and Wasm |
-| `flatbuffers-jsoo` | Typed array conversions for js_of_ocaml and Wasm |
+| `flatbuffers-jsoo` | Typed array and JS string helpers for js_of_ocaml and Wasm |
 | `flatbuffers-melange` | Runtime for Melange |
 | `flatbuffers-tools` | The `flatc.ocaml` schema compiler |
 

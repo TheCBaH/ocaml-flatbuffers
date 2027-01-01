@@ -59,6 +59,20 @@ val finish
   -> offset
   -> 'a
 
+(** The builder's own storage: [bytes], or a [DataView] under Melange. *)
+type view = Primitives.view
+
+(** [finish_view b root] is {!finish} without the copy: it returns the
+    builder's storage with the offset and length of the message in it. The
+    contents are only valid until [b] is next used to build, and must not be
+    modified. *)
+val finish_view
+  :  ?identifier:string
+  -> ?size_prefixed:bool
+  -> t
+  -> offset
+  -> view * int * int
+
 (** Add scalar, reference, union, and inline-struct fields to the open table.
     Field IDs must be within the count passed to {!start_table}. References must
     identify objects already built by the same builder. A scalar equal to its
@@ -132,6 +146,42 @@ val create_vector_struct
   -> t
   -> 'a array
   -> offset
+
+(** [create_vector_init ty b n f] is [create_vector ty b (Array.init n f)]
+    without the array. [f] is called in index order while the vector is open, so
+    it cannot build anything; if it raises, the builder is idle again. The
+    struct and [64] forms follow their array counterparts. *)
+val create_vector_init : 'a Primitives.ty -> t -> int -> (int -> 'a) -> offset
+
+val create_vector_struct_init
+  :  (t -> int -> 'a -> unit)
+  -> size:int
+  -> align:int
+  -> t
+  -> int
+  -> (int -> 'a)
+  -> offset
+
+val create_vector64_init : 'a Primitives.ty -> t -> int -> (int -> 'a) -> offset
+
+val create_vector64_struct_init
+  :  (t -> int -> 'a -> unit)
+  -> size:int
+  -> align:int
+  -> t
+  -> int
+  -> (int -> 'a)
+  -> offset
+
+(** Byte vectors copied in bulk. [create_of_buf] copies a whole buffer of any
+    backend. The [64] forms build vectors with a 64-bit length. *)
+val create_of_string : t -> string -> offset
+
+val create_of_bytes : t -> bytes -> offset
+val create_of_buf : 'b Primitives.t -> t -> 'b -> offset
+val create64_of_string : t -> string -> offset
+val create64_of_bytes : t -> bytes -> offset
+val create64_of_buf : 'b Primitives.t -> t -> 'b -> offset
 
 (** Serialize one standalone struct so it can be referenced by a union. The
     writer receives a reserved [size]-byte region at setter position zero.

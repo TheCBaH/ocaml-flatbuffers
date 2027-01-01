@@ -1,9 +1,9 @@
 (executable
  (name test_jsoo)
  (modes js)
- (libraries generated_jsoo js_of_ocaml)
- (preprocess
-  (pps js_of_ocaml-ppx)))
+ (flags
+  (:standard -open Generated -open Flatbuffers))
+ (libraries generated flatbuffers bigstringaf))
 
 (copy_files
  (files ../test/random/random_objects.ml))

@@ -9,7 +9,7 @@ OCAMLFORMAT := opam exec -- ocamlformat
 OCAMLFORMAT_EXCLUDE := ^ocaml/test/generated/|^ocaml/lib/(primitives\.ml|primitives\.mli|runtime\.ml)$$
 OCAMLFORMAT_FILES := $(shell git ls-files 'ocaml/*.ml' 'ocaml/*.mli' 'ocaml/**/*.ml' 'ocaml/**/*.mli' | grep -Ev '$(OCAMLFORMAT_EXCLUDE)')
 
-.PHONY: all patch flatc deps test test-generator-output test-jsoo test-melange test-consumer-melange test-consumer-jsoo test-wasm generate generate-check format format-check bench clean clean-flatc rebuild-patch update-opam check-opam
+.PHONY: all patch flatc deps test test-generator-output test-jsoo test-melange test-consumer-melange test-consumer-jsoo test-wasm generate generate-check format format-check bench bench-js bench-ts clean clean-flatc rebuild-patch update-opam check-opam
 
 all: flatc test
 
@@ -126,6 +126,16 @@ test-wasm:
 bench: flatc
 	opam exec -- dune exec --root . --profile=release --display=quiet ocaml/test/bench/fb_bench.exe
 	opam exec -- dune exec --root . --profile=release --display=quiet ocaml/test/bench/verify_bench.exe
+
+JS_BENCH := ocaml/jsoo/bench/main.bc.js
+MEL_BENCH := ocaml/melange/bench/output/ocaml/melange/bench/main.js
+
+bench-js:
+	opam exec -- dune build --root . --profile=release $(JS_BENCH) @ocaml/melange/bench/melange
+	for f in $(JS_BENCH) $(MEL_BENCH); do echo "== $$f"; node _build/default/$$f || exit 1; done
+
+bench-ts: flatc
+	./ocaml/test/bench/ts/run.sh ./$(FLATC)
 
 clean:
 	opam exec -- dune clean

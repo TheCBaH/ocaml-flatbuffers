@@ -162,6 +162,7 @@ module rec Names : sig
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val any_type : 'b Rt.buf -> ('b, t) Rt.fb -> Any.t
     val any : ?none:'a -> ?b:(('b, String_.t) Rt.fb -> 'a) -> ?i:(('b, String_.t) Rt.fb -> 'a) -> ?o:(('b, String_.t) Rt.fb -> 'a) -> ?t:(('b, String_.t) Rt.fb -> 'a) -> default:(Any.t -> 'a) -> 'b Rt.buf -> ('b, t) Rt.fb -> 'a

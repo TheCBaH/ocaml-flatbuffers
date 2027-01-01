@@ -7,7 +7,7 @@
     builder, build cycle, or completed-object constructor. *)
 type offset =
   { index : int
-  ; owner : bytes ref
+  ; owner : Store.t ref
   ; cycle : unit ref
   ; object_offset : bool
   }
@@ -66,10 +66,11 @@ end
 
 let compare_vtable_offsets b o p =
   let b = !b in
-  let o = Bytes.length b - o in
-  let p = Bytes.length b - p in
-  let leno = Primitives.get_int16_le b o in
-  let lenp = Primitives.get_int16_le b p in
+  let o = Store.length b - o in
+  let p = Store.length b - p in
+  let view = Store.view b in
+  let leno = Primitives.get_voffset Store.prim view o in
+  let lenp = Primitives.get_voffset Store.prim view p in
   let cmp = Int.compare leno lenp in
   if cmp != 0
   then cmp
@@ -77,7 +78,7 @@ let compare_vtable_offsets b o p =
     let cmp = ref 0 in
     let i = ref 2 in
     while !i < leno && !cmp == 0 do
-      cmp := Char.compare (Bytes.get b (o + !i)) (Bytes.get b (p + !i));
+      cmp := Char.compare (Store.get b (o + !i)) (Store.get b (p + !i));
       incr i
     done;
     !cmp)
@@ -101,7 +102,7 @@ type state =
   | Vector of vector_state
 
 type t =
-  { buf : bytes ref
+  { buf : Store.t ref
   ; initial_capacity : int
   ; mutable cycle : unit ref
   ; mutable length : int
@@ -117,7 +118,7 @@ type t =
 
 let create ?(init_capacity = 1024) () =
   let initial_capacity = Int.max init_capacity 16 in
-  let buf = ref (Bytes.create initial_capacity) in
+  let buf = ref (Store.create initial_capacity) in
   { buf
   ; initial_capacity
   ; cycle = ref ()
@@ -166,7 +167,7 @@ let reset b =
   reset_unchecked b
 ;;
 
-let capacity b = Bytes.length !(b.buf)
+let capacity b = Store.length !(b.buf)
 
 let trim ?capacity:requested_capacity b =
   require_idle "trim" b;
@@ -174,7 +175,7 @@ let trim ?capacity:requested_capacity b =
   if requested_capacity < 0 then invalid_arg "Builder.trim: capacity must be non-negative";
   let requested_capacity = Int.max requested_capacity 16 in
   reset_unchecked b;
-  if capacity b > requested_capacity then b.buf := Bytes.create requested_capacity
+  if capacity b > requested_capacity then b.buf := Store.create requested_capacity
 ;;
 
 let invalid_size name message = invalid_arg ("Builder." ^ name ^ ": " ^ message)
@@ -188,19 +189,19 @@ let checked_add_size name a b =
 ;;
 
 let ensure_capacity b n =
-  let old_len = Bytes.length !(b.buf) in
+  let old_len = Store.length !(b.buf) in
   if old_len < n
   then (
     let new_len = ref old_len in
     while !new_len < n do
       new_len := if !new_len > max_int / 2 then n else 2 * !new_len
     done;
-    let buf' = Bytes.extend !(b.buf) (!new_len - old_len) 0 in
+    let buf' = Store.extend !(b.buf) (!new_len - old_len) in
     b.buf := buf')
 ;;
 
 (* Current index (for writing into buf) *)
-let current b = Bytes.length !(b.buf) - b.length
+let current b = Store.length !(b.buf) - b.length
 
 let make_offset b ~object_offset index =
   { index; owner = b.buf; cycle = b.cycle; object_offset }
@@ -254,7 +255,7 @@ let prealign b ?(wide = false) ?(additional_bytes = 0) ?(reserve_bytes = 0) alig
   if pad_bytes != 0
   then (
     b.length <- b.length + pad_bytes;
-    Bytes.fill !(b.buf) (current b) pad_bytes '\x00')
+    Store.fill_zero !(b.buf) (current b) pad_bytes)
 ;;
 
 let prep ~align ~bytes b =
@@ -296,11 +297,15 @@ let validate_slot_id name table id =
          table.n_fields)
 ;;
 
+let[@inline] record_slot b id =
+  if id >= b.cur_vtable_len then b.cur_vtable_len <- id + 1;
+  b.cur_vtable.(id) <- b.length
+;;
+
 let save_slot ~id b =
   let table = require_table "save_slot" b in
   validate_slot_id "save_slot" table id;
-  if id >= b.cur_vtable_len then b.cur_vtable_len <- id + 1;
-  b.cur_vtable.(id) <- b.length
+  record_slot b id
 ;;
 
 let require_slot b id name =
@@ -310,27 +315,30 @@ let require_slot b id name =
   then invalid_arg ("Builder.require_slot: missing required field " ^ name)
 ;;
 
-let[@inline] set_scalar t b i x = Primitives.set_scalar t !(b.buf) (current b + i) x
-let set_string b i s = Bytes.blit_string s 0 !(b.buf) (current b + i) (String.length s)
-let set_padding b i n = Bytes.fill !(b.buf) (current b + i) n '\000'
+let[@inline] set_scalar t b i x = Store.set_scalar t !(b.buf) (current b + i) x
+let set_string b i s = Store.set_string !(b.buf) (current b + i) s
+let set_padding b i n = Store.fill_zero !(b.buf) (current b + i) n
 
 (* convert offset to relative *)
 let set_uoffset b i o =
   let i' = current b + i in
   let b' = !(b.buf) in
-  Primitives.set_int32_le
-    b'
-    i'
-    (Int32.of_int (relative_offset "set_uoffset" ~width:4 b i o))
+  Store.set_int32_le b' i' (Int32.of_int (relative_offset "set_uoffset" ~width:4 b i o))
+;;
+
+(* The callers have validated [f] against the open table. *)
+let[@inline] write_scalar t f x b =
+  let size = Primitives.size_scalar t in
+  prealign b size ~additional_bytes:size;
+  b.length <- b.length + size;
+  set_scalar t b 0 x;
+  record_slot b f;
+  b
 ;;
 
 let push_slot_scalar t f x b =
   validate_slot_id "push_slot_scalar" (require_table "push_slot_scalar" b) f;
-  let size = Primitives.size_scalar t in
-  prep ~align:size ~bytes:size b;
-  set_scalar t b 0 x;
-  save_slot ~id:f b;
-  b
+  write_scalar t f x b
 ;;
 
 let push_slot_scalar_default t f ~default x b =
@@ -338,17 +346,18 @@ let push_slot_scalar_default t f ~default x b =
     "push_slot_scalar_default"
     (require_table "push_slot_scalar_default" b)
     f;
-  (* use compare since nan <> nan *)
-  if compare x default = 0 then b else push_slot_scalar t f x b
+  (* nan <> nan, and Melange's polymorphic [compare] does not order NaN. *)
+  if Primitives.compare_scalar t x default = 0 then b else write_scalar t f x b
 ;;
 
 let push_slot_ref f x b =
   validate_slot_id "push_slot_ref" (require_table "push_slot_ref" b) f;
   validate_offset "push_slot_ref" b x;
   let size = 4 in
-  prep ~align:size ~bytes:size b;
+  prealign b size ~additional_bytes:size;
+  b.length <- b.length + size;
   set_uoffset b 0 x;
-  save_slot ~id:f b;
+  record_slot b f;
   b
 ;;
 
@@ -356,10 +365,7 @@ let push_slot_ref f x b =
 let set_uoffset64 b i o =
   let i' = current b + i in
   let b' = !(b.buf) in
-  Primitives.set_int64_le
-    b'
-    i'
-    (Int64.of_int (relative_offset "set_uoffset64" ~width:8 b i o))
+  Store.set_int64_le b' i' (Int64.of_int (relative_offset "set_uoffset64" ~width:8 b i o))
 ;;
 
 let push_slot_ref64 f x b =
@@ -370,7 +376,7 @@ let push_slot_ref64 f x b =
   b.has_64_bit <- true;
   b.length <- b.length + size;
   set_uoffset64 b 0 x;
-  save_slot ~id:f b;
+  record_slot b f;
   b
 ;;
 
@@ -382,10 +388,11 @@ let[@inline] push_slot_union ft fo t o b =
   let size = 4 in
   prep ~align:1 ~bytes:1 b;
   set_scalar TUByte b 0 t;
-  save_slot ~id:ft b;
-  prep ~align:size ~bytes:size b;
+  record_slot b ft;
+  prealign b size ~additional_bytes:size;
+  b.length <- b.length + size;
   set_uoffset b 0 o;
-  save_slot ~id:fo b;
+  record_slot b fo;
   b
 ;;
 
@@ -422,8 +429,8 @@ let start_vector_with_prefix name b ~prefix_size ~n_elts ~elt_size ~align =
     ~prefix_bytes:prefix_size;
   if wide then b.has_64_bit <- true;
   if prefix_size = vector_len_size
-  then Primitives.set_int32_le !(b.buf) (current b - prefix_size) (Int32.of_int n_elts)
-  else Primitives.set_int64_le !(b.buf) (current b - prefix_size) (Int64.of_int n_elts);
+  then Store.set_int32_le !(b.buf) (current b - prefix_size) (Int32.of_int n_elts)
+  else Store.set_int64_le !(b.buf) (current b - prefix_size) (Int64.of_int n_elts);
   b.state <- Vector { start = b.length; prefix_size; n_elts; elt_size }
 ;;
 
@@ -476,6 +483,47 @@ let create_vector t b a =
   end_vector b
 ;;
 
+let create_of_string b s =
+  start_vector b ~n_elts:(String.length s) ~elt_size:1;
+  set_string b 0 s;
+  end_vector b
+;;
+
+let create_of_bytes b s =
+  start_vector b ~n_elts:(Bytes.length s) ~elt_size:1;
+  Store.set_bytes !(b.buf) (current b) s;
+  end_vector b
+;;
+
+let create_of_buf prim b src =
+  let len = Primitives.length prim src in
+  start_vector b ~n_elts:len ~elt_size:1;
+  Store.set_buf prim src !(b.buf) (current b) len;
+  end_vector b
+;;
+
+(* [f] may raise, or misuse the builder, while the vector is open. *)
+let init_elements b ~elt_size set n f =
+  let start = b.length in
+  match
+    for i = 0 to n - 1 do
+      set b (i * elt_size) (f i)
+    done
+  with
+  | () -> ()
+  | exception e ->
+    b.length <- start;
+    b.state <- Idle;
+    raise e
+;;
+
+let create_vector_init t b n f =
+  let size = Primitives.size_scalar t in
+  start_vector b ~n_elts:n ~elt_size:size;
+  init_elements b ~elt_size:size (set_scalar t) n f;
+  end_vector b
+;;
+
 (* 64-bit length vector *)
 let vector64_len_size = 8
 
@@ -524,8 +572,8 @@ let validate_vector_offsets name b ~width ~payload_end ~offset_of a =
 
 let set_null_uoffset b width i =
   if width = 4
-  then Primitives.set_int32_le !(b.buf) (current b + i) 0l
-  else Primitives.set_int64_le !(b.buf) (current b + i) 0L
+  then Store.set_int32_le !(b.buf) (current b + i) 0l
+  else Store.set_int64_le !(b.buf) (current b + i) 0L
 ;;
 
 let create_vector_ref_with name b ~width ~start ~finish ~set ~offset_of a =
@@ -593,14 +641,14 @@ let create_sorted_vector_ref b ~compare a =
 
 let table_field_position b offset voff =
   validate_offset "table_key" b offset;
-  let bytes = !(b.buf) in
-  let table = Bytes.length bytes - offset.index in
-  let vtable = table - Primitives.get_soffset Primitives.Bytes bytes table in
-  let vtable_size = Primitives.get_voffset Primitives.Bytes bytes vtable in
+  let table = Store.length !(b.buf) - offset.index in
+  let view = Store.view !(b.buf) in
+  let vtable = table - Primitives.get_soffset Store.prim view table in
+  let vtable_size = Primitives.get_voffset Store.prim view vtable in
   if voff >= vtable_size
   then -1
   else (
-    let field = Primitives.get_voffset Primitives.Bytes bytes (vtable + voff) in
+    let field = Primitives.get_voffset Store.prim view (vtable + voff) in
     if field = 0 then -1 else table + field)
 ;;
 
@@ -609,7 +657,7 @@ let compare_table_scalar_key ty ~voff ~default b left right =
     let position = table_field_position b offset voff in
     if position < 0
     then default
-    else Primitives.get_scalar ty Primitives.Bytes !(b.buf) position
+    else Primitives.get_scalar ty Store.prim (Store.view !(b.buf)) position
   in
   Primitives.compare_scalar ty (read left) (read right)
 ;;
@@ -618,10 +666,10 @@ let compare_table_string_key ~voff b left right =
   let read offset =
     let field = table_field_position b offset voff in
     if field < 0 then invalid_arg "Builder.compare_table_string_key: key is absent";
-    let bytes = !(b.buf) in
-    let position = field + Primitives.get_uoffset Primitives.Bytes bytes field in
-    let length = Primitives.get_uoffset Primitives.Bytes bytes position in
-    Primitives.get_string Primitives.Bytes bytes ~off:(position + 4) ~len:length
+    let view = Store.view !(b.buf) in
+    let position = field + Primitives.get_uoffset Store.prim view field in
+    let length = Primitives.get_uoffset Store.prim view position in
+    Primitives.get_string Store.prim view ~off:(position + 4) ~len:length
   in
   String.compare (read left) (read right)
 ;;
@@ -661,6 +709,25 @@ let create_vector64 t b a =
   end_vector64 b
 ;;
 
+let create64_of_string b s =
+  start_vector64 b ~n_elts:(String.length s) ~elt_size:1;
+  set_string b 0 s;
+  end_vector64 b
+;;
+
+let create64_of_bytes b s =
+  start_vector64 b ~n_elts:(Bytes.length s) ~elt_size:1;
+  Store.set_bytes !(b.buf) (current b) s;
+  end_vector64 b
+;;
+
+let create64_of_buf prim b src =
+  let len = Primitives.length prim src in
+  start_vector64 b ~n_elts:len ~elt_size:1;
+  Store.set_buf prim src !(b.buf) (current b) len;
+  end_vector64 b
+;;
+
 let create_vector64_struct set ~size ~align b a =
   let len = Array.length a in
   start_vector64_aligned b ~align ~n_elts:len ~elt_size:size;
@@ -677,6 +744,25 @@ let create_vector_struct set ~size ~align b a =
     set b (i * size) a.(i)
   done;
   end_vector b
+;;
+
+let create_vector_struct_init set ~size ~align b n f =
+  start_vector_aligned b ~align ~n_elts:n ~elt_size:size;
+  init_elements b ~elt_size:size set n f;
+  end_vector b
+;;
+
+let create_vector64_init t b n f =
+  let size = Primitives.size_scalar t in
+  start_vector64 b ~n_elts:n ~elt_size:size;
+  init_elements b ~elt_size:size (set_scalar t) n f;
+  end_vector64 b
+;;
+
+let create_vector64_struct_init set ~size ~align b n f =
+  start_vector64_aligned b ~align ~n_elts:n ~elt_size:size;
+  init_elements b ~elt_size:size set n f;
+  end_vector64 b
 ;;
 
 let create_struct set ~size ~align b value =
@@ -710,8 +796,8 @@ let create_nested_vector b (finished_buf : bytes) =
     ~align:(Int.max vector_len_size 4)
     ~bytes:len
     ~prefix_bytes:vector_len_size;
-  Primitives.set_int32_le !(b.buf) (current b - vector_len_size) (Int32.of_int len);
-  Bytes.blit finished_buf 0 !(b.buf) (current b) len;
+  Store.set_int32_le !(b.buf) (current b - vector_len_size) (Int32.of_int len);
+  Store.set_bytes !(b.buf) (current b) finished_buf;
   b.state
   <- Vector
        { start = b.length; prefix_size = vector_len_size; n_elts = len; elt_size = 1 };
@@ -745,12 +831,12 @@ let create_vtable b (table : table_state) =
   b.length <- b.length + vtable_len;
   let ind = current b in
   let buf = !(b.buf) in
-  Primitives.set_int16_le buf ind vtable_len;
-  Primitives.set_int16_le buf (ind + 2) table_len;
+  Store.set_int16_le buf ind vtable_len;
+  Store.set_int16_le buf (ind + 2) table_len;
   for i = 0 to b.cur_vtable_len - 1 do
     let wip_offset = b.cur_vtable.(i) in
     let real_offset = if wip_offset = 0 then 0 else table_offset - wip_offset in
-    Primitives.set_int16_le buf (ind + 4 + (i * 2)) real_offset
+    Store.set_int16_le buf (ind + 4 + (i * 2)) real_offset
   done;
   b.length
 ;;
@@ -772,16 +858,19 @@ let end_table b =
   let vt_offset = IndCache.find_or_insert b.vtables vt_offset' in
   if vt_offset != vt_offset' then b.length <- table_offset;
   (* patch the *backwards* offset from table to vtable *)
-  Primitives.set_int32_le
+  Store.set_int32_le
     !(b.buf)
-    (Bytes.length !(b.buf) - table_offset)
+    (Store.length !(b.buf) - table_offset)
     (Int32.of_int (vt_offset - table_offset));
   b.cur_vtable_len <- 0;
   b.state <- Idle;
   completed_offset b table_offset
 ;;
 
-let finish ?identifier ?(size_prefixed = false) prim b o =
+type view = Primitives.view
+
+(* Writes the root header in front of the message. *)
+let seal ?identifier ~size_prefixed b o =
   require_idle "finish" b;
   validate_offset "finish" b o;
   Option.iter
@@ -799,9 +888,19 @@ let finish ?identifier ?(size_prefixed = false) prim b o =
    | Some s -> set_string b (prefix_length + offset_length) s);
   set_uoffset b prefix_length o;
   if size_prefixed
-  then
-    Primitives.set_int32_le !(b.buf) (current b) (Int32.of_int (b.length - prefix_length));
-  let res = Primitives.buf_of_bytes prim !(b.buf) ~off:(current b) ~len:b.length in
+  then Store.set_int32_le !(b.buf) (current b) (Int32.of_int (b.length - prefix_length))
+;;
+
+let finish ?identifier ?(size_prefixed = false) prim b o =
+  seal ?identifier ~size_prefixed b o;
+  let res = Store.to_buf prim !(b.buf) ~off:(current b) ~len:b.length in
+  reset_unchecked b;
+  res
+;;
+
+let finish_view ?identifier ?(size_prefixed = false) b o =
+  seal ?identifier ~size_prefixed b o;
+  let res = Store.view !(b.buf), current b, b.length in
   reset_unchecked b;
   res
 ;;

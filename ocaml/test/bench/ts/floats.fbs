@@ -1,0 +1,8 @@
+// The float case of js_bench.ml; flatc's TypeScript has no vector64.
+struct Vec3 { x: float; y: float; z: float; }
+
+table Root {
+  vecs: [Vec3];
+}
+
+root_type Root;

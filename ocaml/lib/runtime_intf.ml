@@ -11,6 +11,9 @@ module type Intf = sig
   module Builder : sig
     type t
 
+    (** See {!Builder.finish_view}. *)
+    type view = Primitives.view
+
     val create : ?init_capacity:int -> unit -> t
     val reset : t -> unit
     val capacity : t -> int
@@ -46,6 +49,34 @@ module type Intf = sig
     val to_array : 'b buf -> ('b, t) fb -> 'b elt array
     val to_seq : 'b buf -> ('b, t) fb -> 'b elt Seq.t
     val create : Builder.t -> builder_elt array -> t wip
+
+    (** [create_init b n f] is [create b (Array.init n f)]. Vectors of scalars
+        and structs skip the array: [f] then cannot build anything. *)
+    val create_init : Builder.t -> int -> (int -> builder_elt) -> t wip
+  end
+
+  module type ByteVectorS = sig
+    include VectorS
+
+    (** Offset and length of the elements in the source buffer. *)
+    val position : 'b buf -> ('b, t) fb -> int * int
+
+    val to_string : 'b buf -> ('b, t) fb -> string
+
+    val blit_to_bytes
+      :  'b buf
+      -> ('b, t) fb
+      -> src_off:int
+      -> bytes
+      -> dst_off:int
+      -> len:int
+      -> unit
+
+    val create_of_string : Builder.t -> string -> t wip
+    val create_of_bytes : Builder.t -> bytes -> t wip
+
+    (** Copy a whole buffer of any backend. *)
+    val create_of_buf : Builder.t -> 'a Primitives.t -> 'a -> t wip
   end
 
   module type ScalarS := sig
@@ -55,12 +86,19 @@ module type Intf = sig
     module Vector64 : VectorS with type 'b elt := t and type builder_elt := t
   end
 
+  module type ByteScalarS := sig
+    type t
+
+    module Vector : ByteVectorS with type 'b elt := t and type builder_elt := t
+    module Vector64 : ByteVectorS with type 'b elt := t and type builder_elt := t
+  end
+
   (** Scalars *)
 
   module Bool : ScalarS with type t = Primitives.T.bool
-  module Byte : ScalarS with type t = Primitives.T.byte
-  module UByte : ScalarS with type t = Primitives.T.ubyte
-  module UType : ScalarS with type t = Primitives.T.ubyte
+  module Byte : ByteScalarS with type t = Primitives.T.byte
+  module UByte : ByteScalarS with type t = Primitives.T.ubyte
+  module UType : ByteScalarS with type t = Primitives.T.ubyte
   module Short : ScalarS with type t = Primitives.T.short
   module UShort : ScalarS with type t = Primitives.T.ushort
   module Int : ScalarS with type t = Primitives.T.int
@@ -73,6 +111,17 @@ module type Intf = sig
   (** String *)
   module String : sig
     include VectorS with type 'b elt := UByte.t and type builder_elt := UByte.t
+
+    val position : 'b buf -> ('b, t) fb -> int * int
+
+    val blit_to_bytes
+      :  'b buf
+      -> ('b, t) fb
+      -> src_off:int
+      -> bytes
+      -> dst_off:int
+      -> len:int
+      -> unit
 
     val to_string : 'b buf -> ('b, t) fb -> string
     val create : Builder.t -> string -> t wip
@@ -117,6 +166,7 @@ module type Intf_impl = sig
   val get_identifier : ?off:int -> ?size_prefixed:bool -> 'b Primitives.t -> 'b -> string
   val get_root : ?off:int -> ?size_prefixed:bool -> 'b Primitives.t -> 'b -> 'a root
   val get_nested_root : 'b buf -> Read.offset -> 'a root
+  val get_nested_root64 : 'b buf -> Read.offset -> 'a root
   val get_flexbuffer_root : 'b buf -> Read.offset -> Flexbuffers.t
   val create_nested_vector : Builder.t -> bytes -> Builder.offset
   val lookup_by_key_ref : 'b buf -> Read.offset -> (Read.offset -> int) -> Read.offset
@@ -141,6 +191,34 @@ module type Intf_impl = sig
     val to_array : 'b buf -> ('b, t) fb -> 'b elt array
     val to_seq : 'b buf -> ('b, t) fb -> 'b elt Seq.t
     val create : Builder.t -> builder_elt array -> t wip
+
+    (** [create_init b n f] is [create b (Array.init n f)]. Vectors of scalars
+        and structs skip the array: [f] then cannot build anything. *)
+    val create_init : Builder.t -> int -> (int -> builder_elt) -> t wip
+  end
+
+  module type ByteVectorS = sig
+    include VectorS
+
+    (** Offset and length of the elements in the source buffer. *)
+    val position : 'b buf -> ('b, t) fb -> int * int
+
+    val to_string : 'b buf -> ('b, t) fb -> string
+
+    val blit_to_bytes
+      :  'b buf
+      -> ('b, t) fb
+      -> src_off:int
+      -> bytes
+      -> dst_off:int
+      -> len:int
+      -> unit
+
+    val create_of_string : Builder.t -> string -> t wip
+    val create_of_bytes : Builder.t -> bytes -> t wip
+
+    (** Copy a whole buffer of any backend. *)
+    val create_of_buf : Builder.t -> 'a Primitives.t -> 'a -> t wip
   end
 
   module type ScalarS := sig
@@ -160,10 +238,27 @@ module type Intf_impl = sig
     module Vector64 : VectorS with type 'b elt := t and type builder_elt := t
   end
 
+  module type ByteScalarS := sig
+    type t
+    type default
+
+    val read_offset : 'b buf -> Read.offset -> int -> t
+    val read_table_default : 'b buf -> Read.offset -> int -> default:t -> t
+    val read_table : 'b buf -> Read.offset -> int -> t
+    val read_table_opt : 'b buf -> Read.offset -> int -> t option
+    val push_slot : int -> t -> Builder.t -> Builder.t
+    val push_slot_default : int -> default:t -> t -> Builder.t -> Builder.t
+    val of_default : default -> t
+    val to_default : t -> default
+
+    module Vector : ByteVectorS with type 'b elt := t and type builder_elt := t
+    module Vector64 : ByteVectorS with type 'b elt := t and type builder_elt := t
+  end
+
   module Bool : ScalarS with type default := bool and type t = Primitives.T.bool
-  module Byte : ScalarS with type default := int64 and type t = Primitives.T.byte
-  module UByte : ScalarS with type default := int64 and type t = Primitives.T.ubyte
-  module UType : ScalarS with type default := int64 and type t = Primitives.T.ubyte
+  module Byte : ByteScalarS with type default := int64 and type t = Primitives.T.byte
+  module UByte : ByteScalarS with type default := int64 and type t = Primitives.T.ubyte
+  module UType : ByteScalarS with type default := int64 and type t = Primitives.T.ubyte
   module Short : ScalarS with type default := int64 and type t = Primitives.T.short
   module UShort : ScalarS with type default := int64 and type t = Primitives.T.ushort
   module Int : ScalarS with type default := int64 and type t = Primitives.T.int
@@ -226,6 +321,17 @@ module type Intf_impl = sig
 
   module String : sig
     include VectorS with type 'b elt := UByte.t and type builder_elt := UByte.t
+
+    val position : 'b buf -> ('b, t) fb -> int * int
+
+    val blit_to_bytes
+      :  'b buf
+      -> ('b, t) fb
+      -> src_off:int
+      -> bytes
+      -> dst_off:int
+      -> len:int
+      -> unit
 
     val to_string : 'b buf -> ('b, t) fb -> string
     val create : Builder.t -> string -> t wip

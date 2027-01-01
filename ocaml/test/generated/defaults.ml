@@ -49,6 +49,7 @@ module rec Defaults : sig
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
   val f_zero : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
   val f_integral : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
@@ -134,6 +135,7 @@ end = struct
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
   let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
 
   let[@inline] f_zero b o = Rt.Float.(read_table_default b o 4 ~default:(of_default 0.0))
   let[@inline] f_integral b o = Rt.Float.(read_table_default b o 6 ~default:(of_default (-3.0)))

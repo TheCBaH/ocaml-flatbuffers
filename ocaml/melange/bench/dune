@@ -1,0 +1,9 @@
+(melange.emit
+ (target output)
+ (module_systems commonjs)
+ (libraries generated_mel)
+ (preprocess
+  (pps melange.ppx)))
+
+(copy_files
+ (files ../../test/bench/js/js_bench.ml))

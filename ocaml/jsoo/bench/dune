@@ -1,0 +1,9 @@
+(executable
+ (name main)
+ (modes js)
+ (flags
+  (:standard -open Generated))
+ (libraries generated flatbuffers bigstringaf))
+
+(copy_files
+ (files ../../test/bench/js/js_bench.ml))

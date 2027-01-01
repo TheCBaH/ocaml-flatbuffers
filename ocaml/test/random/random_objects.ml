@@ -96,10 +96,10 @@ let vec3 st : M.Vec3.obj =
 let stat st count : M.Stat.obj = { id = option st string; val_ = int64 st; count }
 let referrable _ id : M.Referrable.obj = { id = Int64.of_int id }
 let simple st : M.TestSimpleTableWithEnum.obj = { color = color st }
-let buffer_of_bytes bytes = Array.init (Bytes.length bytes) (Bytes.get bytes)
+let bytes_string st ~max = String.init (int st (max + 1)) (fun _ -> ubyte st)
 
 (* A valid FlexBuffer holding one small int. *)
-let flex st = if bool st then [||] else [| Char.chr (int st 128); '\004'; '\001' |]
+let flex st = if bool st then "" else String.make 1 (Char.chr (int st 128)) ^ "\004\001"
 
 let rec monster ?name st depth : M.Monster.obj =
   let child st = monster st (depth - 1) in
@@ -120,11 +120,11 @@ let rec monster ?name st depth : M.Monster.obj =
   in
   let nested () =
     if depth = 0 || int st 3 > 0
-    then [||]
+    then ""
     else (
       let b = Monster_test.Rt.Builder.create () in
       let inner = M.Monster.pack b (child st) in
-      buffer_of_bytes (M.Monster.finish_buf P.Bytes b inner))
+      Bytes.to_string (M.Monster.finish_buf P.Bytes b inner))
   in
   { pos = option st vec3
   ; mana = short st
@@ -133,7 +133,7 @@ let rec monster ?name st depth : M.Monster.obj =
       (match name with
        | Some name -> name
        | None -> string st)
-  ; inventory = array st ~max:9 ubyte
+  ; inventory = bytes_string st ~max:9
   ; color = color st
   ; test =
       (match union () with
@@ -309,15 +309,15 @@ let required_of_bytes ?size_prefixed buf =
 (* Nested buffers may be laid out differently and hold the same object. *)
 let rec canonical_monster (m : M.Monster.obj) : M.Monster.obj =
   let nested bytes =
-    if Array.length bytes = 0
+    if bytes = ""
     then bytes
     else (
       (* The outer [verify] covered this buffer; flatc omits its identifier. *)
-      let buf = Bytes.init (Array.length bytes) (Array.get bytes) in
+      let buf = Bytes.of_string bytes in
       let (Monster_test.Rt.Root (buf, m)) = M.Monster.root P.Bytes buf in
       let obj = M.Monster.unpack buf m in
       let b = Monster_test.Rt.Builder.create () in
-      buffer_of_bytes (monster_to_bytes b (canonical_monster obj)))
+      Bytes.to_string (monster_to_bytes b (canonical_monster obj)))
   in
   let union = function
     | `Monster m -> `Monster (canonical_monster m)
@@ -420,4 +420,195 @@ let failures () =
         (fun () -> Monster_test.Rt.Builder.create ())
         (partial partial_monster (fun buf -> M.Monster.verify P.Bytes buf))
     ]
+;;
+
+(* Bulk byte vectors, built from and read through the backend [p]. *)
+let byte_vector_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok =
+    if not ok then failed := ("byte vectors, " ^ name ^ ": " ^ what) :: !failed
+  in
+  let raises f =
+    match f () with
+    | _ -> false
+    | exception Invalid_argument _ -> true
+  in
+  let data = String.init 256 Char.chr in
+  List.iter
+    (fun (what, create) ->
+       let b = Rt.Builder.create () in
+       let monster_name = Rt.String.create b "m" in
+       let inventory = create b in
+       let root =
+         M.Monster.Builder.(
+           start b |> add_name monster_name |> add_inventory inventory |> finish)
+       in
+       let buf = of_bytes (M.Monster.finish_buf P.Bytes b root) in
+       let (Rt.Root (buf', m)) = M.Monster.root p buf in
+       let v = Rt.Option.get (M.Monster.inventory buf' m) in
+       let check case = check (what ^ " " ^ case) in
+       check "to_string" (Rt.UByte.Vector.to_string buf' v = data);
+       let off, len = Rt.UByte.Vector.position buf' v in
+       check "position" (P.get_string p buf ~off ~len = data);
+       let dst = Bytes.make 10 '.' in
+       Rt.UByte.Vector.blit_to_bytes buf' v ~src_off:250 dst ~dst_off:2 ~len:6;
+       check "blit" (Bytes.to_string dst = "..\250\251\252\253\254\255..");
+       let blit ~src_off ~dst_off ~len () =
+         Rt.UByte.Vector.blit_to_bytes buf' v ~src_off dst ~dst_off ~len
+       in
+       check "source bounds" (raises (blit ~src_off:250 ~dst_off:0 ~len:7));
+       check "target bounds" (raises (blit ~src_off:0 ~dst_off:5 ~len:6));
+       check "negative length" (raises (blit ~src_off:0 ~dst_off:0 ~len:(-1))))
+    [ ("string", fun b -> Rt.UByte.Vector.create_of_string b data)
+    ; ("bytes", fun b -> Rt.UByte.Vector.create_of_bytes b (Bytes.of_string data))
+    ; ( "buffer"
+      , fun b -> Rt.UByte.Vector.create_of_buf b p (of_bytes (Bytes.of_string data)) )
+    ];
+  (let module T = Test64_bit in
+   let b = T.Rt.Builder.create () in
+   let big = T.Rt.UByte.Vector64.create_of_string b data in
+   let root = T.RootTable.Builder.(start b |> add_big_vector big |> finish) in
+   let buf = of_bytes (T.RootTable.finish_buf P.Bytes b root) in
+   let (T.Rt.Root (buf, r)) = T.RootTable.root p buf in
+   let v = T.Rt.Option.get (T.RootTable.big_vector buf r) in
+   check "vector64" (T.Rt.UByte.Vector64.to_string buf v = data));
+  List.rev !failed
+;;
+
+(* Nested roots read the parent buffer, so their positions are within it. *)
+let nested_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok =
+    if not ok then failed := ("nested root, " ^ name ^ ": " ^ what) :: !failed
+  in
+  let inner =
+    let b = Rt.Builder.create () in
+    let name = Rt.String.create b "inner" in
+    M.Monster.Builder.(start b |> add_name name |> add_hp 42 |> finish)
+    |> M.Monster.finish_buf P.Bytes b
+  in
+  let b = Rt.Builder.create () in
+  let outer_name = Rt.String.create b "outer" in
+  let nested = Rt.create_nested_vector b inner in
+  let root =
+    M.Monster.Builder.(
+      start b |> add_name outer_name |> add_testnestedflatbuffer nested |> finish)
+  in
+  let buf = of_bytes (M.Monster.finish_buf P.Bytes b root) in
+  let (Rt.Root (buf', m)) = M.Monster.root p buf in
+  let vector = Rt.Option.get (M.Monster.testnestedflatbuffer buf' m) in
+  let start, length = Rt.UByte.Vector.position buf' vector in
+  let (Rt.Root (nested_buf, inner_root)) =
+    Option.get (M.Monster.testnestedflatbuffer_as_monster buf' m)
+  in
+  check "value" (M.Monster.hp nested_buf inner_root = 42);
+  let off, len = Rt.String.position nested_buf (M.Monster.name nested_buf inner_root) in
+  check "non-zero offset" (start > 0);
+  check "position" (off > start && off + len <= start + length);
+  check "bytes" (P.get_string p buf ~off ~len = "inner");
+  (let module T = Test64_bit in
+   let inner =
+     let b = T.Rt.Builder.create () in
+     T.RootTable.Builder.(start b |> add_a 7l |> finish)
+     |> T.RootTable.finish_buf P.Bytes b
+   in
+   let b = T.Rt.Builder.create () in
+   let nested = T.Rt.UByte.Vector64.create_of_bytes b inner in
+   let root = T.RootTable.Builder.(start b |> add_nested_root nested |> finish) in
+   let buf = of_bytes (T.RootTable.finish_buf P.Bytes b root) in
+   let (T.Rt.Root (buf, r)) = T.RootTable.root p buf in
+   let (T.Rt.Root (nested_buf, inner_root)) =
+     Option.get (T.RootTable.nested_root_as_root_table buf r)
+   in
+   check "vector64" (T.RootTable.a nested_buf inner_root = 7l));
+  List.rev !failed
+;;
+
+(* [finish_view] leaves the message of [finish_buf] in the builder. *)
+let finish_view_failures (p : P.view P.t) =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("finish_view: " ^ what) :: !failed in
+  let b = Rt.Builder.create ~init_capacity:16 () in
+  List.iter
+    (fun size_prefixed ->
+       let build () =
+         let name = Rt.String.create b "viewed" in
+         M.Monster.Builder.(start b |> add_name name |> add_hp 7 |> finish)
+       in
+       let copy = M.Monster.finish_buf ~size_prefixed P.Bytes b (build ()) in
+       let view, off, len = M.Monster.finish_view ~size_prefixed b (build ()) in
+       check "length" (len = Bytes.length copy);
+       check "bytes" (P.get_string p view ~off ~len = Bytes.to_string copy);
+       check "verify" (Result.is_ok (M.Monster.verify ~size_prefixed ~off p view));
+       let (Rt.Root (buf, m)) = M.Monster.root ~size_prefixed ~off p view in
+       check "read" (M.Monster.hp buf m = 7))
+    [ false; true ];
+  List.rev !failed
+;;
+
+(* [compare_cstring], used for FlexBuffers keys, orders as [String.compare]. *)
+let compare_failures name (type b) (p : b P.t) (of_bytes : bytes -> b) =
+  let strings = [ ""; "a"; "a\000"; "ab"; "abcdefgh"; "abcdefgi"; "abcdefghi"; "\xff" ] in
+  let sign n = Int.compare n 0 in
+  List.concat_map
+    (fun stored ->
+       let buf = of_bytes (Bytes.of_string ("??" ^ stored ^ "\000")) in
+       let limit = String.length stored + 3 in
+       List.filter_map
+         (fun key ->
+            if
+              sign (P.compare_cstring p buf ~off:2 ~limit key)
+              = sign (String.compare stored key)
+            then None
+            else Some (Printf.sprintf "compare, %s: %S with %S" name stored key))
+         strings)
+    (List.filter (fun s -> not (String.contains s '\000')) strings)
+;;
+
+(* [create_init] builds what [create] builds from the same elements. *)
+let create_init_failures () =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("create_init: " ^ what) :: !failed in
+  let message add =
+    let b = Rt.Builder.create ~init_capacity:16 () in
+    let name = Rt.String.create b "m" in
+    let add = add b in
+    M.Monster.Builder.(start b |> add_name name |> add |> finish)
+    |> M.Monster.finish_buf P.Bytes b
+  in
+  List.iter
+    (fun n ->
+       let long i = Int64.of_int (i * 3) in
+       check
+         "scalars"
+         (message (fun b ->
+            M.Monster.Builder.add_vector_of_longs
+              (Rt.Long.Vector.create b (Array.init n long)))
+          = message (fun b ->
+            M.Monster.Builder.add_vector_of_longs (Rt.Long.Vector.create_init b n long)));
+       let test i = i, i land 127 in
+       check
+         "structs"
+         (message (fun b ->
+            M.Monster.Builder.add_test4 (M.Test.Vector.create b (Array.init n test)))
+          = message (fun b ->
+            M.Monster.Builder.add_test4 (M.Test.Vector.create_init b n test))))
+    [ 0; 1; 100 ];
+  let b = Rt.Builder.create () in
+  let raised =
+    match Rt.Long.Vector.create_init b 4 (fun _ -> raise Exit) with
+    | _ -> false
+    | exception Exit -> true
+  in
+  check "raising" raised;
+  check
+    "idle afterwards"
+    (match Rt.String.create b "s" with
+     | _ -> true
+     | exception Invalid_argument _ -> false);
+  List.rev !failed
 ;;

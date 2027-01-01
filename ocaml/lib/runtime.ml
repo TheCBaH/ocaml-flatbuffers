@@ -20,7 +20,10 @@ module Builder = Builder
 type 'b vt =
   { length_vec : 'b -> Read.offset -> int
   ; get_string : 'b -> Read.offset -> string
+  ; sub_string : 'b -> off:int -> len:int -> string
+  ; blit_to_bytes : 'b -> off:int -> bytes -> dst_off:int -> len:int -> unit
   ; get_flexbuffer_root : 'b -> Read.offset -> Flexbuffers.t
+  ; root : 'b -> Read.offset -> Read.offset
   (* scalar *)
   ; VT_SCALAR_SIGS(bool, Primitives.T.bool)
   ; VT_SCALAR_SIGS(byte, Primitives.T.byte)
@@ -93,6 +96,27 @@ module type VectorS = sig
   val to_array : 'b buf -> ('b, t) fb -> 'b elt array
   val to_seq : 'b buf -> ('b, t) fb -> 'b elt Seq.t
   val create : Builder.t -> builder_elt array -> t wip
+  val create_init : Builder.t -> int -> (int -> builder_elt) -> t wip
+end
+
+module type ByteVectorS = sig
+  include VectorS
+
+  val position : 'b buf -> ('b, t) fb -> int * int
+  val to_string : 'b buf -> ('b, t) fb -> string
+
+  val blit_to_bytes
+    :  'b buf
+    -> ('b, t) fb
+    -> src_off:int
+    -> bytes
+    -> dst_off:int
+    -> len:int
+    -> unit
+
+  val create_of_string : Builder.t -> string -> t wip
+  val create_of_bytes : Builder.t -> bytes -> t wip
+  val create_of_buf : Builder.t -> 'a Primitives.t -> 'a -> t wip
 end
 
 #define VT_SCALAR_FNS(name_,tag_,prim_) \
@@ -109,7 +133,10 @@ end
 #define VT(prim_) \
   { length_vec = (fun b i -> Read.length_vec prim_ b i) \
   ; get_string = (fun b i -> Read.get_string prim_ b i) \
+  ; sub_string = (fun b ~off ~len -> Primitives.get_string prim_ b ~off ~len) \
+  ; blit_to_bytes = (fun b ~off dst ~dst_off ~len -> Primitives.blit_to_bytes prim_ b ~off dst ~dst_off ~len) \
   ; get_flexbuffer_root = (fun b i -> Flexbuffers.root ~off:(i + 4) ~len:(Read.length_vec prim_ b i) prim_ b) \
+  ; root = (fun b i -> Read.get_val TRef prim_ b i) \
   ; VT_SCALAR_FNS(bool, Primitives.TBool, prim_) \
   ; VT_SCALAR_FNS(byte, Primitives.TByte, prim_) \
   ; VT_SCALAR_FNS(ubyte, Primitives.TUByte, prim_) \
@@ -205,6 +232,7 @@ module name_ = struct \
     let[@inline] to_seq (Buf (vt, b)) i = vt.CONCAT(to_seq_vec_,ty_) b i \
     let[@inline] iter (Buf (vt, b)) f i = vt.CONCAT(iter_vec_,ty_) b f i \
     let[@inline] create b a = Builder.create_vector CONCAT(T,name_) b a \
+    let[@inline] create_init b n f = Builder.create_vector_init CONCAT(T,name_) b n f \
   end \
   module Vector64 = struct \
     type t \
@@ -216,12 +244,15 @@ module name_ = struct \
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec64 tag_ b i \
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec64 tag_ b f i \
     let[@inline] create b a = Builder.create_vector64 CONCAT(T,name_) b a \
+    let[@inline] create_init b n f = Builder.create_vector64_init CONCAT(T,name_) b n f \
   end \
 end
 
 SCALAR(Bool, bool, bool, 1)
-SCALAR(Byte, byte, int64, 1)
-SCALAR(UByte, ubyte, int64, 1)
+module Narrow = struct
+  SCALAR(Byte, byte, int64, 1)
+  SCALAR(UByte, ubyte, int64, 1)
+end
 SCALAR(Short, short, int64, 2)
 SCALAR(UShort, ushort, int64, 2)
 SCALAR(Int, int, int64, 4)
@@ -230,6 +261,42 @@ SCALAR(Long, long, int64, 8)
 SCALAR(ULong, ulong, int64, 8)
 SCALAR(Float, float, float, 4)
 SCALAR(Double, double, float, 8)
+
+let blit_checked vt b ~off ~length ~src_off dst ~dst_off ~len =
+  if src_off < 0 || len < 0 || src_off > length - len
+     || dst_off < 0 || dst_off > Bytes.length dst - len
+  then invalid_arg "index out of bounds";
+  vt.blit_to_bytes b ~off:(off + src_off) dst ~dst_off ~len
+;;
+
+(* Bulk operations for the vectors of one-byte integers. *)
+#define BYTE_VECTORS(name_) \
+module name_ = struct \
+  include Narrow.name_ \
+  module Vector = struct \
+    include Narrow.name_.Vector \
+    let[@inline] position (Buf (vt, b)) i = i + 4, vt.length_vec b i \
+    let[@inline] to_string (Buf (vt, b)) i = vt.get_string b i \
+    let blit_to_bytes (Buf (vt, b)) i ~src_off dst ~dst_off ~len = \
+      blit_checked vt b ~off:(i + 4) ~length:(vt.length_vec b i) ~src_off dst ~dst_off ~len \
+    let create_of_string = Builder.create_of_string \
+    let create_of_bytes = Builder.create_of_bytes \
+    let[@inline] create_of_buf b p src = Builder.create_of_buf p b src \
+  end \
+  module Vector64 = struct \
+    include Narrow.name_.Vector64 \
+    let[@inline] position (Buf (vt, b)) i = i + 8, vt.length_vec64 b i \
+    let[@inline] to_string (Buf (vt, b)) i = vt.sub_string b ~off:(i + 8) ~len:(vt.length_vec64 b i) \
+    let blit_to_bytes (Buf (vt, b)) i ~src_off dst ~dst_off ~len = \
+      blit_checked vt b ~off:(i + 8) ~length:(vt.length_vec64 b i) ~src_off dst ~dst_off ~len \
+    let create_of_string = Builder.create64_of_string \
+    let create_of_bytes = Builder.create64_of_bytes \
+    let[@inline] create_of_buf b p src = Builder.create64_of_buf p b src \
+  end \
+end
+
+BYTE_VECTORS(Byte)
+BYTE_VECTORS(UByte)
 
 module UType = UByte
 
@@ -256,6 +323,7 @@ module Struct = struct
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec_struct b i T.size
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec_struct b f i T.size
     let[@inline] create b a = Builder.create_vector_struct T.set ~size:T.size ~align:T.minalign b a
+    let[@inline] create_init b n f = Builder.create_vector_struct_init T.set ~size:T.size ~align:T.minalign b n f
   end
 
   module Vector64 (T : sig
@@ -274,6 +342,7 @@ module Struct = struct
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec64_struct b i T.size
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec64_struct b f i T.size
     let[@inline] create b a = Builder.create_vector64_struct T.set ~size:T.size ~align:T.minalign b a
+    let[@inline] create_init b n f = Builder.create_vector64_struct_init T.set ~size:T.size ~align:T.minalign b n f
   end
 
 end
@@ -293,6 +362,7 @@ module Ref = struct
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec_ref b i
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec_ref b f i
     let[@inline] create b a = Builder.create_vector_ref b a
+    let create_init b n f = create b (Array.init n f)
   end
 end
 
@@ -310,6 +380,7 @@ module Ref64 = struct
     let[@inline] to_seq (Buf (vt, b)) i = vt.to_seq_vec_ref64 b i
     let[@inline] iter (Buf (vt, b)) f i = vt.iter_vec_ref64 b f i
     let[@inline] create b a = Builder.create_vector_ref64 b a
+    let create_init b n f = create b (Array.init n f)
   end
 end
 
@@ -336,9 +407,18 @@ let get_identifier ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (b: 
   else Primitives.get_string t b ~off:ident_start ~len:4
 ;;
 
-let[@inline] get_nested_root (type b) (Buf (vt, b) : b buf) (vec_off : Read.offset) : 'a root =
-  let s = vt.get_string b vec_off in
-  get_root Primitives.String s
+(* A nested buffer is read where it is: its root offset follows the length. *)
+let[@inline] nested_root vt b ~start ~length =
+  if length < 4 then invalid_arg "nested buffer too short";
+  Root (Buf (vt, b), vt.root b start)
+;;
+
+let get_nested_root (Buf (vt, b)) vec_off =
+  nested_root vt b ~start:(vec_off + 4) ~length:(vt.length_vec b vec_off)
+;;
+
+let get_nested_root64 (Buf (vt, b)) vec_off =
+  nested_root vt b ~start:(vec_off + 8) ~length:(vt.length_vec64 b vec_off)
 ;;
 
 let[@inline] get_flexbuffer_root (Buf (vt, b)) vec_off = vt.get_flexbuffer_root b vec_off
@@ -392,3 +472,4 @@ end
 #undef VT_SCALAR_FNS
 #undef VT
 #undef SCALAR
+#undef BYTE_VECTORS

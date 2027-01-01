@@ -39,7 +39,8 @@ uses the stable fallback names `flatc_output.ml` and `flatc_output.mli`.
 
 The generated code covers tables, structs, enums, unions, fixed-size arrays,
 `offset64`/`vector64` fields, and `nested_flatbuffer` fields (which get an
-`<field>_as_<type>` accessor returning a root of the nested type). Alongside
+`<field>_as_<type>` accessor returning a root of the nested type, read in place
+in the parent buffer). Alongside
 the zero-copy accessors it emits a builder, an allocating object API
 (`unpack`/`pack`), `lookup_by_key` for tables and structs carrying a `key`
 field, and the verification entry points described below.
@@ -55,6 +56,34 @@ In the object API a union tag unknown to the schema unpacks as `` `Unknown of
 int ``, which `pack` rejects, and `pack` omits empty vectors that are not
 `required`.
 
+### Byte vectors
+
+`[ubyte]` fields are `string` in the object API. `UByte.Vector`, `Byte.Vector`
+and their `Vector64` forms copy in bulk with `to_string`, `blit_to_bytes`,
+`create_of_string`, `create_of_bytes` and `create_of_buf` (a whole buffer of
+any backend, `Bigstringaf` included). `position` gives the offset and length of
+the elements in the source buffer, to take a view without copying:
+
+```ocaml
+let off, len = Rt.UByte.Vector.position buf data in
+Bigstringaf.sub source ~off ~len
+```
+
+### JavaScript strings and typed arrays
+
+OCaml strings hold bytes; convert other text to UTF-8. With js_of_ocaml or
+Wasm, `flatbuffers-jsoo` also reads and finishes messages as `Uint8Array`:
+
+```ocaml
+let s = Flatbuffers_jsoo.create_js_string Rt.String.create b js_name
+let name = Flatbuffers_jsoo.js_string Rt.String.to_string buf offset
+let bytes = Flatbuffers_jsoo.finish_uint8Array Monster.finish_buf b root
+let message = Flatbuffers_jsoo.root_of_uint8Array Monster.root bytes
+```
+
+`flatbuffers-melange` offers the two string functions as
+`Flatbuffers.Js_utf8.create_js_string` and `Flatbuffers.Js_utf8.js_string`.
+
 ### Custom builders
 
 `Flatbuffers.Builder` exposes complete constructors for tables, vectors, and
@@ -64,6 +93,10 @@ them, and use every returned offset only with the same builder before its next
 
 A generated `Builder.finish` raises `Invalid_argument` when a `required` field
 (string keys included) has not been added.
+
+`Vector.create_init builder n f` builds a vector of scalars or structs from
+`f 0` to `f (n - 1)` without an intermediate array. The vector is open while `f`
+runs, so `f` cannot build anything.
 
 Custom inline-struct writers can use the explicitly low-level
 `Builder.Unsafe` setters. The callback receives the start of a region already
@@ -83,6 +116,17 @@ let pairs =
 specialized generators. They expose the backwards-growing buffer model and
 can corrupt output if indices escape the reserved region, so application code
 should prefer the complete constructors.
+
+`finish_buf` copies the message out of the builder. `finish_view` skips the
+copy and returns the builder's storage, an offset and a length, valid until the
+builder is next used:
+
+```ocaml
+let view, off, len = Monster.finish_view builder root in
+Out_channel.output oc view off len
+```
+
+The view is `bytes`, or a `DataView` under Melange.
 
 Builders retain their largest backing buffer across `finish` and `reset`,
 which avoids allocation for steady-size reuse. After an exceptional one-off
@@ -147,8 +191,8 @@ object `pack` calls the sorted constructor automatically for keyed vectors.
 
 `Flatbuffers.Flexbuffers` provides a zero-copy reader for roots, scalars,
 strings, keys, blobs, maps, and untyped, typed, and fixed vectors. It works on
-the same `Bytes`, `String`, `Bigstringaf`, and JavaScript `DataView` backends as
-the FlatBuffers runtime:
+the same `Bytes`, `String`, `Bigstringaf`, and (under Melange) JavaScript
+`DataView` backends as the FlatBuffers runtime:
 
 ```ocaml
 match Flatbuffers.Flexbuffers.root_verified Flatbuffers.Primitives.Bytes encoded with
@@ -230,8 +274,7 @@ let admit buf =
 compiles and performs exactly as before.
 
 Verification works with every buffer backend — `bytes`, `string`,
-`Bigstringaf.t`, and the JavaScript `DataView` used by the js_of_ocaml and
-Melange runtimes — and all of them accept and reject the same buffers with the
+`Bigstringaf.t`, and the JavaScript `DataView` used by the Melange runtime — and all of them accept and reject the same buffers with the
 same error.
 
 ### What is checked
@@ -325,10 +368,11 @@ reference. This implementation differs in a few places on purpose:
 ### Cost
 
 Verification is a single traversal that touches every reachable byte range
-once. It allocates a fixed ~1 KB of working state per call, independent of
-buffer size, plus a little more for deeply nested data. On the benchmark shapes
-in `test/bench/verify_bench.ml` it runs at roughly a quarter to a fifth of the
-speed of an unchecked traversal of the same data:
+once. It allocates about 1 KB of working state per call, a little more for
+deeply nested data, and 24 bytes for each union discriminator it checks. On the
+benchmark shapes in `test/bench/verify_bench.ml` it is 4 to 11 times slower
+than an unchecked traversal of the same data, depending on the shape, compiler
+and architecture:
 
     dune exec --profile=release --display=quiet test/bench/verify_bench.exe
 
@@ -347,6 +391,9 @@ value. Melange remains skipped because it does not support 32-bit architectures.
 Big-endian hosts are supported and covered by `linux/s390x` CI. FlatBuffers
 remain little-endian on the wire: native code tests `Sys.big_endian` to swap
 bytes, while the JavaScript backends use explicit little-endian access.
+
+JavaScript engines may canonicalise NaN payloads, so a NaN read from a buffer
+is only guaranteed to be a NaN.
 
 Code that has to care about the width of an `int` tests `Sys.int_size`, so one
 installed library serves native code (31 or 63 bits) and the JavaScript and

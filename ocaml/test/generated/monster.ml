@@ -153,6 +153,7 @@ module rec MyGame : sig
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val pos : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.t) Rt.fbopt
       val mana : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
@@ -186,7 +187,7 @@ module rec MyGame : sig
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;
@@ -296,6 +297,7 @@ end = struct
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val pos : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.t) Rt.fbopt
       val mana : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
@@ -329,7 +331,7 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;
@@ -533,6 +535,7 @@ end = struct
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val pos : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.t) Rt.fbopt
       val mana : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
@@ -566,7 +569,7 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;
@@ -592,6 +595,7 @@ end = struct
         | Ok () -> Ok (root ?size_prefixed ?off p b)
         | Error e -> Error e
       let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
+      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
 
       let[@inline] pos b o = Rt.Struct.read_table_opt b o 4
       let[@inline] mana b o = Rt.Short.(read_table_default b o 6 ~default:(of_default 150L))
@@ -625,7 +629,7 @@ end = struct
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;
@@ -637,7 +641,7 @@ end = struct
         mana = mana b__ o__;
         hp = hp b__ o__;
         name = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (name b__ o__);
-        inventory = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (inventory b__ o__);
+        inventory = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (inventory b__ o__);
         color = color b__ o__;
         weapons = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Weapon.unpack b__ x) (Weapon.Vector.to_array b__ v)) (weapons b__ o__);
         equipped = equipped ~none:`None_ ~weapon:(fun x -> `Weapon (Weapon.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
@@ -646,14 +650,14 @@ end = struct
 
       let pack b__ (obj : obj) =
         let name' = Option.map (fun s -> Rt.String.create b__ s) obj.name in
-        let inventory' = if Array.length obj.inventory = 0 then None else Some (Rt.UByte.Vector.create b__ obj.inventory) in
+        let inventory' = if obj.inventory = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.inventory) in
         let weapons' = if Array.length obj.weapons = 0 then None else Some (Weapon.Vector.create b__ (Array.map (fun x -> Weapon.pack b__ x) obj.weapons)) in
         let equipped' = match obj.equipped with
           | `None_ -> None
           | `Weapon x -> Some (`Weapon, Weapon.pack b__ x)
           | `Unknown tag__ -> invalid_arg ("MyGame.Sample.Equipment: cannot pack unknown union tag " ^ string_of_int tag__)
         in
-        let path' = if Array.length obj.path = 0 then None else Some (Vec3.Vector.create b__ (Array.map Vec3.pack obj.path)) in
+        let path' = if Array.length obj.path = 0 then None else Some (Vec3.Vector.create_init b__ (Array.length obj.path) (fun i -> Vec3.pack obj.path.(i))) in
         let t = Builder.start b__ in
         let t = match obj.pos with None -> t | Some s -> Builder.add_pos (Vec3.pack s) t in
         let t = Builder.add_mana obj.mana t in

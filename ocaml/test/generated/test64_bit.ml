@@ -153,6 +153,7 @@ and RootTable : sig
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
   val far_vector : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
   val a : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
@@ -186,17 +187,17 @@ and RootTable : sig
   end
 
   type obj = {
-    far_vector : Rt.UByte.t array;
+    far_vector : string;
     a : Rt.Int.t;
     far_string : string option;
-    big_bool_vector : Rt.UByte.t array;
-    big_vector : Rt.UByte.t array;
+    big_bool_vector : string;
+    big_vector : string;
     near_string : string option;
-    nested_root : Rt.UByte.t array;
+    nested_root : string;
     far_struct_vector : LeafStruct.obj array;
     big_struct_vector : LeafStruct.obj array;
     many_vectors : WrapperTable.obj array;
-    forced_aligned_vector : Rt.UByte.t array;
+    forced_aligned_vector : string;
   }
 
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
@@ -218,6 +219,7 @@ end = struct
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
   let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
 
   let[@inline] far_vector b o = Rt.Ref64.read_table_opt b o 4
   let[@inline] a b o = Rt.Int.(read_table_default b o 6 ~default:(of_default 0L))
@@ -226,7 +228,7 @@ end = struct
   let[@inline] big_vector b o = Rt.Ref64.read_table_opt b o 12
   let[@inline] near_string b o = Rt.Ref.read_table_opt b o 14
   let[@inline] nested_root b o = Rt.Ref64.read_table_opt b o 16
-  let[@inline] nested_root_as_root_table b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (nested_root b o)
+  let[@inline] nested_root_as_root_table b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root64 b v)) (nested_root b o)
   let[@inline] far_struct_vector b o = Rt.Ref64.read_table_opt b o 18
   let[@inline] big_struct_vector b o = Rt.Ref64.read_table_opt b o 20
   let[@inline] many_vectors b o = Rt.Ref.read_table_opt b o 22
@@ -251,44 +253,44 @@ end = struct
   end
 
   type obj = {
-    far_vector : Rt.UByte.t array;
+    far_vector : string;
     a : Rt.Int.t;
     far_string : string option;
-    big_bool_vector : Rt.UByte.t array;
-    big_vector : Rt.UByte.t array;
+    big_bool_vector : string;
+    big_vector : string;
     near_string : string option;
-    nested_root : Rt.UByte.t array;
+    nested_root : string;
     far_struct_vector : LeafStruct.obj array;
     big_struct_vector : LeafStruct.obj array;
     many_vectors : WrapperTable.obj array;
-    forced_aligned_vector : Rt.UByte.t array;
+    forced_aligned_vector : string;
   }
 
   let unpack b__ o__ : obj = {
-    far_vector = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (far_vector b__ o__);
+    far_vector = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (far_vector b__ o__);
     a = a b__ o__;
     far_string = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (far_string b__ o__);
-    big_bool_vector = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector64.to_array b__ v) (big_bool_vector b__ o__);
-    big_vector = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector64.to_array b__ v) (big_vector b__ o__);
+    big_bool_vector = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector64.to_string b__ v) (big_bool_vector b__ o__);
+    big_vector = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector64.to_string b__ v) (big_vector b__ o__);
     near_string = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (near_string b__ o__);
-    nested_root = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector64.to_array b__ v) (nested_root b__ o__);
+    nested_root = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector64.to_string b__ v) (nested_root b__ o__);
     far_struct_vector = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> LeafStruct.unpack b__ x) (LeafStruct.Vector.to_array b__ v)) (far_struct_vector b__ o__);
     big_struct_vector = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> LeafStruct.unpack b__ x) (LeafStruct.Vector64.to_array b__ v)) (big_struct_vector b__ o__);
     many_vectors = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> WrapperTable.unpack b__ x) (WrapperTable.Vector.to_array b__ v)) (many_vectors b__ o__);
-    forced_aligned_vector = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector64.to_array b__ v) (forced_aligned_vector b__ o__);
+    forced_aligned_vector = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector64.to_string b__ v) (forced_aligned_vector b__ o__);
   }
 
   let pack b__ (obj : obj) =
-    let far_vector' = if Array.length obj.far_vector = 0 then None else Some (Rt.UByte.Vector.create b__ obj.far_vector) in
+    let far_vector' = if obj.far_vector = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.far_vector) in
     let far_string' = Option.map (fun s -> Rt.String.create b__ s) obj.far_string in
-    let big_bool_vector' = if Array.length obj.big_bool_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.big_bool_vector) in
-    let big_vector' = if Array.length obj.big_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.big_vector) in
+    let big_bool_vector' = if obj.big_bool_vector = "" then None else Some (Rt.UByte.Vector64.create_of_string b__ obj.big_bool_vector) in
+    let big_vector' = if obj.big_vector = "" then None else Some (Rt.UByte.Vector64.create_of_string b__ obj.big_vector) in
     let near_string' = Option.map (fun s -> Rt.String.create b__ s) obj.near_string in
-    let nested_root' = if Array.length obj.nested_root = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.nested_root) in
-    let far_struct_vector' = if Array.length obj.far_struct_vector = 0 then None else Some (LeafStruct.Vector.create b__ (Array.map LeafStruct.pack obj.far_struct_vector)) in
-    let big_struct_vector' = if Array.length obj.big_struct_vector = 0 then None else Some (LeafStruct.Vector64.create b__ (Array.map LeafStruct.pack obj.big_struct_vector)) in
+    let nested_root' = if obj.nested_root = "" then None else Some (Rt.UByte.Vector64.create_of_string b__ obj.nested_root) in
+    let far_struct_vector' = if Array.length obj.far_struct_vector = 0 then None else Some (LeafStruct.Vector.create_init b__ (Array.length obj.far_struct_vector) (fun i -> LeafStruct.pack obj.far_struct_vector.(i))) in
+    let big_struct_vector' = if Array.length obj.big_struct_vector = 0 then None else Some (LeafStruct.Vector64.create_init b__ (Array.length obj.big_struct_vector) (fun i -> LeafStruct.pack obj.big_struct_vector.(i))) in
     let many_vectors' = if Array.length obj.many_vectors = 0 then None else Some (WrapperTable.Vector.create b__ (Array.map (fun x -> WrapperTable.pack b__ x) obj.many_vectors)) in
-    let forced_aligned_vector' = if Array.length obj.forced_aligned_vector = 0 then None else Some (Rt.UByte.Vector64.create b__ obj.forced_aligned_vector) in
+    let forced_aligned_vector' = if obj.forced_aligned_vector = "" then None else Some (Rt.UByte.Vector64.create_of_string b__ obj.forced_aligned_vector) in
     let t = Builder.start b__ in
     let t = match far_vector' with None -> t | Some off -> Builder.add_far_vector off t in
     let t = Builder.add_a obj.a t in

@@ -101,6 +101,7 @@ module rec Nested : sig
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val local : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
       val local_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
@@ -123,10 +124,10 @@ module rec Nested : sig
       end
 
       type obj = {
-        local : Rt.UByte.t array;
-        qualified : Rt.UByte.t array;
-        other : Rt.UByte.t array;
-        partial : Rt.UByte.t array;
+        local : string;
+        qualified : string;
+        other : string;
+        partial : string;
       }
 
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
@@ -258,6 +259,7 @@ end = struct
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val local : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
       val local_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
@@ -280,10 +282,10 @@ end = struct
       end
 
       type obj = {
-        local : Rt.UByte.t array;
-        qualified : Rt.UByte.t array;
-        other : Rt.UByte.t array;
-        partial : Rt.UByte.t array;
+        local : string;
+        qualified : string;
+        other : string;
+        partial : string;
       }
 
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
@@ -359,6 +361,7 @@ end = struct
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val local : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.UByte.Vector.t) Rt.fbopt
       val local_as_inner : 'b Rt.buf -> ('b, t) Rt.fb -> Inner.t Rt.root option
@@ -381,10 +384,10 @@ end = struct
       end
 
       type obj = {
-        local : Rt.UByte.t array;
-        qualified : Rt.UByte.t array;
-        other : Rt.UByte.t array;
-        partial : Rt.UByte.t array;
+        local : string;
+        qualified : string;
+        other : string;
+        partial : string;
       }
 
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
@@ -406,6 +409,7 @@ end = struct
         | Ok () -> Ok (root ?size_prefixed ?off p b)
         | Error e -> Error e
       let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
+      let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
 
       let[@inline] local b o = Rt.Ref.read_table_opt b o 4
       let[@inline] local_as_inner b o = Rt.Option.fold ~none:None ~some:(fun v -> Some (Rt.get_nested_root b v)) (local b o)
@@ -428,24 +432,24 @@ end = struct
       end
 
       type obj = {
-        local : Rt.UByte.t array;
-        qualified : Rt.UByte.t array;
-        other : Rt.UByte.t array;
-        partial : Rt.UByte.t array;
+        local : string;
+        qualified : string;
+        other : string;
+        partial : string;
       }
 
       let unpack b__ o__ : obj = {
-        local = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (local b__ o__);
-        qualified = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (qualified b__ o__);
-        other = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (other b__ o__);
-        partial = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.UByte.Vector.to_array b__ v) (partial b__ o__);
+        local = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (local b__ o__);
+        qualified = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (qualified b__ o__);
+        other = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (other b__ o__);
+        partial = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (partial b__ o__);
       }
 
       let pack b__ (obj : obj) =
-        let local' = if Array.length obj.local = 0 then None else Some (Rt.UByte.Vector.create b__ obj.local) in
-        let qualified' = if Array.length obj.qualified = 0 then None else Some (Rt.UByte.Vector.create b__ obj.qualified) in
-        let other' = if Array.length obj.other = 0 then None else Some (Rt.UByte.Vector.create b__ obj.other) in
-        let partial' = if Array.length obj.partial = 0 then None else Some (Rt.UByte.Vector.create b__ obj.partial) in
+        let local' = if obj.local = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.local) in
+        let qualified' = if obj.qualified = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.qualified) in
+        let other' = if obj.other = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.other) in
+        let partial' = if obj.partial = "" then None else Some (Rt.UByte.Vector.create_of_string b__ obj.partial) in
         let t = Builder.start b__ in
         let t = match local' with None -> t | Some off -> Builder.add_local off t in
         let t = match qualified' with None -> t | Some off -> Builder.add_qualified off t in

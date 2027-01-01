@@ -16,6 +16,13 @@ module T : sig
   type double = Float.t
 end
 
+(** What {!Builder.finish_view} returns. *)
+#ifdef MELANGE
+type view = Js_dataview.t
+#else
+type view = bytes
+#endif
+
 type _ t =
   | Bytes : bytes t
   | String : string t
@@ -30,6 +37,20 @@ type _ t =
 
 val length : 'b t -> 'b -> int
 val get_string : 'b t -> 'b -> off:int -> len:int -> string
+val blit_to_bytes
+  :  'b t
+  -> 'b
+  -> off:int
+  -> bytes
+  -> dst_off:int
+  -> len:int
+  -> unit
+
+(** [compare_cstring p b ~off ~limit s] is [String.compare] of the
+    NUL-terminated string at [off] with [s], without copying it. The terminator
+    must come before [limit]. *)
+val compare_cstring : 'b t -> 'b -> off:int -> limit:int -> string -> int
+
 val get_int16_le : bytes -> int -> int
 val set_int16_le : bytes -> int -> int -> unit
 val set_int32_le : bytes -> int -> int32 -> unit

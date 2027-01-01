@@ -58,6 +58,99 @@ let check_float_array msg ~expected actual =
     expected
 ;;
 
+(* Infinities, signed zero, denormals and NaNs, whose payloads JavaScript may
+   change. *)
+let test_dataview_floats () =
+  let check_bits name a b =
+    if Float.is_nan a
+    then check name (Float.is_nan b)
+    else check_eq name ~expected:(Int64.bits_of_float a) (Int64.bits_of_float b)
+  in
+  let bytes = Bytes.create 8 in
+  let both (type a) (ty : a Primitives.ty) (check : a -> a -> unit) =
+    check
+      (Primitives.get_scalar ty Primitives.Bytes bytes 0)
+      (Primitives.get_scalar ty Primitives.JsDataView (to_dv bytes) 0)
+  in
+  List.iter
+    (fun bits ->
+       Primitives.set_int32_le bytes 0 bits;
+       both Primitives.TFloat (check_bits ("float " ^ Int32.to_string bits)))
+    [ 0l
+    ; 0x80000000l
+    ; 1l
+    ; 0x807fffffl
+    ; 0x3f800000l
+    ; 0x7f7fffffl
+    ; 0x7f800000l
+    ; 0xff800000l
+    ; 0x7fc00000l
+    ; 0x7fa00001l
+    ; 0xffffffffl
+    ];
+  List.iter
+    (fun bits ->
+       Primitives.set_int64_le bytes 0 bits;
+       both Primitives.TDouble (check_bits ("double " ^ Int64.to_string bits)))
+    [ 0L
+    ; 0x8000000000000000L
+    ; 1L
+    ; 0x800fffffffffffffL
+    ; 0x3ff0000000000000L
+    ; 0x7fefffffffffffffL
+    ; 0x7ff0000000000000L
+    ; 0xfff0000000000000L
+    ; 0x7ff8000000000000L
+    ; 0x7ff4000000000001L
+    ; 0xffffffffffffffffL
+    ]
+;;
+
+(* Every byte value, at offsets and lengths around the copy chunk size. *)
+let test_dataview_bytes () =
+  let bytes = Bytes.init 20000 (fun i -> Char.chr (i mod 256)) in
+  let dv = to_dv bytes in
+  let part = Js_dataview.of_bytes bytes ~off:3 ~len:19990 in
+  check_eq "part length" ~expected:19990 (Js_dataview.length part);
+  List.iter
+    (fun (off, len) ->
+       let name = Printf.sprintf "%d+%d" off len in
+       check_eq
+         ("substring " ^ name)
+         ~expected:(Bytes.sub_string bytes off len)
+         (Js_dataview.substring dv ~off ~len);
+       check_eq
+         ("copied slice " ^ name)
+         ~expected:(Bytes.sub_string bytes (off + 3) len)
+         (Js_dataview.substring part ~off ~len))
+    [ 0, 0; 0, 256; 1, 8191; 1, 8192; 1, 8193; 7, 16385; 0, 19990 ];
+  List.iter
+    (fun (off, len) ->
+       check
+         (Printf.sprintf "out of bounds %d+%d" off len)
+         (try
+            ignore (Js_dataview.substring part ~off ~len);
+            false
+          with
+          | Invalid_argument _ -> true))
+    [ -1, 1; 0, 19991; 19990, 1 ]
+;;
+
+let test_nan_default () =
+  let open Monster_test in
+  let module M = MyGame.Example.Monster in
+  let b = Rt.Builder.create () in
+  let build add =
+    let name = Rt.String.create b "n" in
+    let t = M.Builder.(start b |> add_name name) in
+    Bytes.to_string (M.finish_buf Primitives.Bytes b (M.Builder.finish (add t)))
+  in
+  check_eq
+    "NaN equal to its default is elided"
+    ~expected:(build Fun.id)
+    (build (M.Builder.add_nan_default Float.nan))
+;;
+
 let test_little_endian_primitives () =
   let buf = Bytes.make 14 '\000' in
   Primitives.set_int16_le buf 0 0x1234;
@@ -1176,9 +1269,13 @@ let test_verify_rejects () =
     |> Monster.finish_buf Primitives.Bytes b
   in
   (* The builder refuses to omit `name`, so drop it from the vtable. *)
-  let root = Int32.to_int (Bytes.get_int32_le no_name 0) in
-  let vtable = root - Int32.to_int (Bytes.get_int32_le no_name root) in
-  Bytes.set_uint16_le no_name (vtable + 10) 0;
+  (* Not [Bytes.get_*_le], which swaps on big-endian hosts. *)
+  let int32 i =
+    Int32.to_int (Primitives.get_scalar Primitives.TInt Primitives.Bytes no_name i)
+  in
+  let root = int32 0 in
+  let vtable = root - int32 root in
+  Primitives.set_int16_le no_name (vtable + 10) 0;
   check
     "missing required field rejected"
     (vkind (verify_backends "required" no_name) = Some Vf.Missing_required_field);
@@ -1336,10 +1433,91 @@ let run name f =
   Printf.printf "ok\n%!"
 ;;
 
+(* The builder writes a [Uint8Array] here and [bytes] natively. *)
+type packer = { pack : 'b. 'b Primitives.t -> 'b }
+
+let test_matches_native () =
+  let open Random_objects in
+  (* Repack the objects read from the native buffers. *)
+  let compare name buffers repack =
+    let first = ref None in
+    Array.iteri
+      (fun i (size_prefixed, expected) ->
+         let packer = repack size_prefixed (Bytes.of_string expected) in
+         let dv = packer.pack Primitives.JsDataView in
+         let actual =
+           [ Bytes.to_string (packer.pack Primitives.Bytes)
+           ; packer.pack Primitives.String
+           ; Js_dataview.substring dv ~off:0 ~len:(Js_dataview.length dv)
+           ]
+         in
+         if Option.is_none !first && List.exists (( <> ) expected) actual
+         then first := Some i)
+      buffers;
+    check_eq (name ^ ": first difference") ~expected:None !first
+  in
+  compare "Monster" Native_vectors.monster (fun size_prefixed buf ->
+    let obj = monster_of_bytes ~size_prefixed buf in
+    let b = Monster_test.Rt.Builder.create () in
+    { pack = (fun p -> M.Monster.finish_buf ~size_prefixed p b (M.Monster.pack b obj)) });
+  compare "Struct_vectors" Native_vectors.struct_vectors (fun size_prefixed buf ->
+    let obj = struct_vectors_of_bytes ~size_prefixed buf in
+    let b = Sv.Rt.Builder.create () in
+    { pack = (fun p -> Sv.Root.finish_buf ~size_prefixed p b (Sv.Root.pack b obj)) });
+  compare "Required" Native_vectors.required (fun size_prefixed buf ->
+    let obj = required_of_bytes ~size_prefixed buf in
+    let b = Required.Rt.Builder.create () in
+    { pack = (fun p -> Rq.Root.finish_buf ~size_prefixed p b (Rq.Root.pack b obj)) })
+;;
+
+(* [create_js_string] stores UTF-8 and [js_string] replaces invalid bytes. *)
+let test_js_utf8 () =
+  let module Rt = Monster.Rt in
+  let open Monster.MyGame.Sample in
+  let js : string -> Js.String.t = Obj.magic in
+  let round_trip name =
+    let b = Rt.Builder.create () in
+    let name = name b in
+    let root = Monster.Builder.(start b |> add_name name |> finish) in
+    let (Rt.Root (buf, m)) =
+      Monster.root Primitives.JsDataView (Monster.finish_buf Primitives.JsDataView b root)
+    in
+    let name = Monster.name buf m |> Rt.Option.get in
+    Rt.String.to_string buf name, Js_utf8.js_string Rt.String.to_string buf name
+  in
+  let check_string msg name ~bytes ~text =
+    let actual_bytes, actual_text = round_trip name in
+    check_eq (msg ^ " bytes") ~expected:bytes actual_bytes;
+    check_eq (msg ^ " text") ~expected:(js text) actual_text
+  in
+  let of_js s b = Js_utf8.create_js_string Rt.String.create b (js s) in
+  (* A leading BOM is kept. *)
+  let text = [%mel.raw {|"\ufeffA\u00e9\u20ac\ud83d\ude00"|}] in
+  check_string
+    "non-ASCII"
+    (of_js text)
+    ~bytes:"\xef\xbb\xbfA\xc3\xa9\xe2\x82\xac\xf0\x9f\x98\x80"
+    ~text;
+  check_string
+    "lone surrogate"
+    (of_js [%mel.raw {|"a\ud800b"|}])
+    ~bytes:"a\xef\xbf\xbdb"
+    ~text:[%mel.raw {|"a\ufffdb"|}];
+  let invalid = "a\xffb\xc3" in
+  check_string
+    "invalid UTF-8"
+    (fun b -> Rt.String.create b invalid)
+    ~bytes:invalid
+    ~text:[%mel.raw {|"a\ufffdb\ufffd"|}]
+;;
+
 let () =
   Printf.printf "Melange: Wire format\n%!";
   run "little-endian primitives" test_little_endian_primitives;
   run "unsigned uoffset boundaries" test_unsigned_uoffset_boundaries;
+  run "DataView floats" test_dataview_floats;
+  run "DataView byte copies" test_dataview_bytes;
+  run "NaN default" test_nan_default;
   Printf.printf "Melange: Monster sample\n%!";
   run "sample build+read" test_monster_sample;
   Printf.printf "Melange: Monster test\n%!";
@@ -1398,7 +1576,20 @@ let () =
   run "reader and verifier" test_flexbuffers;
   Printf.printf "Melange: Random objects\n%!";
   run "pack, verify, unpack" (fun () ->
-    List.iter (fun m -> check m false) (Random_objects.failures ()));
+    List.iter
+      (fun m -> check m false)
+      (Random_objects.failures ()
+       @ Random_objects.compare_failures "bytes" Primitives.Bytes Fun.id
+       @ Random_objects.compare_failures "dataview" Primitives.JsDataView to_dv
+       @ Random_objects.create_init_failures ()
+       @ Random_objects.finish_view_failures Primitives.JsDataView
+       @ Random_objects.nested_failures "bytes" Primitives.Bytes Fun.id
+       @ Random_objects.nested_failures "dataview" Primitives.JsDataView to_dv
+       @ Random_objects.byte_vector_failures "bytes" Primitives.Bytes Fun.id
+       @ Random_objects.byte_vector_failures "dataview" Primitives.JsDataView to_dv));
+  run "same bytes as the native builder" test_matches_native;
+  Printf.printf "Melange: JavaScript strings\n%!";
+  run "UTF-8 conversion" test_js_utf8;
   Printf.printf
     "\nMelange: %d passed, %d failed (of %d)\n%!"
     (!tests_run - !tests_failed)

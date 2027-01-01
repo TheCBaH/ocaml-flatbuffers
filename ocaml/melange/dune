@@ -7,3 +7,8 @@
 
 (copy_files
  (files ../test/random/random_objects.ml))
+
+(rule
+ (with-stdout-to
+  native_vectors.ml
+  (run ../test/dump/dump.exe)))

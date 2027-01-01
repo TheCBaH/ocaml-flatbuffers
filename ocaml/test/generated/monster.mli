@@ -105,6 +105,7 @@ module rec MyGame : sig
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val pos : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.t) Rt.fbopt
       val mana : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
@@ -138,7 +139,7 @@ module rec MyGame : sig
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string option;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         weapons : Weapon.obj array;
         equipped : Equipment.obj;

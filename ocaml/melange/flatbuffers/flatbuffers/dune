@@ -11,6 +11,9 @@
  (files ../../../lib/runtime_intf.ml))
 
 (copy_files
+ (files ../../../lib/store.mli))
+
+(copy_files
  (files ../../../lib/runtime.mli))
 
 (copy_files
@@ -18,9 +21,6 @@
 
 (copy_files
  (files ../../../lib/util.{ml,mli}))
-
-(copy_files
- (files ../../../js_dataview.mli))
 
 (rule
  (target primitives.ml)

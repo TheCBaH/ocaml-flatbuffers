@@ -110,6 +110,7 @@ type reader =
   ; f32 : int -> float
   ; f64 : int -> float
   ; sub : int -> int -> string
+  ; compare_key : int -> int -> string -> int
   }
 
 let reader (type b) (p : b Primitives.t) (b : b) =
@@ -127,6 +128,7 @@ let reader (type b) (p : b Primitives.t) (b : b) =
   ; f32 = (fun pos -> Primitives.get_scalar Primitives.TFloat p b pos)
   ; f64 = (fun pos -> Primitives.get_scalar Primitives.TDouble p b pos)
   ; sub = (fun off len -> Primitives.get_string p b ~off ~len)
+  ; compare_key = (fun off limit s -> Primitives.compare_cstring p b ~off ~limit s)
   }
 ;;
 
@@ -193,11 +195,14 @@ type map_view =
 let value_type t = t.value_type
 let is_null t = t.value_type = Null
 
-let indirect t =
-  match uint_bits_to_int (read_uint_bits t.rd t.pos t.parent_width) with
-  | Some n when n <= t.pos - t.region_start -> t.pos - n
+(* The target of the backward offset of [width] bytes at [pos]. *)
+let indirect_at t pos width =
+  match uint_bits_to_int (read_uint_bits t.rd pos width) with
+  | Some n when n <= pos - t.region_start -> pos - n
   | _ -> invalid_arg "Flexbuffers: invalid indirect offset"
 ;;
+
+let indirect t = indirect_at t t.pos t.parent_width
 
 let as_bool t =
   if t.value_type = Bool
@@ -445,13 +450,20 @@ module Map = struct
 
   let get (t : t) i = key t i, vector_get t.values_view i
 
+  (* [String.compare (key t i) wanted], reading the key where it is. *)
+  let compare_key (t : t) i wanted =
+    let keys = t.keys_view in
+    let data = indirect_at keys.value (keys.data + (i * keys.width)) keys.width in
+    keys.value.rd.compare_key data keys.value.region_end wanted
+  ;;
+
   let find (t : t) wanted =
     let rec search lo hi =
       if lo >= hi
       then None
       else (
         let mid = lo + ((hi - lo) / 2) in
-        match String.compare (key t mid) wanted with
+        match compare_key t mid wanted with
         | 0 -> Some (vector_get t.values_view mid)
         | n when n < 0 -> search (mid + 1) hi
         | _ -> search lo mid)

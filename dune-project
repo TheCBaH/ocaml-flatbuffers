@@ -38,7 +38,7 @@
  (version 0.1)
  (synopsis "JavaScript helpers for the OCaml FlatBuffers runtime")
  (description
-  "Typed array conversions for using the flatbuffers runtime with js_of_ocaml and Wasm.")
+  "Typed array and JavaScript string helpers for using the flatbuffers runtime with js_of_ocaml and Wasm.")
  (depends
   (ocaml (>= 4.13))
   (flatbuffers (= :version))

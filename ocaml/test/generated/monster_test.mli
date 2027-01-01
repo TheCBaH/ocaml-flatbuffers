@@ -507,6 +507,7 @@ module rec MyGame : sig
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val pos : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Vec3.t) Rt.fbopt
       val mana : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
@@ -655,14 +656,14 @@ module rec MyGame : sig
         mana : Rt.Short.t;
         hp : Rt.Short.t;
         name : string;
-        inventory : Rt.UByte.t array;
+        inventory : string;
         color : Color.t;
         test : Any.obj;
         test4 : Test.obj array;
         testarrayofstring : string array;
         testarrayoftables : obj array;
         enemy : obj option;
-        testnestedflatbuffer : Rt.UByte.t array;
+        testnestedflatbuffer : string;
         testempty : Stat.obj option;
         testbool : Rt.Bool.t;
         testhashs32_fnv1 : Rt.Int.t;
@@ -679,7 +680,7 @@ module rec MyGame : sig
         testf3 : Rt.Float.t;
         testarrayofstring2 : string array;
         testarrayofsortedstruct : Ability.obj array;
-        flex : Rt.UByte.t array;
+        flex : string;
         test5 : Test.obj array;
         vector_of_longs : Rt.Long.t array;
         vector_of_doubles : Rt.Double.t array;
@@ -696,7 +697,7 @@ module rec MyGame : sig
         any_ambiguous : AnyAmbiguousAliases.obj;
         vector_of_enums : Color.t array;
         signed_enum : Race.t;
-        testrequirednestedflatbuffer : Rt.UByte.t array;
+        testrequirednestedflatbuffer : string;
         scalar_key_sorted_tables : Stat.obj array;
         native_inline : Test.obj option;
         long_enum_non_enum_default : LongEnum.t;
