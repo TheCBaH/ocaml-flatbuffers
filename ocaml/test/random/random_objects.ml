@@ -347,6 +347,251 @@ let rec canonical_monster (m : M.Monster.obj) : M.Monster.obj =
 let count = 200
 let seed = 0x5EED
 
+(* FlexBuffers values, built by [Flexbuffers.Builder] and read back. *)
+module Flex = struct
+  module F = Flatbuffers.Flexbuffers
+  module B = F.Builder
+
+  type value =
+    | Null
+    | Bool of bool
+    | Int of int64
+    | Uint of int64
+    | Float of float
+    | Indirect_int of int64
+    | Indirect_uint of int64
+    | Indirect_float of float
+    | String of string
+    | Blob of string
+    | Vector of value array
+    | Map of (string * value) array (* in any order, keys distinct *)
+    | Ints of bool * int64 array (* [fixed] *)
+    | Uints of bool * int64 array
+    | Floats of bool * float array
+    | Bools of bool array
+    | Keys of string array
+
+  let rec add b = function
+    | Null -> B.null b
+    | Bool x -> B.bool b x
+    | Int x -> B.int64 b x
+    | Uint x -> B.uint64_bits b x
+    | Float x -> B.float b x
+    | Indirect_int x -> B.indirect_int64 b x
+    | Indirect_uint x -> B.indirect_uint64_bits b x
+    | Indirect_float x -> B.indirect_float b x
+    | String x -> B.string b x
+    | Blob x -> B.blob b (Bytes.of_string x)
+    | Vector x -> B.vector b (fun () -> Array.iter (add b) x)
+    | Map x ->
+      B.map b (fun () ->
+        Array.iter
+          (fun (key, value) ->
+             B.key b key;
+             add b value)
+          x)
+    | Ints (fixed, x) -> B.int_vector ~fixed b x
+    | Uints (fixed, x) -> B.uint_vector ~fixed b x
+    | Floats (fixed, x) -> B.float_vector ~fixed b x
+    | Bools x -> B.bool_vector b x
+    | Keys x -> B.key_vector b x
+  ;;
+
+  let to_bytes ?share_keys ?share_strings value =
+    let b = B.create ~init_capacity:16 ?share_keys ?share_strings () in
+    add b value;
+    B.finish P.Bytes b
+  ;;
+
+  let rec read (v : F.t) =
+    let get = Option.get in
+    let elements f =
+      let vec = get (F.as_vector v) in
+      Array.init (F.Vector.length vec) (fun i -> f (F.Vector.get vec i))
+    in
+    let ints fixed = Ints (fixed, elements (fun v -> get (F.as_int64 v))) in
+    let uints fixed = Uints (fixed, elements (fun v -> get (F.as_uint64_bits v))) in
+    let floats fixed = Floats (fixed, elements (fun v -> get (F.as_float v))) in
+    match F.value_type v with
+    | F.Null -> Null
+    | F.Bool -> Bool (get (F.as_bool v))
+    | F.Int -> Int (get (F.as_int64 v))
+    | F.UInt -> Uint (get (F.as_uint64_bits v))
+    | F.Float -> Float (get (F.as_float v))
+    | F.Indirect_int -> Indirect_int (get (F.as_int64 v))
+    | F.Indirect_uint -> Indirect_uint (get (F.as_uint64_bits v))
+    | F.Indirect_float -> Indirect_float (get (F.as_float v))
+    | F.String -> String (get (F.as_string v))
+    | F.Key -> failwith "unexpected key"
+    | F.Blob -> Blob (Bytes.to_string (F.Blob.to_bytes (get (F.as_blob v))))
+    | F.Vector -> Vector (elements read)
+    | F.Map ->
+      let map = get (F.as_map v) in
+      Map
+        (Array.init (F.Map.length map) (fun i ->
+           let key, value = F.Map.get map i in
+           if F.Map.find map key = None then failwith ("key not found: " ^ key);
+           key, read value))
+    | F.Vector_int -> ints false
+    | F.Vector_uint -> uints false
+    | F.Vector_float -> floats false
+    | F.Vector_int2 | F.Vector_int3 | F.Vector_int4 -> ints true
+    | F.Vector_uint2 | F.Vector_uint3 | F.Vector_uint4 -> uints true
+    | F.Vector_float2 | F.Vector_float3 | F.Vector_float4 -> floats true
+    | F.Vector_bool -> Bools (elements (fun v -> get (F.as_bool v)))
+    | F.Vector_key -> Keys (elements (fun v -> get (F.as_key v)))
+    | F.Vector_string_deprecated -> failwith "unexpected deprecated vector"
+  ;;
+
+  (* Maps come back sorted, and [compare] is blind to the sign of zero. *)
+  let negative x = 1. /. x < 0.
+
+  let rec canonical = function
+    | Float x -> Vector [| Float x; Bool (negative x) |]
+    | Indirect_float x -> Vector [| Indirect_float x; Bool (negative x) |]
+    | Floats (fixed, x) -> Vector [| Floats (fixed, x); Bools (Array.map negative x) |]
+    | Vector x -> Vector (Array.map canonical x)
+    | Map x ->
+      let x = Array.map (fun (k, v) -> k, canonical v) x in
+      Array.sort (fun (a, _) (b, _) -> String.compare a b) x;
+      Map x
+    | value -> value
+  ;;
+
+  let check value buf =
+    (match F.verify P.Bytes buf with
+     | Ok () -> ()
+     | Error e -> failwith (F.error_to_string e));
+    if compare (canonical value) (canonical (read (F.root P.Bytes buf))) <> 0
+    then failwith "value read back differs"
+  ;;
+
+  (* A document with every kind of value, keys out of order. *)
+  let document =
+    Map
+      [| "zeta", Int 1L
+       ; "alpha", Int (-300L)
+       ; "yes", Bool true
+       ; "nothing", Null
+       ; "big", Uint (-1L)
+       ; "half", Float 1.5
+       ; "tenth", Float 0.1
+       ; "greeting", String "h\xc3\xa9llo"
+       ; "blob", Blob "\000\001M"
+       ; "vec", Vector [| Int 100000L; String "two"; Map [| "zeta", Null |] |]
+       ; "ints", Ints (false, [| 1L; -70000L |])
+       ; "uints", Uints (false, [| 3L |])
+       ; "floats", Floats (false, [| 0.5; 1e300 |])
+       ; "bools", Bools [| true; false |]
+       ; "keys", Keys [| "zeta"; "q" |]
+       ; "pair", Ints (true, [| 1L; 2L |])
+       ; "triple", Uints (true, [| 1L; 2L; 300L |])
+       ; "quad", Floats (true, [| 0.; 1.; -2.5; 3. |])
+       ; "indirect_int", Indirect_int 0x1_0000_0000L
+       ; "indirect_uint", Indirect_uint 70000L
+       ; "indirect_float", Indirect_float 2.5
+       ; "long", String (String.make 300 'x')
+       ; "after", Int 2L
+      |]
+  ;;
+
+  let shared =
+    Vector
+      [| String "again"
+       ; Map [| "again", String "again" |]
+       ; String "again"
+       ; Map [| "again", String "" |]
+       ; String ""
+      |]
+  ;;
+
+  (* Empty containers that upstream's builder can also write. *)
+  let empty = Vector [| Map [||]; Vector [||]; Keys [||]; String ""; Blob "" |]
+  let int64_value st = Int64.shift_right (int64 st) (int st 64)
+
+  let float_value st =
+    match int st 3 with
+    | 0 -> pick st specials
+    | 1 -> float_of_int (range st (-4096) 4096) /. 8.
+    | _ -> ldexp (Random.State.float st.rs 2. -. 1.) (range st (-200) 200)
+  ;;
+
+  let string_value st =
+    let n = if int st 40 = 0 then pick st [| 255; 256; 65535; 70000 |] else int st 12 in
+    String.init n (fun _ -> Char.chr (range st 1 127))
+  ;;
+
+  let name st = String.init (int st 3) (fun _ -> Char.chr (range st 97 101))
+
+  (* Not empty: upstream's builder cannot write an empty typed vector. *)
+  let scalars st f =
+    let fixed = bool st in
+    let n = if fixed then range st 2 4 else if int st 30 = 0 then 300 else range st 1 5 in
+    fixed, Array.init n (fun _ -> f st)
+  ;;
+
+  let rec value st depth =
+    match int st (if depth = 0 then 15 else 19) with
+    | 0 -> Null
+    | 1 -> Bool (bool st)
+    | 2 -> Int (int64_value st)
+    | 3 -> Uint (int64_value st)
+    | 4 -> Float (float_value st)
+    | 5 -> Indirect_int (int64_value st)
+    | 6 -> Indirect_uint (int64_value st)
+    | 7 -> Indirect_float (float_value st)
+    | 8 -> String (string_value st)
+    | 9 -> Blob (string_value st)
+    | 10 ->
+      let fixed, x = scalars st int64_value in
+      Ints (fixed, x)
+    | 11 ->
+      let fixed, x = scalars st int64_value in
+      Uints (fixed, x)
+    | 12 ->
+      let fixed, x = scalars st float_value in
+      Floats (fixed, x)
+    | 13 -> Bools (snd (scalars st bool))
+    | 14 -> Keys (array st ~max:4 name)
+    | 15 | 16 -> Vector (array st ~max:6 (fun st -> value st (depth - 1)))
+    | _ ->
+      let keys = List.sort_uniq String.compare (Array.to_list (array st ~max:6 name)) in
+      Map (Array.of_list (List.map (fun k -> k, value st (depth - 1)) keys))
+  ;;
+
+  let random st = value st 3
+
+  (* FNV-1a of [to_bytes document], the same on every backend. Not [Digest]:
+     js_of_ocaml's MD5 differs on big-endian hosts. *)
+  let document_digest = 0x35d76dd5l
+
+  let digest buf =
+    let h = ref 0x811c9dc5l in
+    Bytes.iter
+      (fun c -> h := Int32.mul (Int32.logxor !h (Int32.of_int (Char.code c))) 0x01000193l)
+      buf;
+    !h
+  ;;
+end
+
+let flex_failures () =
+  let check name value ?share_strings () =
+    match Flex.check value (Flex.to_bytes ?share_strings value) with
+    | () -> []
+    | exception e -> [ Printf.sprintf "flexbuffer %s: %s" name (Printexc.to_string e) ]
+  in
+  check "document" Flex.document ()
+  @ check "shared" Flex.shared ~share_strings:true ()
+  @ check "empty" Flex.empty ()
+  @ List.concat
+      (List.init count (fun i ->
+         check (Printf.sprintf "seed %d case %d" seed i) (Flex.random (make seed i)) ()))
+  @
+  if Flex.digest (Flex.to_bytes Flex.document) = Flex.document_digest
+  then []
+  else [ "flexbuffer document bytes differ" ]
+;;
+
 (* Returns a description of the first failing case of each property. *)
 let failures () =
   (* A rejected [finish] leaves its table open, so [next] then makes a new
@@ -546,7 +791,7 @@ let finish_view_failures (p : P.view P.t) =
        let (Rt.Root (buf, m)) = M.Monster.root ~size_prefixed ~off p view in
        check "read" (M.Monster.hp buf m = 7))
     [ false; true ];
-  List.rev !failed
+  List.rev !failed @ flex_failures ()
 ;;
 
 (* [compare_cstring], used for FlexBuffers keys, orders as [String.compare]. *)
@@ -610,5 +855,313 @@ let create_init_failures () =
     (match Rt.String.create b "s" with
      | _ -> true
      | exception Invalid_argument _ -> false);
+  List.rev !failed
+;;
+
+(* Every table has the entry points, not only the root one. *)
+let entry_point_failures () =
+  let module Rt = Monster_test.Rt in
+  let module Stat = M.Stat in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("entry points: " ^ what) :: !failed in
+  let b = Rt.Builder.create () in
+  List.iter
+    (fun size_prefixed ->
+       let build () =
+         let id = Rt.String.create b "stat" in
+         Stat.Builder.(start b |> add_id id |> add_val_ 7L |> finish)
+       in
+       let buf = Stat.finish_buf ~size_prefixed P.Bytes b (build ()) in
+       check "verify" (Result.is_ok (Stat.verify ~size_prefixed P.Bytes buf));
+       (* No identifier is written, so the root table's verifier refuses it. *)
+       check "identifier" (Result.is_error (M.Monster.verify ~size_prefixed P.Bytes buf));
+       (match Stat.root_verified ~size_prefixed P.Bytes buf with
+        | Ok (Rt.Root (buf, s)) -> check "read" (Stat.val_ buf s = 7L)
+        | Error _ -> check "root_verified" false);
+       let (Rt.Root (view, s)) = Stat.root ~size_prefixed P.Bytes buf in
+       check "root" (Rt.String.to_string view (Rt.Option.get (Stat.id view s)) = "stat");
+       let _, off, len = Stat.finish_view ~size_prefixed b (build ()) in
+       check "finish_view" (off >= 0 && len = Bytes.length buf))
+    [ false; true ];
+  check
+    "root identifier"
+    (M.Monster.identifier = Some "MONS" && M.Monster.extension = Some "mon");
+  List.rev !failed
+;;
+
+(* [uint] and [ulong] read as the unsigned values they are on the wire. *)
+let unsigned_failures () =
+  let module Rt = Monster_test.Rt in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("unsigned: " ^ what) :: !failed in
+  let rejects f =
+    match f () with
+    | exception Invalid_argument _ -> true
+    | _ -> false
+  in
+  let big = Rt.UInt.of_int64 0xFFFF_FFFFL in
+  let one = Rt.UInt.of_int 1 in
+  check "uint to_int64" (Rt.UInt.to_int64 big = 0xFFFF_FFFFL);
+  check "uint to_string" (Rt.UInt.to_string big = "4294967295");
+  check "uint compare" (Rt.UInt.compare big one > 0 && Rt.UInt.compare one one = 0);
+  (* [None] where [int] is too narrow for the value. *)
+  check
+    "uint to_int"
+    (Rt.UInt.to_int one = Some 1
+     &&
+     match Rt.UInt.to_int big with
+     | Some n -> Int64.of_int n = 0xFFFF_FFFFL
+     | None -> Int64.of_int max_int < 0xFFFF_FFFFL);
+  check "uint of_int" (rejects (fun () -> Rt.UInt.of_int (-1)));
+  check "uint of_int64" (rejects (fun () -> Rt.UInt.of_int64 0x1_0000_0000L));
+  let top = -1L in
+  check "ulong to_string" (Rt.ULong.to_string top = "18446744073709551615");
+  check "ulong compare" (Rt.ULong.compare top (Rt.ULong.of_int 1) > 0);
+  check
+    "ulong to_int"
+    (Rt.ULong.to_int top = None && Rt.ULong.to_int (Rt.ULong.of_int 7) = Some 7);
+  check "ulong of_int" (rejects (fun () -> Rt.ULong.of_int (-1)));
+  List.rev !failed
+;;
+
+let force_defaults_failures () =
+  let module Rt = Monster_test.Rt in
+  let module G = Flatbuffers.Runtime in
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("force_defaults: " ^ what) :: !failed in
+  (* [hp] and [testf3] given their defaults, the latter as -0.0. *)
+  let build force_defaults =
+    let b = Rt.Builder.create ~force_defaults () in
+    let name = Rt.String.create b "m" in
+    M.Monster.Builder.(
+      start b |> add_name name |> add_hp 100 |> add_testf3 (-0.) |> finish)
+    |> M.Monster.finish_buf P.Bytes b
+  in
+  let read force_defaults =
+    let buf = build force_defaults in
+    let (G.Root (view, m)) = G.get_root P.Bytes buf in
+    let (Rt.Root (b, o)) = M.Monster.root P.Bytes buf in
+    G.Short.read_table_opt view m 8, M.Monster.testf3 b o
+  in
+  let hp, testf3 = read true in
+  check "present" (hp = Some 100);
+  check "negative zero" (1. /. testf3 = neg_infinity);
+  let hp, testf3 = read false in
+  check "elided" (hp = None);
+  check "positive zero" (1. /. testf3 = infinity);
+  List.rev !failed
+;;
+
+(* [pack] of [default_obj], and [create] without arguments, build an empty
+   table; [create] with arguments builds what [pack] does. *)
+let default_obj_failures () =
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("default_obj: " ^ what) :: !failed in
+  let module S = Monster.MyGame.Sample in
+  let module St = Monster.Rt in
+  let finish force_defaults build =
+    let b = St.Builder.create ~force_defaults () in
+    S.Monster.finish_buf P.Bytes b (build b)
+  in
+  let empty b = S.Monster.Builder.(start b |> finish) in
+  let packed b = S.Monster.pack b (S.Monster.default_obj ()) in
+  let created b = S.Monster.create b in
+  check "pack" (finish false packed = finish false empty);
+  check "create" (finish false created = finish false empty);
+  check "create, all defaults written" (finish true created = finish true packed);
+  let obj : S.Monster.obj =
+    { (S.Monster.default_obj ()) with
+      hp = 7
+    ; name = Some "Orc"
+    ; inventory = "abc"
+    ; color = S.Color.red
+    ; equipped = `Weapon { name = Some "Axe"; damage = 5 }
+    }
+  in
+  let with_args b =
+    let name = St.String.create b "Orc" in
+    let inventory = St.UByte.Vector.create_of_string b "abc" in
+    let axe = St.String.create b "Axe" in
+    let weapon = S.Weapon.create ~name:axe ~damage:5 b in
+    S.Monster.create
+      ~hp:7
+      ~name
+      ~inventory
+      ~color:S.Color.red
+      ~equipped:(`Weapon weapon)
+      b
+  in
+  let unpack buf =
+    let (St.Root (b, m)) = S.Monster.root P.Bytes buf in
+    S.Monster.unpack b m
+  in
+  check "create with arguments" (unpack (finish false with_args) = obj);
+  (* Defaulted strings and vectors are left out like the others. *)
+  let module Md = More_defaults in
+  let module D = Md.MoreDefaults in
+  let finish build =
+    let b = Md.Rt.Builder.create () in
+    D.finish_buf P.Bytes b (build b)
+  in
+  check
+    "defaulted strings and vectors"
+    (finish (fun b -> D.pack b (D.default_obj ()))
+     = finish (fun b -> D.Builder.(start b |> finish)));
+  (* Required fields are arguments of [create] and are set by [default_obj]. *)
+  let module R = Rq.Root in
+  let module Rt = Required.Rt in
+  let b = Rt.Builder.create () in
+  let buf = R.pack b (R.default_obj ()) |> R.finish_buf P.Bytes b in
+  check "required" (Result.is_ok (R.verify P.Bytes buf));
+  let name = Rt.String.create b "" in
+  let item = Rq.Item.create b in
+  let nums = Rt.Int.Vector.create b [||] in
+  let many = R.Builder.create_many b [||] in
+  let any = `Item (Rq.Item.create b) in
+  let created = R.create ~name ~item ~pos:Int32.zero ~nums ~any ~many b in
+  let created = R.finish_buf P.Bytes b created in
+  check "required create" (Result.is_ok (R.verify P.Bytes created));
+  List.rev !failed
+;;
+
+(* Every value, and every combination of flags, round trips. *)
+let enum_failures () =
+  let failed = ref [] in
+  let check what ok = if not ok then failed := ("enum: " ^ what) :: !failed in
+  let named name all to_string of_string =
+    check name (List.for_all (fun v -> of_string (to_string v) = Some v) all);
+    check (name ^ " unknown") (of_string "nope" = None)
+  in
+  let flags name all empty union mem to_list of_list =
+    let combinations =
+      List.fold_left (fun sets flag -> sets @ List.map (union flag) sets) [ empty ] all
+    in
+    check (name ^ " lists") (List.for_all (fun x -> of_list (to_list x) = x) combinations);
+    check
+      (name ^ " members")
+      (List.for_all (fun f -> mem f (of_list all) && not (mem f empty)) all);
+    check (name ^ " count") (List.length combinations = 1 lsl List.length all)
+  in
+  let module E = Enums.Enums in
+  let module F = E.Flags in
+  named "uint flags" F.all F.to_string F.of_string;
+  flags "uint flags" F.all F.empty F.union F.mem F.to_list F.of_list;
+  check "top bit" (F.to_string F.high = "high" && F.of_string "high" = Some F.high);
+  check "both" (F.to_list (F.union F.high F.low) = [ F.low; F.high ]);
+  let module S = E.Scope in
+  named "renamed" S.all S.to_string S.of_string;
+  check "renamed values" (S.all = [ S.all_; S.of_string_ ]);
+  let module P = E.Perm in
+  named "renamed flags" P.all P.to_string P.of_string;
+  flags "renamed flags" P.all P.empty P.union P.mem P.to_list P.of_list;
+  check
+    "renamed flag values"
+    (P.all = [ P.empty_; P.union_; P.mem_; P.to_list_; P.of_list_ ]);
+  check "union tags" (E.Item.all = [ E.Item.none; E.Item.all_ ]);
+  let module Me = M.Color in
+  named "color" Me.all Me.to_string Me.of_string;
+  flags "color" Me.all Me.empty Me.union Me.mem Me.to_list Me.of_list;
+  let module L = M.LongEnum in
+  named "long flags" L.all L.to_string L.of_string;
+  flags "long flags" L.all L.empty L.union L.mem L.to_list L.of_list;
+  named "race" M.Race.all M.Race.to_string M.Race.of_string;
+  List.rev !failed
+;;
+
+(* The checks of the generated API shared by every backend. *)
+let api_failures () =
+  entry_point_failures ()
+  @ unsigned_failures ()
+  @ force_defaults_failures ()
+  @ default_obj_failures ()
+  @ enum_failures ()
+;;
+
+(* In-place writes on a writable backing. [TypeAliases] has every scalar type. *)
+let mutation_failures name (type b) (w : b P.Mutable.t) (of_bytes : bytes -> b) =
+  let module T = M.TypeAliases in
+  let module Rt = Monster_test.Rt in
+  let p = P.Mutable.reader w in
+  let contents buf = P.get_string p buf ~off:0 ~len:(P.length p buf) in
+  let failed = ref [] in
+  let check what ok =
+    if not ok then failed := Printf.sprintf "mutate, %s: %s" name what :: !failed
+  in
+  let build ~force_defaults size_prefixed =
+    let b = Rt.Builder.create ~force_defaults () in
+    let t = T.create b in
+    of_bytes (T.finish_buf ~size_prefixed P.Bytes b t)
+  in
+  let expected : T.obj =
+    { i8 = -128
+    ; u8 = '\xfe'
+    ; i16 = -2
+    ; u16 = 65535
+    ; i32 = Int32.min_int
+    ; u32 = -2l
+    ; i64 = Int64.min_int
+    ; u64 = -3L
+    ; f32 = -0.
+    ; f64 = 0.1
+    ; v8 = [||]
+    ; vf64 = [||]
+    }
+  in
+  let write (type c) (m : c Rt.mut) (t : (c, T.t) Rt.fb) =
+    T.Mutate.
+      [ i8 m t expected.i8
+      ; u8 m t expected.u8
+      ; i16 m t expected.i16
+      ; u16 m t expected.u16
+      ; i32 m t expected.i32
+      ; u32 m t expected.u32
+      ; i64 m t expected.i64
+      ; u64 m t expected.u64
+      ; f32 m t expected.f32
+      ; f64 m t expected.f64
+      ]
+  in
+  List.iter
+    (fun size_prefixed ->
+       let buf = build ~force_defaults:true size_prefixed in
+       let (Rt.Mut_root (m, t)) = T.root_mut ~size_prefixed w buf in
+       check "stored fields are written" (List.for_all Fun.id (write m t));
+       let actual = T.unpack (Rt.read_only m) t in
+       check "values read back" (compare actual expected = 0);
+       check "sign of zero" (1. /. actual.f32 < 0.);
+       check "verify" (Result.is_ok (T.verify ~size_prefixed p buf));
+       let buf = build ~force_defaults:false size_prefixed in
+       let before = contents buf in
+       let (Rt.Mut_root (m, t)) = T.root_mut ~size_prefixed w buf in
+       check "absent fields are refused" (not (List.exists Fun.id (write m t)));
+       check "a refused write changes nothing" (contents buf = before))
+    [ false; true ];
+  (* Structs, including one inside another. *)
+  let b = Rt.Builder.create () in
+  let name_ = Rt.String.create b "n" in
+  let pos = 1., 2., 3., 4., M.Color.red, (5, 6) in
+  let monster = M.Monster.create b ~name:name_ ~pos ~hp:1 in
+  let buf = of_bytes (M.Monster.finish_buf P.Bytes b monster) in
+  let (Rt.Mut_root (m, root)) = M.Monster.root_mut w buf in
+  let view = Rt.read_only m in
+  let pos = Rt.Option.get (M.Monster.pos view root) in
+  M.Vec3.Mutate.x m pos (-1.5);
+  M.Vec3.Mutate.test1 m pos 2.5;
+  M.Vec3.Mutate.test2 m pos M.Color.blue;
+  M.Test.Mutate.b m (M.Vec3.test3 view pos) (-7);
+  check "table field" (M.Monster.Mutate.hp m root (-300));
+  check "enum field, absent" (not (M.Monster.Mutate.color m root M.Color.red));
+  let obj = M.Monster.unpack view root in
+  let expected : M.Vec3.obj =
+    { x = -1.5
+    ; y = 2.
+    ; z = 3.
+    ; test1 = 2.5
+    ; test2 = M.Color.blue
+    ; test3 = { a = 5; b = -7 }
+    }
+  in
+  check "struct fields" (obj.pos = Some expected);
+  check "hp" (obj.hp = -300);
   List.rev !failed
 ;;

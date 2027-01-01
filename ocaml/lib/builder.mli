@@ -14,8 +14,12 @@ type offset
 type t
 
 (** [create ~init_capacity ()] creates an idle builder. The capacity is a hint;
-    it grows automatically and is retained when the builder is reused. *)
-val create : ?init_capacity:int -> unit -> t
+    it grows automatically and is retained when the builder is reused.
+
+    With [force_defaults] a scalar equal to its default is written like any
+    other value, which also keeps the sign of a [-0.0] given for a [0.0]
+    default. *)
+val create : ?init_capacity:int -> ?force_defaults:bool -> unit -> t
 
 (** Clear an idle builder for reuse. Raises [Invalid_argument] if a table or
     vector is open. The backing buffer is retained. *)
@@ -76,7 +80,7 @@ val finish_view
 (** Add scalar, reference, union, and inline-struct fields to the open table.
     Field IDs must be within the count passed to {!start_table}. References must
     identify objects already built by the same builder. A scalar equal to its
-    default is omitted. Struct writers may only write within the reserved
+    default is omitted unless the builder was created with [force_defaults]. Struct writers may only write within the reserved
     [size]-byte region and should use {!Unsafe.set_scalar} and
     {!Unsafe.set_padding}. All misuse is reported with [Invalid_argument]. *)
 val push_slot_scalar : 'a Primitives.ty -> int -> 'a -> t -> t

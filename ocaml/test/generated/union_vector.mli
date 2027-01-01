@@ -25,8 +25,15 @@ module rec UnionVector : sig
       y : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : obj -> t
+
+    (** Overwrite a field in place. *)
+    module Mutate : sig
+      val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
+      val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
+    end
   end
 
   (* Table UnionVector.Spell (//union_vector.fbs) *)
@@ -36,6 +43,13 @@ module rec UnionVector : sig
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
 
@@ -47,10 +61,13 @@ module rec UnionVector : sig
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : ?name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -63,6 +80,13 @@ module rec UnionVector : sig
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+
     val damage : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
 
     module Builder : sig
@@ -73,12 +97,21 @@ module rec UnionVector : sig
       val add_damage : Rt.Int.t -> t -> t
     end
 
+    val create : ?damage:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       damage : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val damage : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end
 
   (* Union UnionVector.Item (//union_vector.fbs) *)
@@ -93,6 +126,12 @@ module rec UnionVector : sig
 
     val of_underlying : Rt.UType.t -> t
     val to_string : t -> string
+
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
 
     type obj = [
       | `None_
@@ -124,6 +163,7 @@ module rec UnionVector : sig
     val identifier : string option
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -159,12 +199,15 @@ module rec UnionVector : sig
       val add_featured_point : Point.t Rt.wip -> t -> t
     end
 
+    val create : ?items:Builder.items_prepared -> required_items:Builder.required_items_prepared -> ?featured:Item.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       items : Item.obj array;
       required_items : Item.obj array;
       featured : Item.obj;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end

@@ -1101,7 +1101,7 @@ let test_more_defaults_empty () =
     check_eq "ints length" ~expected:0 (Array.length obj.ints);
     check_eq "floats length" ~expected:0 (Array.length obj.floats);
     check_eq "empty_string" ~expected:"" obj.empty_string;
-    check_eq "some_string" ~expected:"" obj.some_string;
+    check_eq "some_string" ~expected:"some" obj.some_string;
     check_eq "abcs length" ~expected:0 (Array.length obj.abcs);
     check_eq "bools length" ~expected:0 (Array.length obj.bools)
   in
@@ -1581,7 +1581,10 @@ let () =
       (Random_objects.failures ()
        @ Random_objects.compare_failures "bytes" Primitives.Bytes Fun.id
        @ Random_objects.compare_failures "dataview" Primitives.JsDataView to_dv
+       @ Random_objects.mutation_failures "bytes" Primitives.Mutable.Bytes Fun.id
+       @ Random_objects.mutation_failures "dataview" Primitives.Mutable.JsDataView to_dv
        @ Random_objects.create_init_failures ()
+       @ Random_objects.api_failures ()
        @ Random_objects.finish_view_failures Primitives.JsDataView
        @ Random_objects.nested_failures "bytes" Primitives.Bytes Fun.id
        @ Random_objects.nested_failures "dataview" Primitives.JsDataView to_dv

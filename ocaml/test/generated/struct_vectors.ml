@@ -36,6 +36,7 @@ module Verify = struct
          )
 end
 
+module Gen__ = struct
 (* Struct Triple (//struct_vectors.fbs) *)
 module rec Triple : sig
   type t = (Rt.Short.t * Rt.Short.t * Rt.Short.t)
@@ -54,8 +55,16 @@ module rec Triple : sig
     c : Rt.Short.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
+
+  (** Overwrite a field in place. *)
+  module Mutate : sig
+    val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
+    val b : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
+    val c : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> unit
+  end
 end = struct
   type t = (Rt.Short.t * Rt.Short.t * Rt.Short.t)
 
@@ -73,6 +82,11 @@ end = struct
     c : Rt.Short.t;
   }
 
+  let default_obj () : obj = {
+    a = Rt.Short.of_default 0L;
+    b = Rt.Short.of_default 0L;
+    c = Rt.Short.of_default 0L;
+  }
   let unpack b__ s__ : obj = {
     a = a b__ s__;
     b = b b__ s__;
@@ -80,6 +94,12 @@ end = struct
   }
 
   let pack (obj : obj) = (obj.a, obj.b, obj.c)
+
+  module Mutate = struct
+    let[@inline] a m o v = Rt.set_struct_field Flatbuffers.Primitives.TShort m o 0 v
+    let[@inline] b m o v = Rt.set_struct_field Flatbuffers.Primitives.TShort m o 2 v
+    let[@inline] c m o v = Rt.set_struct_field Flatbuffers.Primitives.TShort m o 4 v
+  end
 end
 
 (* Struct Vec3 (//struct_vectors.fbs) *)
@@ -100,8 +120,16 @@ and Vec3 : sig
     z : Rt.Float.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
+
+  (** Overwrite a field in place. *)
+  module Mutate : sig
+    val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+    val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+    val z : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+  end
 end = struct
   type t = (Rt.Float.t * Rt.Float.t * Rt.Float.t)
 
@@ -119,6 +147,11 @@ end = struct
     z : Rt.Float.t;
   }
 
+  let default_obj () : obj = {
+    x = Rt.Float.of_default 0.0;
+    y = Rt.Float.of_default 0.0;
+    z = Rt.Float.of_default 0.0;
+  }
   let unpack b__ s__ : obj = {
     x = x b__ s__;
     y = y b__ s__;
@@ -126,6 +159,12 @@ end = struct
   }
 
   let pack (obj : obj) = (obj.x, obj.y, obj.z)
+
+  module Mutate = struct
+    let[@inline] x m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 0 v
+    let[@inline] y m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 4 v
+    let[@inline] z m o v = Rt.set_struct_field Flatbuffers.Primitives.TFloat m o 8 v
+  end
 end
 
 (* Table Root (//struct_vectors.fbs) *)
@@ -136,9 +175,8 @@ and Root : sig
 
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-  val extension : string option
-  val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -160,6 +198,8 @@ and Root : sig
     val add_vecs64 : Vec3.Vector64.t Rt.wip -> t -> t
   end
 
+  val create : ?d:Rt.Double.t -> ?triples:Triple.Vector.t Rt.wip -> ?vecs:Vec3.Vector.t Rt.wip -> ?vecs64:Vec3.Vector64.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     d : Rt.Double.t;
     triples : Triple.obj array;
@@ -167,8 +207,15 @@ and Root : sig
     vecs64 : Vec3.obj array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+  (** Overwrite a field in place, or return [false] if the table does not
+      store it. *)
+  module Mutate : sig
+    val d : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+  end
 end = struct
   type t
 
@@ -176,17 +223,16 @@ end = struct
 
   module Vector64 = Rt.Ref64.Vector
 
-  let extension = None
-  let identifier = None
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
   let verify ?options ?size_prefixed ?off p b =
-    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root___0
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_root___0
   let root_verified ?options ?size_prefixed ?off p b =
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
   let[@inline] d b o = Rt.Double.(read_table_default b o 4 ~default:(of_default 0.0))
   let[@inline] triples b o = Rt.Ref.read_table_opt b o 6
@@ -204,6 +250,14 @@ end = struct
     let add_vecs64 = Rt.Ref64.push_slot 3
   end
 
+  let create ?(d = Rt.Double.of_default 0.0) ?triples ?vecs ?vecs64 b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_d d t__ in
+    let t__ = match triples with None -> t__ | Some v__ -> Builder.add_triples v__ t__ in
+    let t__ = match vecs with None -> t__ | Some v__ -> Builder.add_vecs v__ t__ in
+    let t__ = match vecs64 with None -> t__ | Some v__ -> Builder.add_vecs64 v__ t__ in
+    Builder.finish t__
+
   type obj = {
     d : Rt.Double.t;
     triples : Triple.obj array;
@@ -211,6 +265,12 @@ end = struct
     vecs64 : Vec3.obj array;
   }
 
+  let default_obj () : obj = {
+    d = Rt.Double.of_default 0.0;
+    triples = [||];
+    vecs = [||];
+    vecs64 = [||];
+  }
   let unpack b__ o__ : obj = {
     d = d b__ o__;
     triples = Rt.Option.fold ~none:[||] ~some:(fun v -> Array.map (fun x -> Triple.unpack b__ x) (Triple.Vector.to_array b__ v)) (triples b__ o__);
@@ -228,4 +288,17 @@ end = struct
     let t = match vecs' with None -> t | Some off -> Builder.add_vecs off t in
     let t = match vecs64' with None -> t | Some off -> Builder.add_vecs64 off t in
     Builder.finish t
+
+  module Mutate = struct
+    let[@inline] d m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 4 v
+  end
 end
+end
+
+module Root = struct
+  include Gen__.Root
+  let extension = None
+  let identifier = None
+end
+module Triple = Gen__.Triple
+module Vec3 = Gen__.Vec3

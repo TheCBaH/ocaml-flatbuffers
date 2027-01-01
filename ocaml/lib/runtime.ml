@@ -84,6 +84,22 @@ type ('b, 't) fbopt = Read.offset
 type 'a wip = Builder.offset
 type 't root = Root : 'b buf * ('b, 't) fb -> 't root
 
+type 'b mut = Mut : 'a Primitives.Mutable.t * 'a * 'b buf -> 'b mut
+type 't mut_root = Mut_root : 'b mut * ('b, 't) fb -> 't mut_root
+
+let read_only (Mut (_, _, buf)) = buf
+
+let set_table_field ty (Mut (w, b, _)) table voff x =
+  let pos = Read.get_indirect (Primitives.Mutable.reader w) b table voff in
+  pos >= 0
+  && (Primitives.Mutable.set_scalar ty w b pos x;
+      true)
+;;
+
+let set_struct_field ty (Mut (w, b, _)) pos off x =
+  Primitives.Mutable.set_scalar ty w b (pos + off) x
+;;
+
 module type VectorS = sig
   type t
   type 'b elt
@@ -256,11 +272,41 @@ end
 SCALAR(Short, short, int64, 2)
 SCALAR(UShort, ushort, int64, 2)
 SCALAR(Int, int, int64, 4)
-SCALAR(UInt, uint, int64, 4)
+module Signed = struct
+  SCALAR(UInt, uint, int64, 4)
+  SCALAR(ULong, ulong, int64, 8)
+end
 SCALAR(Long, long, int64, 8)
-SCALAR(ULong, ulong, int64, 8)
 SCALAR(Float, float, float, 4)
 SCALAR(Double, double, float, 8)
+
+module UInt = struct
+  include Signed.UInt
+
+  let of_int64 x =
+    if Int64.unsigned_compare x 0xFFFF_FFFFL > 0 then invalid_arg "UInt.of_int64";
+    Int64.to_int32 x
+  ;;
+
+  let of_int x = of_int64 (Int64.of_int x)
+  let to_int = Int32.unsigned_to_int
+  let to_int64 x = Int64.logand (Int64.of_int32 x) 0xFFFF_FFFFL
+  let compare = Int32.unsigned_compare
+  let to_string x = Printf.sprintf "%lu" x
+end
+
+module ULong = struct
+  include Signed.ULong
+
+  let of_int x =
+    if x < 0 then invalid_arg "ULong.of_int";
+    Int64.of_int x
+  ;;
+
+  let to_int = Int64.unsigned_to_int
+  let compare = Int64.unsigned_compare
+  let to_string x = Printf.sprintf "%Lu" x
+end
 
 let blit_checked vt b ~off ~length ~src_off dst ~dst_off ~len =
   if src_off < 0 || len < 0 || src_off > length - len
@@ -398,6 +444,13 @@ let[@inline] get_root ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (
   let start = off + if size_prefixed then 4 else 0 in
   let buf = Buf (vt_of t, b) in
   Root (buf, Read.get_val TRef t b start)
+;;
+
+let get_mut_root ?off ?size_prefixed w b =
+  let (Root (buf, root)) =
+    get_root ?off ?size_prefixed (Primitives.Mutable.reader w) b
+  in
+  Mut_root (Mut (w, b, buf), root)
 ;;
 
 let get_identifier ?(off = 0) ?(size_prefixed = false) (t: 'b Primitives.t) (b: 'b) =

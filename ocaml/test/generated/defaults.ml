@@ -32,9 +32,16 @@ module Verify = struct
          && V.field_inline v ~name:"d_nan" ~voff:34 ~required:false ~size:8 ~align:8
          && V.field_inline v ~name:"d_inf" ~voff:36 ~required:false ~size:8 ~align:8
          && V.field_inline v ~name:"d_neg_inf" ~voff:38 ~required:false ~size:8 ~align:8
+         && V.field_string v ~name:"s_word" ~voff:40 ~required:false ~off64:false
+         && V.field_string v ~name:"s_escapes" ~voff:42 ~required:false ~off64:false
+         && V.field_string v ~name:"s_null" ~voff:44 ~required:false ~off64:false
+         && V.field_string v ~name:"s_zero" ~voff:46 ~required:false ~off64:false
+         && V.field_string v ~name:"s_empty" ~voff:48 ~required:false ~off64:false
+         && V.field_string v ~name:"s_none" ~voff:50 ~required:false ~off64:false
          )
 end
 
+module Gen__ = struct
 (* Table Defaults (//defaults.fbs) *)
 module rec Defaults : sig
   type t
@@ -43,9 +50,8 @@ module rec Defaults : sig
 
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-  val extension : string option
-  val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -69,6 +75,32 @@ module rec Defaults : sig
   val d_nan : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
   val d_inf : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
   val d_neg_inf : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
+  val s_word : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_word], or the schema's default when absent. *)
+  val s_word_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_escapes : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_escapes], or the schema's default when absent. *)
+  val s_escapes_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_null : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_null], or the schema's default when absent. *)
+  val s_null_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_zero : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_zero], or the schema's default when absent. *)
+  val s_zero_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_empty : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_empty], or the schema's default when absent. *)
+  val s_empty_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_none : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
 
   module Builder : sig
     type t
@@ -93,7 +125,15 @@ module rec Defaults : sig
     val add_d_nan : Rt.Double.t -> t -> t
     val add_d_inf : Rt.Double.t -> t -> t
     val add_d_neg_inf : Rt.Double.t -> t -> t
+    val add_s_word : Rt.String.t Rt.wip -> t -> t
+    val add_s_escapes : Rt.String.t Rt.wip -> t -> t
+    val add_s_null : Rt.String.t Rt.wip -> t -> t
+    val add_s_zero : Rt.String.t Rt.wip -> t -> t
+    val add_s_empty : Rt.String.t Rt.wip -> t -> t
+    val add_s_none : Rt.String.t Rt.wip -> t -> t
   end
+
+  val create : ?f_zero:Rt.Float.t -> ?f_integral:Rt.Float.t -> ?f_small:Rt.Float.t -> ?f_tenth:Rt.Float.t -> ?f_large:Rt.Float.t -> ?f_nan:Rt.Float.t -> ?f_inf:Rt.Float.t -> ?f_neg_inf:Rt.Float.t -> ?d_zero:Rt.Double.t -> ?d_integral:Rt.Double.t -> ?d_small:Rt.Double.t -> ?d_tenth:Rt.Double.t -> ?d_full:Rt.Double.t -> ?d_large:Rt.Double.t -> ?d_huge:Rt.Double.t -> ?d_nan:Rt.Double.t -> ?d_inf:Rt.Double.t -> ?d_neg_inf:Rt.Double.t -> ?s_word:Rt.String.t Rt.wip -> ?s_escapes:Rt.String.t Rt.wip -> ?s_null:Rt.String.t Rt.wip -> ?s_zero:Rt.String.t Rt.wip -> ?s_empty:Rt.String.t Rt.wip -> ?s_none:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
 
   type obj = {
     f_zero : Rt.Float.t;
@@ -114,10 +154,40 @@ module rec Defaults : sig
     d_nan : Rt.Double.t;
     d_inf : Rt.Double.t;
     d_neg_inf : Rt.Double.t;
+    s_word : string;
+    s_escapes : string;
+    s_null : string;
+    s_zero : string;
+    s_empty : string;
+    s_none : string option;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+  (** Overwrite a field in place, or return [false] if the table does not
+      store it. *)
+  module Mutate : sig
+    val f_zero : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_integral : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_small : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_tenth : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_large : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_nan : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_neg_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val d_zero : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_integral : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_small : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_tenth : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_full : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_large : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_huge : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_nan : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_neg_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+  end
 end = struct
   type t
 
@@ -125,17 +195,16 @@ end = struct
 
   module Vector64 = Rt.Ref64.Vector
 
-  let extension = None
-  let identifier = None
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
   let verify ?options ?size_prefixed ?off p b =
-    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_defaults__0
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_defaults__0
   let root_verified ?options ?size_prefixed ?off p b =
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
   let[@inline] f_zero b o = Rt.Float.(read_table_default b o 4 ~default:(of_default 0.0))
   let[@inline] f_integral b o = Rt.Float.(read_table_default b o 6 ~default:(of_default (-3.0)))
@@ -155,11 +224,27 @@ end = struct
   let[@inline] d_nan b o = Rt.Double.(read_table_default b o 34 ~default:(of_default nan))
   let[@inline] d_inf b o = Rt.Double.(read_table_default b o 36 ~default:(of_default infinity))
   let[@inline] d_neg_inf b o = Rt.Double.(read_table_default b o 38 ~default:(of_default neg_infinity))
+  let[@inline] s_word b o = Rt.Ref.read_table_opt b o 40
+  let[@inline] s_word_or_default b__ o__ =
+    Rt.Option.fold ~none:"some" ~some:(fun v__ -> Rt.String.to_string b__ v__) (s_word b__ o__)
+  let[@inline] s_escapes b o = Rt.Ref.read_table_opt b o 42
+  let[@inline] s_escapes_or_default b__ o__ =
+    Rt.Option.fold ~none:"q\"uo\\te\010\009\195\169A (* *)" ~some:(fun v__ -> Rt.String.to_string b__ v__) (s_escapes b__ o__)
+  let[@inline] s_null b o = Rt.Ref.read_table_opt b o 44
+  let[@inline] s_null_or_default b__ o__ =
+    Rt.Option.fold ~none:"null" ~some:(fun v__ -> Rt.String.to_string b__ v__) (s_null b__ o__)
+  let[@inline] s_zero b o = Rt.Ref.read_table_opt b o 46
+  let[@inline] s_zero_or_default b__ o__ =
+    Rt.Option.fold ~none:"0" ~some:(fun v__ -> Rt.String.to_string b__ v__) (s_zero b__ o__)
+  let[@inline] s_empty b o = Rt.Ref.read_table_opt b o 48
+  let[@inline] s_empty_or_default b__ o__ =
+    Rt.Option.fold ~none:"" ~some:(fun v__ -> Rt.String.to_string b__ v__) (s_empty b__ o__)
+  let[@inline] s_none b o = Rt.Ref.read_table_opt b o 50
 
   module Builder = struct
     type t = Rt.Builder.t
 
-    let start b = Rt.Builder.start_table b ~n_fields:18
+    let start b = Rt.Builder.start_table b ~n_fields:24
     let finish b = Rt.Builder.end_table b
     let add_f_zero = Rt.Float.(push_slot_default 0 ~default:(of_default 0.0))
     let add_f_integral = Rt.Float.(push_slot_default 1 ~default:(of_default (-3.0)))
@@ -179,7 +264,41 @@ end = struct
     let add_d_nan = Rt.Double.(push_slot_default 15 ~default:(of_default nan))
     let add_d_inf = Rt.Double.(push_slot_default 16 ~default:(of_default infinity))
     let add_d_neg_inf = Rt.Double.(push_slot_default 17 ~default:(of_default neg_infinity))
+    let add_s_word = Rt.Ref.push_slot 18
+    let add_s_escapes = Rt.Ref.push_slot 19
+    let add_s_null = Rt.Ref.push_slot 20
+    let add_s_zero = Rt.Ref.push_slot 21
+    let add_s_empty = Rt.Ref.push_slot 22
+    let add_s_none = Rt.Ref.push_slot 23
   end
+
+  let create ?(f_zero = Rt.Float.of_default 0.0) ?(f_integral = Rt.Float.of_default (-3.0)) ?(f_small = Rt.Float.of_default 9.99999993922529e-09) ?(f_tenth = Rt.Float.of_default 0.10000000149011612) ?(f_large = Rt.Float.of_default 1234567.875) ?(f_nan = Rt.Float.of_default Stdlib.nan) ?(f_inf = Rt.Float.of_default Stdlib.infinity) ?(f_neg_inf = Rt.Float.of_default Stdlib.neg_infinity) ?(d_zero = Rt.Double.of_default 0.0) ?(d_integral = Rt.Double.of_default 5.0) ?(d_small = Rt.Double.of_default 1e-08) ?(d_tenth = Rt.Double.of_default 0.1) ?(d_full = Rt.Double.of_default 3.141592653589793) ?(d_large = Rt.Double.of_default 1234567.891) ?(d_huge = Rt.Double.of_default (-1e+300)) ?(d_nan = Rt.Double.of_default Stdlib.nan) ?(d_inf = Rt.Double.of_default Stdlib.infinity) ?(d_neg_inf = Rt.Double.of_default Stdlib.neg_infinity) ?s_word ?s_escapes ?s_null ?s_zero ?s_empty ?s_none b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_f_zero f_zero t__ in
+    let t__ = Builder.add_f_integral f_integral t__ in
+    let t__ = Builder.add_f_small f_small t__ in
+    let t__ = Builder.add_f_tenth f_tenth t__ in
+    let t__ = Builder.add_f_large f_large t__ in
+    let t__ = Builder.add_f_nan f_nan t__ in
+    let t__ = Builder.add_f_inf f_inf t__ in
+    let t__ = Builder.add_f_neg_inf f_neg_inf t__ in
+    let t__ = Builder.add_d_zero d_zero t__ in
+    let t__ = Builder.add_d_integral d_integral t__ in
+    let t__ = Builder.add_d_small d_small t__ in
+    let t__ = Builder.add_d_tenth d_tenth t__ in
+    let t__ = Builder.add_d_full d_full t__ in
+    let t__ = Builder.add_d_large d_large t__ in
+    let t__ = Builder.add_d_huge d_huge t__ in
+    let t__ = Builder.add_d_nan d_nan t__ in
+    let t__ = Builder.add_d_inf d_inf t__ in
+    let t__ = Builder.add_d_neg_inf d_neg_inf t__ in
+    let t__ = match s_word with None -> t__ | Some v__ -> Builder.add_s_word v__ t__ in
+    let t__ = match s_escapes with None -> t__ | Some v__ -> Builder.add_s_escapes v__ t__ in
+    let t__ = match s_null with None -> t__ | Some v__ -> Builder.add_s_null v__ t__ in
+    let t__ = match s_zero with None -> t__ | Some v__ -> Builder.add_s_zero v__ t__ in
+    let t__ = match s_empty with None -> t__ | Some v__ -> Builder.add_s_empty v__ t__ in
+    let t__ = match s_none with None -> t__ | Some v__ -> Builder.add_s_none v__ t__ in
+    Builder.finish t__
 
   type obj = {
     f_zero : Rt.Float.t;
@@ -200,8 +319,40 @@ end = struct
     d_nan : Rt.Double.t;
     d_inf : Rt.Double.t;
     d_neg_inf : Rt.Double.t;
+    s_word : string;
+    s_escapes : string;
+    s_null : string;
+    s_zero : string;
+    s_empty : string;
+    s_none : string option;
   }
 
+  let default_obj () : obj = {
+    f_zero = Rt.Float.of_default 0.0;
+    f_integral = Rt.Float.of_default (-3.0);
+    f_small = Rt.Float.of_default 9.99999993922529e-09;
+    f_tenth = Rt.Float.of_default 0.10000000149011612;
+    f_large = Rt.Float.of_default 1234567.875;
+    f_nan = Rt.Float.of_default nan;
+    f_inf = Rt.Float.of_default infinity;
+    f_neg_inf = Rt.Float.of_default neg_infinity;
+    d_zero = Rt.Double.of_default 0.0;
+    d_integral = Rt.Double.of_default 5.0;
+    d_small = Rt.Double.of_default 1e-08;
+    d_tenth = Rt.Double.of_default 0.1;
+    d_full = Rt.Double.of_default 3.141592653589793;
+    d_large = Rt.Double.of_default 1234567.891;
+    d_huge = Rt.Double.of_default (-1e+300);
+    d_nan = Rt.Double.of_default nan;
+    d_inf = Rt.Double.of_default infinity;
+    d_neg_inf = Rt.Double.of_default neg_infinity;
+    s_word = "some";
+    s_escapes = "q\"uo\\te\010\009\195\169A (* *)";
+    s_null = "null";
+    s_zero = "0";
+    s_empty = "";
+    s_none = None;
+  }
   let unpack b__ o__ : obj = {
     f_zero = f_zero b__ o__;
     f_integral = f_integral b__ o__;
@@ -221,9 +372,21 @@ end = struct
     d_nan = d_nan b__ o__;
     d_inf = d_inf b__ o__;
     d_neg_inf = d_neg_inf b__ o__;
+    s_word = Rt.Option.fold ~none:"some" ~some:(fun s -> Rt.String.to_string b__ s) (s_word b__ o__);
+    s_escapes = Rt.Option.fold ~none:"q\"uo\\te\010\009\195\169A (* *)" ~some:(fun s -> Rt.String.to_string b__ s) (s_escapes b__ o__);
+    s_null = Rt.Option.fold ~none:"null" ~some:(fun s -> Rt.String.to_string b__ s) (s_null b__ o__);
+    s_zero = Rt.Option.fold ~none:"0" ~some:(fun s -> Rt.String.to_string b__ s) (s_zero b__ o__);
+    s_empty = Rt.Option.fold ~none:"" ~some:(fun s -> Rt.String.to_string b__ s) (s_empty b__ o__);
+    s_none = Rt.Option.fold ~none:None ~some:(fun s -> Some (Rt.String.to_string b__ s)) (s_none b__ o__);
   }
 
   let pack b__ (obj : obj) =
+    let s_word' = if obj.s_word = "some" then None else Some (Rt.String.create b__ obj.s_word) in
+    let s_escapes' = if obj.s_escapes = "q\"uo\\te\010\009\195\169A (* *)" then None else Some (Rt.String.create b__ obj.s_escapes) in
+    let s_null' = if obj.s_null = "null" then None else Some (Rt.String.create b__ obj.s_null) in
+    let s_zero' = if obj.s_zero = "0" then None else Some (Rt.String.create b__ obj.s_zero) in
+    let s_empty' = if obj.s_empty = "" then None else Some (Rt.String.create b__ obj.s_empty) in
+    let s_none' = Option.map (fun s -> Rt.String.create b__ s) obj.s_none in
     let t = Builder.start b__ in
     let t = Builder.add_f_zero obj.f_zero t in
     let t = Builder.add_f_integral obj.f_integral t in
@@ -243,5 +406,39 @@ end = struct
     let t = Builder.add_d_nan obj.d_nan t in
     let t = Builder.add_d_inf obj.d_inf t in
     let t = Builder.add_d_neg_inf obj.d_neg_inf t in
+    let t = match s_word' with None -> t | Some off -> Builder.add_s_word off t in
+    let t = match s_escapes' with None -> t | Some off -> Builder.add_s_escapes off t in
+    let t = match s_null' with None -> t | Some off -> Builder.add_s_null off t in
+    let t = match s_zero' with None -> t | Some off -> Builder.add_s_zero off t in
+    let t = match s_empty' with None -> t | Some off -> Builder.add_s_empty off t in
+    let t = match s_none' with None -> t | Some off -> Builder.add_s_none off t in
     Builder.finish t
+
+  module Mutate = struct
+    let[@inline] f_zero m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 4 v
+    let[@inline] f_integral m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 6 v
+    let[@inline] f_small m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 8 v
+    let[@inline] f_tenth m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 10 v
+    let[@inline] f_large m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 12 v
+    let[@inline] f_nan m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 14 v
+    let[@inline] f_inf m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 16 v
+    let[@inline] f_neg_inf m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 18 v
+    let[@inline] d_zero m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 20 v
+    let[@inline] d_integral m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 22 v
+    let[@inline] d_small m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 24 v
+    let[@inline] d_tenth m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 26 v
+    let[@inline] d_full m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 28 v
+    let[@inline] d_large m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 30 v
+    let[@inline] d_huge m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 32 v
+    let[@inline] d_nan m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 34 v
+    let[@inline] d_inf m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 36 v
+    let[@inline] d_neg_inf m o v = Rt.set_table_field Flatbuffers.Primitives.TDouble m o 38 v
+  end
+end
+end
+
+module Defaults = struct
+  include Gen__.Defaults
+  let extension = None
+  let identifier = None
 end

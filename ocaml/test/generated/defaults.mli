@@ -17,6 +17,7 @@ module rec Defaults : sig
   val extension : string option
   val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -40,6 +41,32 @@ module rec Defaults : sig
   val d_nan : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
   val d_inf : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
   val d_neg_inf : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Double.t
+  val s_word : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_word], or the schema's default when absent. *)
+  val s_word_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_escapes : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_escapes], or the schema's default when absent. *)
+  val s_escapes_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_null : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_null], or the schema's default when absent. *)
+  val s_null_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_zero : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_zero], or the schema's default when absent. *)
+  val s_zero_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_empty : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [s_empty], or the schema's default when absent. *)
+  val s_empty_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
+  val s_none : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
 
   module Builder : sig
     type t
@@ -64,7 +91,15 @@ module rec Defaults : sig
     val add_d_nan : Rt.Double.t -> t -> t
     val add_d_inf : Rt.Double.t -> t -> t
     val add_d_neg_inf : Rt.Double.t -> t -> t
+    val add_s_word : Rt.String.t Rt.wip -> t -> t
+    val add_s_escapes : Rt.String.t Rt.wip -> t -> t
+    val add_s_null : Rt.String.t Rt.wip -> t -> t
+    val add_s_zero : Rt.String.t Rt.wip -> t -> t
+    val add_s_empty : Rt.String.t Rt.wip -> t -> t
+    val add_s_none : Rt.String.t Rt.wip -> t -> t
   end
+
+  val create : ?f_zero:Rt.Float.t -> ?f_integral:Rt.Float.t -> ?f_small:Rt.Float.t -> ?f_tenth:Rt.Float.t -> ?f_large:Rt.Float.t -> ?f_nan:Rt.Float.t -> ?f_inf:Rt.Float.t -> ?f_neg_inf:Rt.Float.t -> ?d_zero:Rt.Double.t -> ?d_integral:Rt.Double.t -> ?d_small:Rt.Double.t -> ?d_tenth:Rt.Double.t -> ?d_full:Rt.Double.t -> ?d_large:Rt.Double.t -> ?d_huge:Rt.Double.t -> ?d_nan:Rt.Double.t -> ?d_inf:Rt.Double.t -> ?d_neg_inf:Rt.Double.t -> ?s_word:Rt.String.t Rt.wip -> ?s_escapes:Rt.String.t Rt.wip -> ?s_null:Rt.String.t Rt.wip -> ?s_zero:Rt.String.t Rt.wip -> ?s_empty:Rt.String.t Rt.wip -> ?s_none:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
 
   type obj = {
     f_zero : Rt.Float.t;
@@ -85,8 +120,38 @@ module rec Defaults : sig
     d_nan : Rt.Double.t;
     d_inf : Rt.Double.t;
     d_neg_inf : Rt.Double.t;
+    s_word : string;
+    s_escapes : string;
+    s_null : string;
+    s_zero : string;
+    s_empty : string;
+    s_none : string option;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+  (** Overwrite a field in place, or return [false] if the table does not
+      store it. *)
+  module Mutate : sig
+    val f_zero : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_integral : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_small : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_tenth : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_large : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_nan : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val f_neg_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    val d_zero : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_integral : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_small : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_tenth : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_full : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_large : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_huge : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_nan : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+    val d_neg_inf : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+  end
 end

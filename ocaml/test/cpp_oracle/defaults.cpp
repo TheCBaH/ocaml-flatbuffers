@@ -23,6 +23,18 @@ static void Print(const char *name, double x) {
   std::printf("%s %016" PRIx64 "\n", name, bits);
 }
 
+static void Print(const char *name, const flatbuffers::String *s) {
+  std::printf("%s ", name);
+  if (!s) {
+    std::printf("absent\n");
+    return;
+  }
+  // Not size(): upstream stores a default's length in host byte order.
+  for (const char c : std::string(s->c_str()))
+    std::printf("%02x", static_cast<unsigned char>(c));
+  std::printf("\n");
+}
+
 int main(int, char **argv) {
   std::ifstream file(argv[1], std::ios::binary);
   const std::vector<char> buf((std::istreambuf_iterator<char>(file)),
@@ -47,4 +59,9 @@ int main(int, char **argv) {
   Print("d_nan", table->d_nan());
   Print("d_inf", table->d_inf());
   Print("d_neg_inf", table->d_neg_inf());
+  Print("s_word", table->s_word());
+  Print("s_escapes", table->s_escapes());
+  Print("s_null", table->s_null());
+  Print("s_empty", table->s_empty());
+  Print("s_none", table->s_none());
 }

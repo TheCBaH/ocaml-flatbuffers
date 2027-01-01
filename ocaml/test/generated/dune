@@ -91,6 +91,13 @@
  (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
 
 (rule
+ (alias gen-enums)
+ (deps (:schema enums.fbs))
+ (targets enums.ml enums.mli)
+ (mode promote)
+ (action (run flatc.ocaml --ocaml --bfbs-filenames . %{schema})))
+
+(rule
  (alias gen-nested-names)
  (deps (:schema nested_names.fbs))
  (targets nested_names.ml nested_names.mli)

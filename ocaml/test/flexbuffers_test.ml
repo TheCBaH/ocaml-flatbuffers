@@ -303,6 +303,90 @@ let check_shared_budget () =
   | _ -> Alcotest.fail "flexbuffers options were not applied"
 ;;
 
+(* Upstream refers to an empty container at offset 0; nothing else may. *)
+let check_zero_offset () =
+  (* A size, a root offset of 0, the type and the root width. *)
+  let root typ size =
+    let bytes = Bytes.of_string "\000\000\000\001" in
+    Bytes.set_uint8 bytes 0 size;
+    Bytes.set_uint8 bytes 2 (typ lsl 2);
+    bytes
+  in
+  let rejected typ size =
+    match F.verify Flatbuffers.Primitives.Bytes (root typ size) with
+    | Error { kind = F.Invalid_offset; _ } -> ()
+    | Error error -> Alcotest.failf "type %d: %a" typ F.pp_error error
+    | Ok () -> Alcotest.failf "type %d, size %d was accepted" typ size
+  in
+  (* vector, vector of ints, of keys, blob *)
+  List.iter
+    (fun typ ->
+       ignore (verify_ok Flatbuffers.Primitives.Bytes (root typ 0) : F.t);
+       rejected typ 1)
+    [ 10; 11; 14; 25 ];
+  (* key, string, indirect int, fixed vector *)
+  List.iter (fun typ -> rejected typ 0) [ 4; 5; 6; 16 ]
+;;
+
+let check_builder_misuse () =
+  let b = F.Builder.create () in
+  let rejected what f =
+    match f () with
+    | _ -> Alcotest.failf "%s was accepted" what
+    | exception Invalid_argument _ -> F.Builder.reset b
+  in
+  let finish () = ignore (F.Builder.finish Flatbuffers.Primitives.Bytes b : bytes) in
+  rejected "no root" finish;
+  rejected "two roots" (fun () ->
+    F.Builder.null b;
+    F.Builder.null b;
+    finish ());
+  rejected "finish inside a vector" (fun () -> F.Builder.vector b finish);
+  rejected "a key without a value" (fun () ->
+    F.Builder.map b (fun () -> F.Builder.key b "a"));
+  rejected "a value without a key" (fun () ->
+    F.Builder.map b (fun () ->
+      F.Builder.null b;
+      F.Builder.null b));
+  rejected "a duplicate key" (fun () ->
+    F.Builder.map b (fun () ->
+      List.iter
+        (fun key ->
+           F.Builder.key b key;
+           F.Builder.null b)
+        [ "a"; "b"; "a" ]));
+  rejected "a NUL in a key" (fun () -> F.Builder.key b "a\000b");
+  rejected "a fixed vector of one" (fun () -> F.Builder.int_vector ~fixed:true b [| 1L |]);
+  rejected "a fixed vector of five" (fun () ->
+    F.Builder.float_vector ~fixed:true b [| 1.; 2.; 3.; 4.; 5. |]);
+  (* A scope that raised adds nothing, and the builder is still usable. *)
+  F.Builder.vector b (fun () ->
+    (try F.Builder.vector b (fun () -> raise Exit) with
+     | Exit -> ());
+    F.Builder.int b 7);
+  let buf = F.Builder.finish Flatbuffers.Primitives.Bytes b in
+  let root = verify_ok Flatbuffers.Primitives.Bytes buf in
+  Alcotest.(check int) "length" 1 (F.Vector.length (require (F.as_vector root)))
+;;
+
+(* The builder's output on other backing buffers and in a [flexbuffer] field. *)
+let check_builder_output () =
+  let build prim =
+    let b = F.Builder.create () in
+    F.Builder.vector b (fun () -> F.Builder.string b "x");
+    F.Builder.finish prim b
+  in
+  let check prim =
+    let root = verify_ok prim (build prim) in
+    let first = F.Vector.get (require (F.as_vector root)) 0 in
+    Alcotest.(check (option string)) "element" (Some "x") (F.as_string first)
+  in
+  check Flatbuffers.Primitives.String;
+  check Flatbuffers.Primitives.Bigstring;
+  let document = Random_objects.Flex.(to_bytes document) in
+  check_monster "document in a table" "ok" (flex_monster document)
+;;
+
 let test_cases =
   Alcotest.
     [ test_case "upstream golden buffer" `Quick check_gold
@@ -312,5 +396,8 @@ let test_cases =
     ; test_case "generated accessor and verifier" `Quick check_generated_accessor
     ; test_case "shared key amplification" `Quick check_shared_key_amplification
     ; test_case "outer limits apply to FlexBuffers" `Quick check_shared_budget
+    ; test_case "zero offsets" `Quick check_zero_offset
+    ; test_case "builder misuse" `Quick check_builder_misuse
+    ; test_case "builder output" `Quick check_builder_output
     ]
 ;;

@@ -23,6 +23,21 @@ let get_int64_le (dv : t) i =
 
 let get_float32_le (dv : t) i = Js.Typed_array.DataView.getFloat32LittleEndian i dv
 let get_float64_le (dv : t) i = Js.Typed_array.DataView.getFloat64LittleEndian i dv
+let set_int8 (dv : t) i x = Js.Typed_array.DataView.setInt8 i x dv
+let set_int16_le (dv : t) i x = Js.Typed_array.DataView.setInt16LittleEndian i x dv
+
+let set_int32_le (dv : t) i x =
+  Js.Typed_array.DataView.setInt32LittleEndian i (Int32.to_int x) dv
+;;
+
+let set_int64_le (dv : t) i x =
+  if i < 0 || i > length dv - 8 then invalid_arg "index out of bounds";
+  set_int32_le dv i (Int64.to_int32 x);
+  set_int32_le dv (i + 4) (Int64.to_int32 (Int64.shift_right_logical x 32))
+;;
+
+let set_float32_le (dv : t) i x = Js.Typed_array.DataView.setFloat32LittleEndian i x dv
+let set_float64_le (dv : t) i x = Js.Typed_array.DataView.setFloat64LittleEndian i x dv
 
 external from_char_codes
   :  (_[@mel.as {json|null|json}])

@@ -42,6 +42,7 @@ module Verify = struct
          )
 end
 
+module Gen__ = struct
 (* Struct LeafStruct (//test_64bit.fbs) *)
 module rec LeafStruct : sig
   type t = (Rt.Int.t * Rt.Double.t)
@@ -58,8 +59,15 @@ module rec LeafStruct : sig
     b : Rt.Double.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : obj -> t
+
+  (** Overwrite a field in place. *)
+  module Mutate : sig
+    val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
+    val b : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> unit
+  end
 end = struct
   type t = (Rt.Int.t * Rt.Double.t)
 
@@ -75,12 +83,21 @@ end = struct
     b : Rt.Double.t;
   }
 
+  let default_obj () : obj = {
+    a = Rt.Int.of_default 0L;
+    b = Rt.Double.of_default 0.0;
+  }
   let unpack b__ s__ : obj = {
     a = a b__ s__;
     b = b b__ s__;
   }
 
   let pack (obj : obj) = (obj.a, obj.b)
+
+  module Mutate = struct
+    let[@inline] a m o v = Rt.set_struct_field Flatbuffers.Primitives.TInt m o 0 v
+    let[@inline] b m o v = Rt.set_struct_field Flatbuffers.Primitives.TDouble m o 8 v
+  end
 end
 
 (* Table WrapperTable (//test_64bit.fbs) *)
@@ -90,6 +107,13 @@ and WrapperTable : sig
   module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+  val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+  val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+  val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+  val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
   val vector : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Byte.Vector.t) Rt.fbopt
 
@@ -101,10 +125,13 @@ and WrapperTable : sig
     val add_vector : Rt.Byte.Vector.t Rt.wip -> t -> t
   end
 
+  val create : ?vector:Rt.Byte.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     vector : Rt.Byte.t array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end = struct
@@ -113,6 +140,17 @@ end = struct
   module Vector = Rt.Ref.Vector
 
   module Vector64 = Rt.Ref64.Vector
+
+  let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+  let verify ?options ?size_prefixed ?off p b =
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_wrapper_table__1
+  let root_verified ?options ?size_prefixed ?off p b =
+    match verify ?options ?size_prefixed ?off p b with
+    | Ok () -> Ok (root ?size_prefixed ?off p b)
+    | Error e -> Error e
+  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
   let[@inline] vector b o = Rt.Ref64.read_table_opt b o 4
 
@@ -124,10 +162,18 @@ end = struct
     let add_vector = Rt.Ref64.push_slot 0
   end
 
+  let create ?vector b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match vector with None -> t__ | Some v__ -> Builder.add_vector v__ t__ in
+    Builder.finish t__
+
   type obj = {
     vector : Rt.Byte.t array;
   }
 
+  let default_obj () : obj = {
+    vector = [||];
+  }
   let unpack b__ o__ : obj = {
     vector = Rt.Option.fold ~none:[||] ~some:(fun v -> Rt.Byte.Vector.to_array b__ v) (vector b__ o__);
   }
@@ -147,9 +193,8 @@ and RootTable : sig
 
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-  val extension : string option
-  val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -186,6 +231,8 @@ and RootTable : sig
     val add_forced_aligned_vector : Rt.UByte.Vector64.t Rt.wip -> t -> t
   end
 
+  val create : ?far_vector:Rt.UByte.Vector.t Rt.wip -> ?a:Rt.Int.t -> ?far_string:Rt.String.t Rt.wip -> ?big_bool_vector:Rt.UByte.Vector64.t Rt.wip -> ?big_vector:Rt.UByte.Vector64.t Rt.wip -> ?near_string:Rt.String.t Rt.wip -> ?nested_root:Rt.UByte.Vector64.t Rt.wip -> ?far_struct_vector:LeafStruct.Vector.t Rt.wip -> ?big_struct_vector:LeafStruct.Vector64.t Rt.wip -> ?many_vectors:WrapperTable.Vector.t Rt.wip -> ?forced_aligned_vector:Rt.UByte.Vector64.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     far_vector : string;
     a : Rt.Int.t;
@@ -200,8 +247,15 @@ and RootTable : sig
     forced_aligned_vector : string;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+  (** Overwrite a field in place, or return [false] if the table does not
+      store it. *)
+  module Mutate : sig
+    val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+  end
 end = struct
   type t
 
@@ -209,17 +263,16 @@ end = struct
 
   module Vector64 = Rt.Ref64.Vector
 
-  let extension = None
-  let identifier = None
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
   let verify ?options ?size_prefixed ?off p b =
-    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root_table__0
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_root_table__0
   let root_verified ?options ?size_prefixed ?off p b =
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
   let[@inline] far_vector b o = Rt.Ref64.read_table_opt b o 4
   let[@inline] a b o = Rt.Int.(read_table_default b o 6 ~default:(of_default 0L))
@@ -252,6 +305,21 @@ end = struct
     let add_forced_aligned_vector = Rt.Ref64.push_slot 10
   end
 
+  let create ?far_vector ?(a = Rt.Int.of_default 0L) ?far_string ?big_bool_vector ?big_vector ?near_string ?nested_root ?far_struct_vector ?big_struct_vector ?many_vectors ?forced_aligned_vector b__ =
+    let t__ = Builder.start b__ in
+    let t__ = match far_vector with None -> t__ | Some v__ -> Builder.add_far_vector v__ t__ in
+    let t__ = Builder.add_a a t__ in
+    let t__ = match far_string with None -> t__ | Some v__ -> Builder.add_far_string v__ t__ in
+    let t__ = match big_bool_vector with None -> t__ | Some v__ -> Builder.add_big_bool_vector v__ t__ in
+    let t__ = match big_vector with None -> t__ | Some v__ -> Builder.add_big_vector v__ t__ in
+    let t__ = match near_string with None -> t__ | Some v__ -> Builder.add_near_string v__ t__ in
+    let t__ = match nested_root with None -> t__ | Some v__ -> Builder.add_nested_root v__ t__ in
+    let t__ = match far_struct_vector with None -> t__ | Some v__ -> Builder.add_far_struct_vector v__ t__ in
+    let t__ = match big_struct_vector with None -> t__ | Some v__ -> Builder.add_big_struct_vector v__ t__ in
+    let t__ = match many_vectors with None -> t__ | Some v__ -> Builder.add_many_vectors v__ t__ in
+    let t__ = match forced_aligned_vector with None -> t__ | Some v__ -> Builder.add_forced_aligned_vector v__ t__ in
+    Builder.finish t__
+
   type obj = {
     far_vector : string;
     a : Rt.Int.t;
@@ -266,6 +334,19 @@ end = struct
     forced_aligned_vector : string;
   }
 
+  let default_obj () : obj = {
+    far_vector = "";
+    a = Rt.Int.of_default 0L;
+    far_string = None;
+    big_bool_vector = "";
+    big_vector = "";
+    near_string = None;
+    nested_root = "";
+    far_struct_vector = [||];
+    big_struct_vector = [||];
+    many_vectors = [||];
+    forced_aligned_vector = "";
+  }
   let unpack b__ o__ : obj = {
     far_vector = Rt.Option.fold ~none:"" ~some:(fun v -> Rt.UByte.Vector.to_string b__ v) (far_vector b__ o__);
     a = a b__ o__;
@@ -304,4 +385,17 @@ end = struct
     let t = match many_vectors' with None -> t | Some off -> Builder.add_many_vectors off t in
     let t = match forced_aligned_vector' with None -> t | Some off -> Builder.add_forced_aligned_vector off t in
     Builder.finish t
+
+  module Mutate = struct
+    let[@inline] a m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 6 v
+  end
 end
+end
+
+module LeafStruct = Gen__.LeafStruct
+module RootTable = struct
+  include Gen__.RootTable
+  let extension = None
+  let identifier = None
+end
+module WrapperTable = Gen__.WrapperTable

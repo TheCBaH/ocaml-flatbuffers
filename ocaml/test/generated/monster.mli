@@ -26,8 +26,16 @@ module rec MyGame : sig
         z : Rt.Float.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+        val y : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+        val z : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+      end
     end
 
     (* Table MyGame.Sample.Weapon (//monster.fbs) *)
@@ -37,6 +45,13 @@ module rec MyGame : sig
       module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
       module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+      val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+      val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+      val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+      val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+      val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
       val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
       val damage : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Short.t
@@ -50,13 +65,22 @@ module rec MyGame : sig
         val add_damage : Rt.Short.t -> t -> t
       end
 
+      val create : ?name:Rt.String.t Rt.wip -> ?damage:Rt.Short.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         name : string option;
         damage : Rt.Short.t;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+      (** Overwrite a field in place, or return [false] if the table does not
+          store it. *)
+      module Mutate : sig
+        val damage : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
+      end
     end
 
     (* Enum MyGame.Sample.Color (//monster.fbs) *)
@@ -69,6 +93,12 @@ module rec MyGame : sig
 
       val of_underlying : Rt.Byte.t -> t
       val to_string : t -> string
+
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
 
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
@@ -84,10 +114,21 @@ module rec MyGame : sig
       val of_underlying : Rt.UType.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       type obj = [
         | `None_
         | `Weapon of Weapon.obj
         | `Unknown of int
+      ]
+
+      type wip = [
+        | `None_
+        | `Weapon of Weapon.t Rt.wip
       ]
     end
 
@@ -102,6 +143,7 @@ module rec MyGame : sig
       val extension : string option
       val identifier : string option
       val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -134,6 +176,8 @@ module rec MyGame : sig
         val add_path : Vec3.Vector.t Rt.wip -> t -> t
       end
 
+      val create : ?pos:Vec3.t -> ?mana:Rt.Short.t -> ?hp:Rt.Short.t -> ?name:Rt.String.t Rt.wip -> ?inventory:Rt.UByte.Vector.t Rt.wip -> ?color:Color.t -> ?weapons:Weapon.Vector.t Rt.wip -> ?equipped:Equipment.wip -> ?path:Vec3.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         pos : Vec3.obj option;
         mana : Rt.Short.t;
@@ -146,8 +190,17 @@ module rec MyGame : sig
         path : Vec3.obj array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+      (** Overwrite a field in place, or return [false] if the table does not
+          store it. *)
+      module Mutate : sig
+        val mana : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
+        val hp : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Short.t -> bool
+        val color : 'b Rt.mut -> ('b, t) Rt.fb -> Color.t -> bool
+      end
     end
   end (* Sample *)
 end (* MyGame *)

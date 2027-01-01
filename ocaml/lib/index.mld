@@ -1,0 +1,59 @@
+{0 FlatBuffers for OCaml}
+
+This package is the OCaml runtime for
+{{:https://flatbuffers.dev/}FlatBuffers}, for native code, bytecode,
+js_of_ocaml and Wasm. Programs normally use it through bindings generated from a
+schema with [flatc.ocaml --ocaml schema.fbs], from the [flatbuffers-tools]
+package.
+
+{1 A message}
+
+Given a schema
+
+{@text[
+namespace Demo;
+table Item { name:string (required); count:int = 1; }
+table Inventory { owner:string; items:[Item]; }
+root_type Inventory;
+]}
+
+the generated [inventory.ml] is used like this:
+
+{[
+module Rt = Inventory.Rt
+open Inventory.Demo
+
+let () =
+  let b = Rt.Builder.create () in
+  let owner = Rt.String.create b "Orc" in
+  let root = Inventory.create ~owner b in
+  let buf = Inventory.finish_buf Flatbuffers.Primitives.Bytes b root in
+  match Inventory.root_verified Flatbuffers.Primitives.Bytes buf with
+  | Error e -> prerr_endline (Flatbuffers.Verifier.error_to_string e)
+  | Ok (Rt.Root (buf, inventory)) ->
+    let owner = Rt.Option.get (Inventory.owner buf inventory) in
+    print_endline (Rt.String.to_string buf owner)
+]}
+
+Referenced strings, vectors and tables are built before the object that
+contains them. The accessors read the buffer in place and check no bounds, so
+use [root_verified] or [verify] on input you did not produce.
+
+{1 Modules}
+
+- {!Flatbuffers.Primitives} names the buffer backends: [Bytes], [String] and
+  [Bigstring].
+- {!Flatbuffers.Verifier} has the options and errors of verification.
+- {!Flatbuffers.Flexbuffers} reads, verifies and builds FlexBuffers.
+- {!Flatbuffers.Runtime} is what generated code is written against; a generated
+  module exposes the part meant for programs as [Rt].
+
+{1 JavaScript}
+
+With js_of_ocaml or Wasm, use this library and add [flatbuffers-jsoo] for
+[Uint8Array] and JavaScript strings. With Melange, depend on
+[flatbuffers-melange] instead; its top-level module is also [Flatbuffers].
+
+Complete programs for native code, js_of_ocaml and Melange are in the
+[ocaml/examples] directory of the
+{{:https://github.com/TheCBaH/ocaml-flatbuffers}source repository}.

@@ -18,11 +18,33 @@ index eb5bed52..cd29f951 100644
    src/code_generators.cpp
    grpc/src/compiler/schema_interface.h
    grpc/src/compiler/cpp_generator.h
+diff --git a/include/flatbuffers/code_generator.h b/include/flatbuffers/code_generator.h
+index bfd771da..3283a92f 100644
+--- a/include/flatbuffers/code_generator.h
++++ b/include/flatbuffers/code_generator.h
+@@ -27,6 +27,8 @@ namespace flatbuffers {
+ struct CodeGenOptions {
+   std::string output_path;
+   FileSaver* file_saver{nullptr};
++  bool ocaml_no_object_api{false};
++  bool ocaml_no_verifier{false};
+ };
+ 
+ // A code generator interface for producing converting flatbuffer schema into
 diff --git a/include/flatbuffers/idl.h b/include/flatbuffers/idl.h
-index 9e58d4be..69284335 100644
+index 9e58d4be..d6cdbd7e 100644
 --- a/include/flatbuffers/idl.h
 +++ b/include/flatbuffers/idl.h
-@@ -767,6 +767,7 @@ struct IDLOptions {
+@@ -702,6 +702,8 @@ struct IDLOptions {
+   bool size_prefixed;
+   std::string root_type;
+   bool force_defaults;
++  bool ocaml_no_object_api;
++  bool ocaml_no_verifier;
+   bool java_primitive_has_method;
+   bool cs_gen_json_serializer;
+   std::vector<std::string> cpp_includes;
+@@ -767,6 +769,7 @@ struct IDLOptions {
      kNim = 1 << 17,
      kProto = 1 << 18,
      kKotlinKmp = 1 << 19,
@@ -30,11 +52,41 @@ index 9e58d4be..69284335 100644
      kMAX
    };
  
+@@ -850,6 +853,8 @@ struct IDLOptions {
+         protobuf_ascii_alike(false),
+         size_prefixed(false),
+         force_defaults(false),
++        ocaml_no_object_api(false),
++        ocaml_no_verifier(false),
+         java_primitive_has_method(false),
+         cs_gen_json_serializer(false),
+         cpp_static_reflection(false),
 diff --git a/src/flatc.cpp b/src/flatc.cpp
-index ee34044f..18bbc41e 100644
+index ee34044f..e6756059 100644
 --- a/src/flatc.cpp
 +++ b/src/flatc.cpp
-@@ -780,6 +780,7 @@ FlatCOptions FlatCompiler::ParseFromCommandLineArguments(int argc,
+@@ -282,6 +282,9 @@ const static FlatCOption flatc_options[] = {
+     {"", "grpc-callback-api", "",
+      "Generate gRPC code using the callback (reactor) API instead of legacy "
+      "sync/async."},
++    {"", "ocaml-no-object-api", "",
++     "Omit the OCaml object API (obj, pack, unpack, default_obj)."},
++    {"", "ocaml-no-verifier", "", "Omit the OCaml verifiers."},
+ };
+ 
+ auto cmp = [](FlatCOption a, FlatCOption b) { return a.long_opt < b.long_opt; };
+@@ -650,6 +653,10 @@ FlatCOptions FlatCompiler::ParseFromCommandLineArguments(int argc,
+       } else if (arg == "--filename-ext") {
+         if (++argi >= argc) Error("missing filename extension: " + arg, true);
+         opts.filename_extension = argv[argi];
++      } else if (arg == "--ocaml-no-object-api") {
++        opts.ocaml_no_object_api = true;
++      } else if (arg == "--ocaml-no-verifier") {
++        opts.ocaml_no_verifier = true;
+       } else if (arg == "--force-defaults") {
+         opts.force_defaults = true;
+       } else if (arg == "--force-empty") {
+@@ -780,6 +787,7 @@ FlatCOptions FlatCompiler::ParseFromCommandLineArguments(int argc,
          auto is_binary_schema = code_generator->SupportsBfbsGeneration();
          opts.binary_schema_comments = is_binary_schema;
          options.requires_bfbs = is_binary_schema;
@@ -42,6 +94,25 @@ index ee34044f..18bbc41e 100644
          options.generators.push_back(std::move(code_generator));
        }
      } else {
+@@ -857,6 +865,8 @@ std::unique_ptr<Parser> FlatCompiler::GenerateCode(const FlatCOptions& options,
+     const bool is_schema = ext == "fbs" || ext == "proto";
+     if (is_schema && opts.project_root.empty()) {
+       opts.project_root = StripFileName(filename);
++      // Without a root, declarations record no file to name the output after.
++      if (opts.project_root.empty()) opts.project_root = ".";
+     }
+     const bool is_binary_schema = ext == reflection::SchemaExtension();
+     if (is_binary) {
+@@ -971,6 +981,9 @@ std::unique_ptr<Parser> FlatCompiler::GenerateCode(const FlatCOptions& options,
+           CodeGenOptions code_gen_options;
+           code_gen_options.output_path = options.output_path;
+           code_gen_options.file_saver = options.opts.file_saver;
++          code_gen_options.ocaml_no_object_api =
++              options.opts.ocaml_no_object_api;
++          code_gen_options.ocaml_no_verifier = options.opts.ocaml_no_verifier;
+ 
+           const CodeGenerator::Status status = code_generator->GenerateCode(
+               bfbs_buffer, bfbs_length, code_gen_options);
 diff --git a/src/flatc_main.cpp b/src/flatc_main.cpp
 index ce9b8c4a..f75a7289 100644
 --- a/src/flatc_main.cpp
@@ -67,22 +138,38 @@ index ce9b8c4a..f75a7289 100644
    flatbuffers::FlatCOptions options =
        flatc.ParseFromCommandLineArguments(argc, argv);
 diff --git a/src/idl_parser.cpp b/src/idl_parser.cpp
-index b1bdffa0..d94a7404 100644
+index b1bdffa0..d34bae8f 100644
 --- a/src/idl_parser.cpp
 +++ b/src/idl_parser.cpp
-@@ -1004,6 +1004,11 @@ CheckedError Parser::ParseField(StructDef& struct_def) {
+@@ -1004,6 +1004,15 @@ CheckedError Parser::ParseField(StructDef& struct_def) {
  
    if (token_ == '=') {
      NEXT();
-+    // The binary schema carries no string defaults for the generator to see.
++    // The binary schema has no string defaults: hand them to the OCaml
++    // generator as an attribute.
 +    if (IsString(type) && (opts.lang_to_generate & IDLOptions::kOCaml) &&
 +        token_ == kTokenStringConstant && !attribute_.empty()) {
-+      return Error("OCaml does not support non-empty string defaults: " + name);
++      auto value = new Value();
++      value->constant = attribute_;
++      known_attributes_["ocaml_string_default"] = false;
++      field->attributes.Add("ocaml_string_default", value);
 +    }
      ECHECK(ParseSingleValue(&field->name, field->value, true));
      if (IsStruct(type) || (struct_def.fixed && field->value.constant != "0"))
        return Error(
-@@ -2797,7 +2802,7 @@ bool Parser::SupportsOptionalScalars(const flatbuffers::IDLOptions& opts) {
+@@ -1141,8 +1150,10 @@ CheckedError Parser::ParseField(StructDef& struct_def) {
+     // Nonscalars are kOptional unless required;
+     const bool required = field->attributes.Lookup("required") != nullptr ||
+                           (IsString(type) && field->key);
++    // "0" is the parser's mark for no default, but may also be a string's.
+     const bool default_str_or_vec =
+-        ((IsString(type) || IsVector(type)) && field->value.constant != "0");
++        ((IsString(type) || IsVector(type)) && field->value.constant != "0") ||
++        field->attributes.Lookup("ocaml_string_default") != nullptr;
+     const bool optional = IsScalar(type.base_type)
+                               ? (field->value.constant == "null")
+                               : !(required || default_str_or_vec);
+@@ -2797,7 +2808,7 @@ bool Parser::SupportsOptionalScalars(const flatbuffers::IDLOptions& opts) {
        IDLOptions::kKotlin | IDLOptions::kKotlinKmp | IDLOptions::kCpp |
        IDLOptions::kJava | IDLOptions::kCSharp | IDLOptions::kTs |
        IDLOptions::kBinary | IDLOptions::kGo | IDLOptions::kPython |
@@ -91,7 +178,7 @@ index b1bdffa0..d94a7404 100644
    unsigned long langs = opts.lang_to_generate;
    return (langs > 0 && langs < IDLOptions::kMAX) && !(langs & ~supported_langs);
  }
-@@ -2810,7 +2815,7 @@ bool Parser::SupportsDefaultVectorsAndStrings() const {
+@@ -2810,7 +2821,7 @@ bool Parser::SupportsDefaultVectorsAndStrings() const {
    static FLATBUFFERS_CONSTEXPR unsigned long supported_langs =
        IDLOptions::kRust | IDLOptions::kSwift | IDLOptions::kNim |
        IDLOptions::kCpp | IDLOptions::kBinary | IDLOptions::kJson |
@@ -100,7 +187,7 @@ index b1bdffa0..d94a7404 100644
    return !(opts.lang_to_generate & ~supported_langs);
  }
  
-@@ -2819,7 +2824,7 @@ bool Parser::SupportsAdvancedUnionFeatures() const {
+@@ -2819,7 +2830,7 @@ bool Parser::SupportsAdvancedUnionFeatures() const {
            ~(IDLOptions::kCpp | IDLOptions::kTs | IDLOptions::kPhp |
              IDLOptions::kJava | IDLOptions::kCSharp | IDLOptions::kKotlin |
              IDLOptions::kBinary | IDLOptions::kSwift | IDLOptions::kNim |
@@ -109,7 +196,7 @@ index b1bdffa0..d94a7404 100644
  }
  
  bool Parser::SupportsAdvancedArrayFeatures() const {
-@@ -2827,12 +2832,13 @@ bool Parser::SupportsAdvancedArrayFeatures() const {
+@@ -2827,12 +2838,13 @@ bool Parser::SupportsAdvancedArrayFeatures() const {
            ~(IDLOptions::kCpp | IDLOptions::kPython | IDLOptions::kJava |
              IDLOptions::kCSharp | IDLOptions::kJsonSchema | IDLOptions::kJson |
              IDLOptions::kBinary | IDLOptions::kRust | IDLOptions::kTs |

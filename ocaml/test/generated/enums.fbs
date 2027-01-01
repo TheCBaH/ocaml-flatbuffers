@@ -1,0 +1,21 @@
+namespace Enums;
+
+// Bit 31 of a `uint` is held in the sign of an int32.
+enum Flags : uint (bit_flags) { Low, Mid = 4, High = 31 }
+
+// Value names that the helpers take.
+enum Scope : byte { All, Of_string }
+enum Perm : ubyte (bit_flags) { Empty, Union, Mem, To_list, Of_list }
+
+table Thing {}
+union Item { All : Thing }
+
+table Holder {
+  flags:Flags;
+  scope:Scope;
+  perm:Perm;
+  item:Item;
+  items:[Item];
+}
+
+root_type Holder;

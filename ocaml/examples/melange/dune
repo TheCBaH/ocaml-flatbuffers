@@ -1,0 +1,9 @@
+(copy_files
+ (files ../schema/inventory.{ml,mli}))
+
+(melange.emit
+ (target output)
+ (module_systems commonjs)
+ (libraries flatbuffers-melange)
+ (preprocess
+  (pps melange.ppx)))

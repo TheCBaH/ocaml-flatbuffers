@@ -28,12 +28,10 @@ assert_rejected() {
   esac
 }
 
-assert_rejected string_default.fbs "non-empty string defaults"
-assert_rejected string_default_zero.fbs "non-empty string defaults"
-
 for schema in field enum type derived_name; do
   assert_rejected "${schema}_collision.fbs" "name collision"
 done
+assert_rejected string_default_collision.fbs "name collision"
 assert_rejected union_default.fbs "name collision"
 assert_rejected union_none.fbs "name collision"
 assert_rejected union_unknown.fbs "name collision"

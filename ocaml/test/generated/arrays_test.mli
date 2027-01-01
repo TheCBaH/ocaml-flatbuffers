@@ -19,6 +19,12 @@ module rec MyGame : sig
       val of_underlying : Rt.Byte.t -> t
       val to_string : t -> string
 
+      (** Every value, as declared. *)
+      val all : t list
+
+      (** The inverse of [to_string] on [all]. *)
+      val of_string : string -> t option
+
       module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
       module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
     end
@@ -46,8 +52,17 @@ module rec MyGame : sig
         d : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val a : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Int.t -> unit
+        val b : 'b Rt.mut -> ('b, t) Rt.fb -> TestEnum.t -> unit
+        val c : 'b Rt.mut -> ('b, t) Rt.fb -> int -> TestEnum.t -> unit
+        val d : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Long.t -> unit
+      end
     end
 
     (* Struct MyGame.Example.ArrayStruct (//arrays_test.fbs) *)
@@ -77,8 +92,18 @@ module rec MyGame : sig
         f : Rt.Long.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val a : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> unit
+        val b : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Int.t -> unit
+        val c : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Byte.t -> unit
+        val e : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> unit
+        val f : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Long.t -> unit
+      end
     end
 
     (* Struct MyGame.Example.LargeArrayStruct (//arrays_test.fbs) *)
@@ -108,8 +133,17 @@ module rec MyGame : sig
         h : TestEnum.t array;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : obj -> t
+
+      (** Overwrite a field in place. *)
+      module Mutate : sig
+        val d : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.UByte.t -> unit
+        val e : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Float.t -> unit
+        val f : 'b Rt.mut -> ('b, t) Rt.fb -> int -> Rt.Bool.t -> unit
+        val h : 'b Rt.mut -> ('b, t) Rt.fb -> int -> TestEnum.t -> unit
+      end
     end
 
     (* Table MyGame.Example.ArrayTable (//arrays_test.fbs) *)
@@ -124,6 +158,7 @@ module rec MyGame : sig
       val identifier : string option
       val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
       val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+      val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
       val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
       val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
       val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -139,10 +174,13 @@ module rec MyGame : sig
         val add_a : ArrayStruct.t -> t -> t
       end
 
+      val create : ?a:ArrayStruct.t -> Rt.Builder.t -> t Rt.wip
+
       type obj = {
         a : ArrayStruct.obj option;
       }
 
+      val default_obj : unit -> obj
       val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
       val pack : Rt.Builder.t -> obj -> t Rt.wip
     end

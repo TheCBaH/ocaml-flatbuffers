@@ -1,5 +1,6 @@
 #!/bin/sh
-# Compare the schema defaults seen by OCaml and by upstream C++ readers.
+# Compare OCaml with upstream C++: the schema defaults each reader sees, and the
+# FlexBuffers each builder writes.
 set -eu
 
 flatc=${1:-flatc.ocaml}
@@ -23,3 +24,12 @@ opam exec -- dune exec --root "$root" --ignore-promoted-rules --display=quiet \
 diff -u "$work_dir/cpp.txt" "$work_dir/ocaml.txt"
 
 echo "Defaults match the upstream C++ reader"
+
+mkdir "$work_dir/flex"
+${CXX:-c++} -std=c++11 -DFLATBUFFERS_LOCALE_INDEPENDENT=0 \
+  -I "$root/flatbuffers/include" -o "$work_dir/flexbuffers" "$script_dir/flexbuffers.cpp"
+opam exec -- dune exec --root "$root" --ignore-promoted-rules --display=quiet \
+  ocaml/test/cpp_oracle/flexbuffers.exe -- "$work_dir/flex"
+"$work_dir/flexbuffers" "$work_dir/flex"/*
+
+echo "FlexBuffers match the upstream C++ builder"

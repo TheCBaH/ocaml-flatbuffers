@@ -1,3 +1,4 @@
-(executable
- (name defaults)
- (libraries generated))
+(executables
+ (names defaults flexbuffers)
+ (modules defaults flexbuffers)
+ (libraries generated random_objects))

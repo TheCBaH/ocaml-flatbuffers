@@ -19,6 +19,7 @@ module rec MyGame : sig
     val identifier : string option
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -52,6 +53,8 @@ module rec MyGame : sig
       val add_fvec : Rt.Float.Vector.t Rt.wip -> t -> t
     end
 
+    val create : ?d0:Rt.Double.t -> ?d1:Rt.Double.t -> ?d2:Rt.Double.t -> ?d3:Rt.Double.t -> ?f0:Rt.Float.t -> ?f1:Rt.Float.t -> ?f2:Rt.Float.t -> ?f3:Rt.Float.t -> ?dvec:Rt.Double.Vector.t Rt.wip -> ?fvec:Rt.Float.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       d0 : Rt.Double.t;
       d1 : Rt.Double.t;
@@ -65,7 +68,21 @@ module rec MyGame : sig
       fvec : Rt.Float.t array;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val d0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val d3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Double.t -> bool
+      val f0 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f1 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f2 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+      val f3 : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    end
   end
 end (* MyGame *)

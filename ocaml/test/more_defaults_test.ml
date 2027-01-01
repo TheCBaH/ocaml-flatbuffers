@@ -19,9 +19,40 @@ let () =
             Alcotest.(check int) "ints length" 0 (Array.length obj.ints);
             Alcotest.(check int) "floats length" 0 (Array.length obj.floats);
             Alcotest.(check string) "empty_string" "" obj.empty_string;
-            Alcotest.(check string) "some_string" "" obj.some_string;
+            Alcotest.(check string) "some_string" "some" obj.some_string;
+            Alcotest.(check bool)
+              "some_string is not stored"
+              true
+              (Rt.Option.is_none (MoreDefaults.some_string b_ o_));
+            Alcotest.(check string)
+              "some_string_or_default"
+              "some"
+              (MoreDefaults.some_string_or_default b_ o_);
             Alcotest.(check int) "abcs length" 0 (Array.length obj.abcs);
             Alcotest.(check int) "bools length" 0 (Array.length obj.bools))
+        ; Alcotest.test_case "Only the default string is elided" `Quick (fun () ->
+            let pack some_string =
+              let b = Rt.Builder.create () in
+              let obj = { (MoreDefaults.default_obj ()) with some_string } in
+              MoreDefaults.finish_buf p b (MoreDefaults.pack b obj)
+            in
+            let empty =
+              let b = Rt.Builder.create () in
+              MoreDefaults.finish_buf p b (MoreDefaults.create b)
+            in
+            Alcotest.(check bytes) "default" empty (pack "some");
+            List.iter
+              (fun value ->
+                 let (Rt.Root (b, o)) = MoreDefaults.root p (pack value) in
+                 Alcotest.(check string)
+                   "stored"
+                   value
+                   (MoreDefaults.some_string_or_default b o);
+                 Alcotest.(check string)
+                   "unpacked"
+                   value
+                   (MoreDefaults.unpack b o).some_string)
+              [ ""; "so"; "somes" ])
         ; Alcotest.test_case "Object API roundtrip" `Quick (fun () ->
             let b = Rt.Builder.create () in
             let original : MoreDefaults.obj =

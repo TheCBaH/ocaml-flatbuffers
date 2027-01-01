@@ -19,6 +19,10 @@ val get_val : 'a tag -> 'b Primitives.t -> 'b -> int -> 'a
 
 val read_table : 'a tag -> 'b Primitives.t -> 'b -> int -> int -> 'a
 
+(** The position of the field at [voff] of the table at the given position, or
+    a negative number if it is absent. *)
+val get_indirect : 'b Primitives.t -> 'b -> offset -> int -> offset
+
 (** Scalar ops *)
 val read_table_default
   :  'a Primitives.ty

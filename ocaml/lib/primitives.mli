@@ -112,3 +112,20 @@ val to_default_long : T.long -> int64
 val to_default_ulong : T.ulong -> int64
 val to_default_float : T.float -> float
 val to_default_double : T.double -> float
+
+(** The backings that can be written in place, which excludes [String]. *)
+module Mutable : sig
+  type 'a backing := 'a t
+
+  type _ t =
+    | Bytes : bytes t
+#ifdef BIGSTRING
+    | Bigstring : Bigstringaf.t t
+#endif
+#ifdef JSDATAVIEW
+    | JsDataView : Js_dataview.t t
+#endif
+
+  val reader : 'a t -> 'a backing
+  val set_scalar : 'a ty -> 'b t -> 'b -> int -> 'a -> unit
+end

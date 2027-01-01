@@ -1,0 +1,15 @@
+namespace Demo;
+
+table Item {
+  name:string (required);
+  count:int = 1;
+}
+
+table Inventory {
+  owner:string;
+  items:[Item];
+  icon:[ubyte];
+}
+
+root_type Inventory;
+file_identifier "INVT";

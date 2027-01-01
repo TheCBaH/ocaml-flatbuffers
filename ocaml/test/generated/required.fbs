@@ -6,6 +6,9 @@ table Item { x:int; }
 
 union Any { Item }
 
+// No finite object exists, so there is no `default_obj`.
+table Loop { next:Loop (required); }
+
 table Root {
   name:string (required);
   item:Item (required);

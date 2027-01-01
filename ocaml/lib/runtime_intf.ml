@@ -2,6 +2,30 @@
    Modified by Vladimir N. Silyaev, 2026.
    SPDX-License-Identifier: Apache-2.0 *)
 
+(** Unsigned reading of the scalars OCaml holds as signed. *)
+module type Unsigned = sig
+  type t
+
+  (** [None] when the value does not fit a native [int]. *)
+  val to_int : t -> int option
+
+  (** Raises [Invalid_argument] outside the range of the type. *)
+  val of_int : int -> t
+
+  val compare : t -> t -> int
+  val to_string : t -> string
+end
+
+(** A [uint] always fits in an [int64]. *)
+module type Unsigned32 = sig
+  include Unsigned
+
+  val to_int64 : t -> int64
+
+  (** Raises [Invalid_argument] outside 0 to 2^32-1. *)
+  val of_int64 : int64 -> t
+end
+
 (** User-facing runtime lib interface.
 
     Just defines scalars, buffer and builder types, and vectors of
@@ -14,7 +38,7 @@ module type Intf = sig
     (** See {!Builder.finish_view}. *)
     type view = Primitives.view
 
-    val create : ?init_capacity:int -> unit -> t
+    val create : ?init_capacity:int -> ?force_defaults:bool -> unit -> t
     val reset : t -> unit
     val capacity : t -> int
     val trim : ?capacity:int -> t -> unit
@@ -34,6 +58,15 @@ module type Intf = sig
 
   (** An offset into a builder containing data of type 't *)
   type 't wip
+
+  (** A buffer that can be written in place, holding the offsets of its
+      {!read_only} form. *)
+  type 'b mut
+
+  (** A writable buffer and offset to a root table of type 't *)
+  type 't mut_root = Mut_root : 'b mut * ('b, 't) fb -> 't mut_root
+
+  val read_only : 'b mut -> 'b buf
 
   (** Signatures *)
 
@@ -102,9 +135,19 @@ module type Intf = sig
   module Short : ScalarS with type t = Primitives.T.short
   module UShort : ScalarS with type t = Primitives.T.ushort
   module Int : ScalarS with type t = Primitives.T.int
-  module UInt : ScalarS with type t = Primitives.T.uint
+
+  module UInt : sig
+    include ScalarS with type t = Primitives.T.uint
+    include Unsigned32 with type t := t
+  end
+
   module Long : ScalarS with type t = Primitives.T.long
-  module ULong : ScalarS with type t = Primitives.T.ulong
+
+  module ULong : sig
+    include ScalarS with type t = Primitives.T.ulong
+    include Unsigned with type t := t
+  end
+
   module Float : ScalarS with type t = Primitives.T.float
   module Double : ScalarS with type t = Primitives.T.double
 
@@ -162,6 +205,24 @@ module type Intf_impl = sig
   type ('b, 't) fbopt = Read.offset
   type 'a wip = Builder.offset
   type 't root = Root : 'b buf * ('b, 't) fb -> 't root
+  type 'b mut
+  type 't mut_root = Mut_root : 'b mut * ('b, 't) fb -> 't mut_root
+
+  val read_only : 'b mut -> 'b buf
+
+  val get_mut_root
+    :  ?off:int
+    -> ?size_prefixed:bool
+    -> 'a Primitives.Mutable.t
+    -> 'a
+    -> 't mut_root
+
+  (** Overwrite the scalar at [voff] of a table, or return [false] if the
+      table does not store it. *)
+  val set_table_field : 'a Primitives.ty -> 'b mut -> Read.offset -> int -> 'a -> bool
+
+  (** Overwrite the scalar at [off] of a struct. *)
+  val set_struct_field : 'a Primitives.ty -> 'b mut -> Read.offset -> int -> 'a -> unit
 
   val get_identifier : ?off:int -> ?size_prefixed:bool -> 'b Primitives.t -> 'b -> string
   val get_root : ?off:int -> ?size_prefixed:bool -> 'b Primitives.t -> 'b -> 'a root
@@ -262,9 +323,19 @@ module type Intf_impl = sig
   module Short : ScalarS with type default := int64 and type t = Primitives.T.short
   module UShort : ScalarS with type default := int64 and type t = Primitives.T.ushort
   module Int : ScalarS with type default := int64 and type t = Primitives.T.int
-  module UInt : ScalarS with type default := int64 and type t = Primitives.T.uint
+
+  module UInt : sig
+    include ScalarS with type default := int64 and type t = Primitives.T.uint
+    include Unsigned32 with type t := t
+  end
+
   module Long : ScalarS with type default := int64 and type t = Primitives.T.long
-  module ULong : ScalarS with type default := int64 and type t = Primitives.T.ulong
+
+  module ULong : sig
+    include ScalarS with type default := int64 and type t = Primitives.T.ulong
+    include Unsigned with type t := t
+  end
+
   module Float : ScalarS with type default := float and type t = Primitives.T.float
   module Double : ScalarS with type default := float and type t = Primitives.T.double
 

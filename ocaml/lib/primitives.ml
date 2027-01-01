@@ -518,3 +518,61 @@ let to_default_long = Fun.id
 let to_default_ulong = Fun.id
 let to_default_float = Fun.id
 let to_default_double = Fun.id
+
+type 'a backing = 'a t
+
+module Mutable = struct
+  type _ t =
+    | Bytes : bytes t
+#ifdef BIGSTRING
+    | Bigstring : Bigstringaf.t t
+#endif
+#ifdef JSDATAVIEW
+    | JsDataView : Js_dataview.t t
+#endif
+
+  let reader (type a) : a t -> a backing = function
+    | Bytes -> Bytes
+#ifdef BIGSTRING
+    | Bigstring -> Bigstring
+#endif
+#ifdef JSDATAVIEW
+    | JsDataView -> JsDataView
+#endif
+  ;;
+
+  let set_scalar (type a b) (ty : a ty) (prim : b t) (b : b) (i : int) (x : a) =
+    match prim with
+    | Bytes -> set_scalar ty b i x
+#ifdef BIGSTRING
+    | Bigstring ->
+      (match ty with
+       | TBool -> Bigstringaf.set b i (if x then '\001' else '\000')
+       | TByte -> Bigstringaf.set b i (Char.unsafe_chr (x land 0xff))
+       | TUByte -> Bigstringaf.set b i x
+       | TShort -> Bigstringaf.set_int16_le b i x
+       | TUShort -> Bigstringaf.set_int16_le b i x
+       | TInt -> Bigstringaf.set_int32_le b i x
+       | TUInt -> Bigstringaf.set_int32_le b i x
+       | TLong -> Bigstringaf.set_int64_le b i x
+       | TULong -> Bigstringaf.set_int64_le b i x
+       | TFloat -> Bigstringaf.set_int32_le b i (Int32.bits_of_float x)
+       | TDouble -> Bigstringaf.set_int64_le b i (Int64.bits_of_float x))
+#endif
+#ifdef JSDATAVIEW
+    | JsDataView ->
+      (match ty with
+       | TBool -> Js_dataview.set_int8 b i (if x then 1 else 0)
+       | TByte -> Js_dataview.set_int8 b i x
+       | TUByte -> Js_dataview.set_int8 b i (Char.code x)
+       | TShort -> Js_dataview.set_int16_le b i x
+       | TUShort -> Js_dataview.set_int16_le b i x
+       | TInt -> Js_dataview.set_int32_le b i x
+       | TUInt -> Js_dataview.set_int32_le b i x
+       | TLong -> Js_dataview.set_int64_le b i x
+       | TULong -> Js_dataview.set_int64_le b i x
+       | TFloat -> Js_dataview.set_float32_le b i x
+       | TDouble -> Js_dataview.set_float64_le b i x)
+#endif
+  ;;
+end

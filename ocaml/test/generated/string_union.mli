@@ -14,6 +14,13 @@ module rec Greeting : sig
 
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
+  val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+  val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+  val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+  val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+  val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+
   val message : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
 
   module Builder : sig
@@ -24,10 +31,13 @@ module rec Greeting : sig
     val add_message : Rt.String.t Rt.wip -> t -> t
   end
 
+  val create : ?message:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     message : string option;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end
@@ -43,11 +53,23 @@ and Content : sig
   val of_underlying : Rt.UType.t -> t
   val to_string : t -> string
 
+  (** Every value, as declared. *)
+  val all : t list
+
+  (** The inverse of [to_string] on [all]. *)
+  val of_string : string -> t option
+
   type obj = [
     | `None_
     | `Greeting of Greeting.obj
     | `Name of string
     | `Unknown of int
+  ]
+
+  type wip = [
+    | `None_
+    | `Greeting of Greeting.t Rt.wip
+    | `Name of Rt.String.t Rt.wip
   ]
 end
 
@@ -62,6 +84,7 @@ and Envelope : sig
   val extension : string option
   val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -79,10 +102,13 @@ and Envelope : sig
     val add_content_name : Rt.String.t Rt.wip -> t -> t
   end
 
+  val create : ?content:Content.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     content : Content.obj;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end

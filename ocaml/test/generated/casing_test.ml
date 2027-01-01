@@ -53,6 +53,7 @@ module Verify = struct
          )
 end
 
+module Gen__ = struct
 module rec Casing : sig
   (* Table casing.Conv2DOptions (//casing_test.fbs) *)
   module rec Conv2Doptions : sig
@@ -61,6 +62,13 @@ module rec Casing : sig
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val stride_w : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
     val stride_h : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
@@ -76,14 +84,25 @@ module rec Casing : sig
       val add_padding : Rt.Int.t -> t -> t
     end
 
+    val create : ?stride_w:Rt.Int.t -> ?stride_h:Rt.Int.t -> ?padding:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       stride_w : Rt.Int.t;
       stride_h : Rt.Int.t;
       padding : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val stride_w : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val stride_h : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val padding : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end
 
   (* Table casing.LSTMOptions (//casing_test.fbs) *)
@@ -93,6 +112,13 @@ module rec Casing : sig
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val num_units : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
     val cell_clip : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
@@ -106,13 +132,23 @@ module rec Casing : sig
       val add_cell_clip : Rt.Float.t -> t -> t
     end
 
+    val create : ?num_units:Rt.Int.t -> ?cell_clip:Rt.Float.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       num_units : Rt.Int.t;
       cell_clip : Rt.Float.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val num_units : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val cell_clip : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    end
   end
 
   (* Table casing.RNNConfig (//casing_test.fbs) *)
@@ -122,6 +158,13 @@ module rec Casing : sig
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val hidden_size : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
     val time_major : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Bool.t
@@ -135,13 +178,23 @@ module rec Casing : sig
       val add_time_major : Rt.Bool.t -> t -> t
     end
 
+    val create : ?hidden_size:Rt.Int.t -> ?time_major:Rt.Bool.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       hidden_size : Rt.Int.t;
       time_major : Rt.Bool.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val hidden_size : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val time_major : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Bool.t -> bool
+    end
   end
 
   (* Table casing.SVDFParams (//casing_test.fbs) *)
@@ -151,6 +204,13 @@ module rec Casing : sig
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val rank : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
     val activation : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
@@ -164,13 +224,23 @@ module rec Casing : sig
       val add_activation : Rt.Int.t -> t -> t
     end
 
+    val create : ?rank:Rt.Int.t -> ?activation:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       rank : Rt.Int.t;
       activation : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val rank : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val activation : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end
 
   (* Table casing.TopKV2Params (//casing_test.fbs) *)
@@ -180,6 +250,13 @@ module rec Casing : sig
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val k : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
 
@@ -191,12 +268,21 @@ module rec Casing : sig
       val add_k : Rt.Int.t -> t -> t
     end
 
+    val create : ?k:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       k : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val k : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end
 
   (* Table casing.SimpleTable (//casing_test.fbs) *)
@@ -207,9 +293,8 @@ module rec Casing : sig
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-    val extension : string option
-    val identifier : string option
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -235,6 +320,8 @@ module rec Casing : sig
       val add_svdf : Svdfparams.t Rt.wip -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> ?lstm:Lstmoptions.t Rt.wip -> ?rnn:Rnnconfig.t Rt.wip -> ?topk:TopKv2Params.t Rt.wip -> ?conv:Conv2Doptions.t Rt.wip -> ?svdf:Svdfparams.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
       lstm : Lstmoptions.obj option;
@@ -244,8 +331,15 @@ module rec Casing : sig
       svdf : Svdfparams.obj option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val value : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end
 end = struct
   (* Table casing.Conv2DOptions (//casing_test.fbs) *)
@@ -255,6 +349,13 @@ end = struct
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val stride_w : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
     val stride_h : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
@@ -270,20 +371,42 @@ end = struct
       val add_padding : Rt.Int.t -> t -> t
     end
 
+    val create : ?stride_w:Rt.Int.t -> ?stride_h:Rt.Int.t -> ?padding:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       stride_w : Rt.Int.t;
       stride_h : Rt.Int.t;
       padding : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val stride_w : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val stride_h : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val padding : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end = struct
     type t
 
     module Vector = Rt.Ref.Vector
 
     module Vector64 = Rt.Ref64.Vector
+
+    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+    let verify ?options ?size_prefixed ?off p b =
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_conv2_doptions__0
+    let root_verified ?options ?size_prefixed ?off p b =
+      match verify ?options ?size_prefixed ?off p b with
+      | Ok () -> Ok (root ?size_prefixed ?off p b)
+      | Error e -> Error e
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] stride_w b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
     let[@inline] stride_h b o = Rt.Int.(read_table_default b o 6 ~default:(of_default 0L))
@@ -299,12 +422,24 @@ end = struct
       let add_padding = Rt.Int.(push_slot_default 2 ~default:(of_default 0L))
     end
 
+    let create ?(stride_w = Rt.Int.of_default 0L) ?(stride_h = Rt.Int.of_default 0L) ?(padding = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_stride_w stride_w t__ in
+      let t__ = Builder.add_stride_h stride_h t__ in
+      let t__ = Builder.add_padding padding t__ in
+      Builder.finish t__
+
     type obj = {
       stride_w : Rt.Int.t;
       stride_h : Rt.Int.t;
       padding : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      stride_w = Rt.Int.of_default 0L;
+      stride_h = Rt.Int.of_default 0L;
+      padding = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       stride_w = stride_w b__ o__;
       stride_h = stride_h b__ o__;
@@ -317,6 +452,12 @@ end = struct
       let t = Builder.add_stride_h obj.stride_h t in
       let t = Builder.add_padding obj.padding t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] stride_w m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+      let[@inline] stride_h m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 6 v
+      let[@inline] padding m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 8 v
+    end
   end
 
   (* Table casing.LSTMOptions (//casing_test.fbs) *)
@@ -326,6 +467,13 @@ end = struct
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val num_units : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
     val cell_clip : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Float.t
@@ -339,19 +487,40 @@ end = struct
       val add_cell_clip : Rt.Float.t -> t -> t
     end
 
+    val create : ?num_units:Rt.Int.t -> ?cell_clip:Rt.Float.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       num_units : Rt.Int.t;
       cell_clip : Rt.Float.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val num_units : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val cell_clip : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Float.t -> bool
+    end
   end = struct
     type t
 
     module Vector = Rt.Ref.Vector
 
     module Vector64 = Rt.Ref64.Vector
+
+    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+    let verify ?options ?size_prefixed ?off p b =
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_lstmoptions__1
+    let root_verified ?options ?size_prefixed ?off p b =
+      match verify ?options ?size_prefixed ?off p b with
+      | Ok () -> Ok (root ?size_prefixed ?off p b)
+      | Error e -> Error e
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] num_units b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
     let[@inline] cell_clip b o = Rt.Float.(read_table_default b o 6 ~default:(of_default 0.0))
@@ -365,11 +534,21 @@ end = struct
       let add_cell_clip = Rt.Float.(push_slot_default 1 ~default:(of_default 0.0))
     end
 
+    let create ?(num_units = Rt.Int.of_default 0L) ?(cell_clip = Rt.Float.of_default 0.0) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_num_units num_units t__ in
+      let t__ = Builder.add_cell_clip cell_clip t__ in
+      Builder.finish t__
+
     type obj = {
       num_units : Rt.Int.t;
       cell_clip : Rt.Float.t;
     }
 
+    let default_obj () : obj = {
+      num_units = Rt.Int.of_default 0L;
+      cell_clip = Rt.Float.of_default 0.0;
+    }
     let unpack b__ o__ : obj = {
       num_units = num_units b__ o__;
       cell_clip = cell_clip b__ o__;
@@ -380,6 +559,11 @@ end = struct
       let t = Builder.add_num_units obj.num_units t in
       let t = Builder.add_cell_clip obj.cell_clip t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] num_units m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+      let[@inline] cell_clip m o v = Rt.set_table_field Flatbuffers.Primitives.TFloat m o 6 v
+    end
   end
 
   (* Table casing.RNNConfig (//casing_test.fbs) *)
@@ -389,6 +573,13 @@ end = struct
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val hidden_size : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
     val time_major : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Bool.t
@@ -402,19 +593,40 @@ end = struct
       val add_time_major : Rt.Bool.t -> t -> t
     end
 
+    val create : ?hidden_size:Rt.Int.t -> ?time_major:Rt.Bool.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       hidden_size : Rt.Int.t;
       time_major : Rt.Bool.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val hidden_size : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val time_major : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Bool.t -> bool
+    end
   end = struct
     type t
 
     module Vector = Rt.Ref.Vector
 
     module Vector64 = Rt.Ref64.Vector
+
+    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+    let verify ?options ?size_prefixed ?off p b =
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_rnnconfig__2
+    let root_verified ?options ?size_prefixed ?off p b =
+      match verify ?options ?size_prefixed ?off p b with
+      | Ok () -> Ok (root ?size_prefixed ?off p b)
+      | Error e -> Error e
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] hidden_size b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
     let[@inline] time_major b o = Rt.Bool.(read_table_default b o 6 ~default:(of_default false))
@@ -428,11 +640,21 @@ end = struct
       let add_time_major = Rt.Bool.(push_slot_default 1 ~default:(of_default false))
     end
 
+    let create ?(hidden_size = Rt.Int.of_default 0L) ?(time_major = Rt.Bool.of_default false) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_hidden_size hidden_size t__ in
+      let t__ = Builder.add_time_major time_major t__ in
+      Builder.finish t__
+
     type obj = {
       hidden_size : Rt.Int.t;
       time_major : Rt.Bool.t;
     }
 
+    let default_obj () : obj = {
+      hidden_size = Rt.Int.of_default 0L;
+      time_major = Rt.Bool.of_default false;
+    }
     let unpack b__ o__ : obj = {
       hidden_size = hidden_size b__ o__;
       time_major = time_major b__ o__;
@@ -443,6 +665,11 @@ end = struct
       let t = Builder.add_hidden_size obj.hidden_size t in
       let t = Builder.add_time_major obj.time_major t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] hidden_size m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+      let[@inline] time_major m o v = Rt.set_table_field Flatbuffers.Primitives.TBool m o 6 v
+    end
   end
 
   (* Table casing.SVDFParams (//casing_test.fbs) *)
@@ -452,6 +679,13 @@ end = struct
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val rank : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
     val activation : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
@@ -465,19 +699,40 @@ end = struct
       val add_activation : Rt.Int.t -> t -> t
     end
 
+    val create : ?rank:Rt.Int.t -> ?activation:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       rank : Rt.Int.t;
       activation : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val rank : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+      val activation : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end = struct
     type t
 
     module Vector = Rt.Ref.Vector
 
     module Vector64 = Rt.Ref64.Vector
+
+    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+    let verify ?options ?size_prefixed ?off p b =
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_svdfparams__3
+    let root_verified ?options ?size_prefixed ?off p b =
+      match verify ?options ?size_prefixed ?off p b with
+      | Ok () -> Ok (root ?size_prefixed ?off p b)
+      | Error e -> Error e
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] rank b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
     let[@inline] activation b o = Rt.Int.(read_table_default b o 6 ~default:(of_default 0L))
@@ -491,11 +746,21 @@ end = struct
       let add_activation = Rt.Int.(push_slot_default 1 ~default:(of_default 0L))
     end
 
+    let create ?(rank = Rt.Int.of_default 0L) ?(activation = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_rank rank t__ in
+      let t__ = Builder.add_activation activation t__ in
+      Builder.finish t__
+
     type obj = {
       rank : Rt.Int.t;
       activation : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      rank = Rt.Int.of_default 0L;
+      activation = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       rank = rank b__ o__;
       activation = activation b__ o__;
@@ -506,6 +771,11 @@ end = struct
       let t = Builder.add_rank obj.rank t in
       let t = Builder.add_activation obj.activation t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] rank m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+      let[@inline] activation m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 6 v
+    end
   end
 
   (* Table casing.TopKV2Params (//casing_test.fbs) *)
@@ -515,6 +785,13 @@ end = struct
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val k : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
 
@@ -526,18 +803,38 @@ end = struct
       val add_k : Rt.Int.t -> t -> t
     end
 
+    val create : ?k:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       k : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val k : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end = struct
     type t
 
     module Vector = Rt.Ref.Vector
 
     module Vector64 = Rt.Ref64.Vector
+
+    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+    let verify ?options ?size_prefixed ?off p b =
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_top_kv2_params__5
+    let root_verified ?options ?size_prefixed ?off p b =
+      match verify ?options ?size_prefixed ?off p b with
+      | Ok () -> Ok (root ?size_prefixed ?off p b)
+      | Error e -> Error e
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] k b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
 
@@ -549,10 +846,18 @@ end = struct
       let add_k = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
     end
 
+    let create ?(k = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_k k t__ in
+      Builder.finish t__
+
     type obj = {
       k : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      k = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       k = k b__ o__;
     }
@@ -561,6 +866,10 @@ end = struct
       let t = Builder.start b__ in
       let t = Builder.add_k obj.k t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] k m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+    end
   end
 
   (* Table casing.SimpleTable (//casing_test.fbs) *)
@@ -571,9 +880,8 @@ end = struct
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-    val extension : string option
-    val identifier : string option
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -599,6 +907,8 @@ end = struct
       val add_svdf : Svdfparams.t Rt.wip -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> ?lstm:Lstmoptions.t Rt.wip -> ?rnn:Rnnconfig.t Rt.wip -> ?topk:TopKv2Params.t Rt.wip -> ?conv:Conv2Doptions.t Rt.wip -> ?svdf:Svdfparams.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
       lstm : Lstmoptions.obj option;
@@ -608,8 +918,15 @@ end = struct
       svdf : Svdfparams.obj option;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val value : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end = struct
     type t
 
@@ -617,17 +934,16 @@ end = struct
 
     module Vector64 = Rt.Ref64.Vector
 
-    let extension = None
-    let identifier = None
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
     let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_simple_table__4
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_simple_table__4
     let root_verified ?options ?size_prefixed ?off p b =
       match verify ?options ?size_prefixed ?off p b with
       | Ok () -> Ok (root ?size_prefixed ?off p b)
       | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] value b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
     let[@inline] lstm b o = Rt.Ref.read_table_opt b o 6
@@ -649,6 +965,16 @@ end = struct
       let add_svdf = Rt.Ref.push_slot 5
     end
 
+    let create ?(value = Rt.Int.of_default 0L) ?lstm ?rnn ?topk ?conv ?svdf b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_value value t__ in
+      let t__ = match lstm with None -> t__ | Some v__ -> Builder.add_lstm v__ t__ in
+      let t__ = match rnn with None -> t__ | Some v__ -> Builder.add_rnn v__ t__ in
+      let t__ = match topk with None -> t__ | Some v__ -> Builder.add_topk v__ t__ in
+      let t__ = match conv with None -> t__ | Some v__ -> Builder.add_conv v__ t__ in
+      let t__ = match svdf with None -> t__ | Some v__ -> Builder.add_svdf v__ t__ in
+      Builder.finish t__
+
     type obj = {
       value : Rt.Int.t;
       lstm : Lstmoptions.obj option;
@@ -658,6 +984,14 @@ end = struct
       svdf : Svdfparams.obj option;
     }
 
+    let default_obj () : obj = {
+      value = Rt.Int.of_default 0L;
+      lstm = None;
+      rnn = None;
+      topk = None;
+      conv = None;
+      svdf = None;
+    }
     let unpack b__ o__ : obj = {
       value = value b__ o__;
       lstm = Rt.Option.fold ~none:None ~some:(fun x -> Some (Lstmoptions.unpack b__ x)) (lstm b__ o__);
@@ -681,5 +1015,19 @@ end = struct
       let t = match conv' with None -> t | Some off -> Builder.add_conv off t in
       let t = match svdf' with None -> t | Some off -> Builder.add_svdf off t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] value m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+    end
   end
 end (* Casing *)
+end
+
+module Casing = struct
+  include Gen__.Casing
+  module SimpleTable = struct
+    include Gen__.Casing.SimpleTable
+    let extension = None
+    let identifier = None
+  end
+end

@@ -17,6 +17,12 @@ module rec Abc : sig
   val of_underlying : Rt.Int.t -> t
   val to_string : t -> string
 
+  (** Every value, as declared. *)
+  val all : t list
+
+  (** The inverse of [to_string] on [all]. *)
+  val of_string : string -> t option
+
   module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
   module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
 end
@@ -32,6 +38,7 @@ and MoreDefaults : sig
   val extension : string option
   val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -40,7 +47,15 @@ and MoreDefaults : sig
   val ints : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Int.Vector.t) Rt.fbopt
   val floats : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Float.Vector.t) Rt.fbopt
   val empty_string : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [empty_string], or the schema's default when absent. *)
+  val empty_string_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
   val some_string : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fbopt
+
+  (** [some_string], or the schema's default when absent. *)
+  val some_string_or_default : 'b Rt.buf -> ('b, t) Rt.fb -> string
+
   val abcs : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Abc.Vector.t) Rt.fbopt
   val bools : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.Bool.Vector.t) Rt.fbopt
 
@@ -57,6 +72,8 @@ and MoreDefaults : sig
     val add_bools : Rt.Bool.Vector.t Rt.wip -> t -> t
   end
 
+  val create : ?ints:Rt.Int.Vector.t Rt.wip -> ?floats:Rt.Float.Vector.t Rt.wip -> ?empty_string:Rt.String.t Rt.wip -> ?some_string:Rt.String.t Rt.wip -> ?abcs:Abc.Vector.t Rt.wip -> ?bools:Rt.Bool.Vector.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     ints : Rt.Int.t array;
     floats : Rt.Float.t array;
@@ -66,6 +83,7 @@ and MoreDefaults : sig
     bools : Rt.Bool.t array;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
 end

@@ -962,7 +962,7 @@ let test_more_defaults_empty () =
     check_eq "ints length" ~expected:0 (Array.length obj.ints);
     check_eq "floats length" ~expected:0 (Array.length obj.floats);
     check_eq "empty_string" ~expected:"" obj.empty_string;
-    check_eq "some_string" ~expected:"" obj.some_string;
+    check_eq "some_string" ~expected:"some" obj.some_string;
     check_eq "abcs length" ~expected:0 (Array.length obj.abcs);
     check_eq "bools length" ~expected:0 (Array.length obj.bools)
   in

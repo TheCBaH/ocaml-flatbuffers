@@ -74,10 +74,57 @@ let check_length_constants () =
   Alcotest.(check int) "LargeArrayStruct.g_length" 64 LargeArrayStruct.g_length
 ;;
 
+(* Fixed arrays, on their own and inside an array of structs. *)
+let check_array_mutation () =
+  let open Fixtures.Arrays_test in
+  let open MyGame.Example in
+  let b = Rt.Builder.create () in
+  let nested : NestedStruct.t =
+    [| 0l; 0l |], TestEnum.a, [| TestEnum.a; TestEnum.a |], [| 0L; 0L |]
+  in
+  let arr : ArrayStruct.t =
+    0., Array.make 15 0l, 0, [| nested; nested |], 0l, [| 0L; 0L |]
+  in
+  let wip = ArrayTable.Builder.(start b |> add_a arr |> finish) in
+  let buf = ArrayTable.finish_buf Flatbuffers.Primitives.Bytes b wip in
+  let (Rt.Mut_root (m, tbl)) =
+    ArrayTable.root_mut Flatbuffers.Primitives.Mutable.Bytes buf
+  in
+  let view = Rt.read_only m in
+  let s = Rt.Option.get (ArrayTable.a view tbl) in
+  ArrayStruct.Mutate.b m s 14 7l;
+  NestedStruct.Mutate.c m (ArrayStruct.d view s 1) 1 TestEnum.c;
+  NestedStruct.Mutate.d m (ArrayStruct.d view s 1) 0 (-9L);
+  let expected : ArrayStruct.t =
+    let changed : NestedStruct.t =
+      [| 0l; 0l |], TestEnum.a, [| TestEnum.a; TestEnum.c |], [| -9L; 0L |]
+    in
+    let _, b, _, _, _, _ = arr in
+    let b = Array.copy b in
+    b.(14) <- 7l;
+    0., b, 0, [| nested; changed |], 0l, [| 0L; 0L |]
+  in
+  let repacked (a : ArrayStruct.obj option) =
+    Option.map (fun (a : ArrayStruct.obj) -> ArrayStruct.pack a) a
+  in
+  Alcotest.(check bool)
+    "only the written elements changed"
+    true
+    (repacked (ArrayTable.unpack view tbl).a = Some expected);
+  let before = Bytes.copy buf in
+  List.iter
+    (fun i ->
+       Alcotest.check_raises "index" (Invalid_argument "index out of bounds") (fun () ->
+         ArrayStruct.Mutate.b m s i 1l))
+    [ -1; 15 ];
+  Alcotest.(check bytes) "buffer unchanged" before buf
+;;
+
 let test_cases =
   Alcotest.
     [ test_case "ArrayStruct roundtrip" `Quick check_nested_struct_roundtrip
     ; test_case "Array field absent" `Quick check_array_absent
     ; test_case "Length constants" `Quick check_length_constants
+    ; test_case "Array mutation" `Quick check_array_mutation
     ]
 ;;

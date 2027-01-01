@@ -18,6 +18,7 @@ module Verify = struct
          )
 end
 
+module Gen__ = struct
 (* Table Root (//extension_only.fbs) *)
 module rec Root : sig
   type t
@@ -26,9 +27,8 @@ module rec Root : sig
 
   module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-  val extension : string option
-  val identifier : string option
   val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+  val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
   val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
   val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
   val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -44,12 +44,21 @@ module rec Root : sig
     val add_x : Rt.Int.t -> t -> t
   end
 
+  val create : ?x:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
   type obj = {
     x : Rt.Int.t;
   }
 
+  val default_obj : unit -> obj
   val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
   val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+  (** Overwrite a field in place, or return [false] if the table does not
+      store it. *)
+  module Mutate : sig
+    val x : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+  end
 end = struct
   type t
 
@@ -57,17 +66,16 @@ end = struct
 
   module Vector64 = Rt.Ref64.Vector
 
-  let extension = Some "ext"
-  let identifier = None
   let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+  let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
   let verify ?options ?size_prefixed ?off p b =
-    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root___0
+    Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_root___0
   let root_verified ?options ?size_prefixed ?off p b =
     match verify ?options ?size_prefixed ?off p b with
     | Ok () -> Ok (root ?size_prefixed ?off p b)
     | Error e -> Error e
-  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+  let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+  let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
   let[@inline] x b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
 
@@ -79,10 +87,18 @@ end = struct
     let add_x = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
   end
 
+  let create ?(x = Rt.Int.of_default 0L) b__ =
+    let t__ = Builder.start b__ in
+    let t__ = Builder.add_x x t__ in
+    Builder.finish t__
+
   type obj = {
     x : Rt.Int.t;
   }
 
+  let default_obj () : obj = {
+    x = Rt.Int.of_default 0L;
+  }
   let unpack b__ o__ : obj = {
     x = x b__ o__;
   }
@@ -91,4 +107,15 @@ end = struct
     let t = Builder.start b__ in
     let t = Builder.add_x obj.x t in
     Builder.finish t
+
+  module Mutate = struct
+    let[@inline] x m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+  end
+end
+end
+
+module Root = struct
+  include Gen__.Root
+  let extension = Some "ext"
+  let identifier = None
 end

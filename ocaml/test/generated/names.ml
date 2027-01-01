@@ -66,6 +66,7 @@ module Verify = struct
     | _ -> V.union_unknown v tag slot
 end
 
+module Gen__ = struct
 module rec Names : sig
   (* Table Names.Flatbuffers (//names.fbs) *)
   module rec Flatbuffers_ : sig
@@ -74,6 +75,13 @@ module rec Names : sig
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val value : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
 
@@ -85,12 +93,21 @@ module rec Names : sig
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val value : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end
 
   (* Table Names.Keyed (//names.fbs) *)
@@ -100,6 +117,13 @@ module rec Names : sig
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fb
     val lookup_by_key : 'b Rt.buf -> ('b, Vector.t) Rt.fb -> string -> ('b, t) Rt.fbopt
@@ -113,10 +137,13 @@ module rec Names : sig
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end
@@ -133,6 +160,13 @@ module rec Names : sig
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+
 
     (**  * ) ' ( * { id|
     *)
@@ -146,12 +180,21 @@ module rec Names : sig
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val value : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end
 
   (**  Member names that are also parameters of the generated union readers.
@@ -169,6 +212,12 @@ module rec Names : sig
 
     val of_underlying : Rt.UType.t -> t
     val to_string : t -> string
+
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
 
     type obj = [
       | `None_
@@ -203,6 +252,12 @@ module rec Names : sig
     val of_underlying : Rt.Byte.t -> t
     val to_string : t -> string
 
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
+
     module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
     module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
   end
@@ -215,10 +270,9 @@ module rec Names : sig
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-    val extension : string option
-    val identifier : string option
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -252,6 +306,8 @@ module rec Names : sig
       val add_color : Color.t -> t -> t
     end
 
+    val create : ?any:Any.wip -> ?many:Builder.many_prepared -> ?keys:Keyed.Vector.t Rt.wip -> ?other:Flatbuffers_.t Rt.wip -> ?color:Color.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       any : Any.obj;
       many : Any.obj array;
@@ -260,8 +316,15 @@ module rec Names : sig
       color : Color.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val color : 'b Rt.mut -> ('b, t) Rt.fb -> Color.t -> bool
+    end
   end
 end = struct
   (* Table Names.Flatbuffers (//names.fbs) *)
@@ -271,6 +334,13 @@ end = struct
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val value : 'b Rt.buf -> ('b, t) Rt.fb -> Rt.Int.t
 
@@ -282,18 +352,38 @@ end = struct
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val value : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end = struct
     type t
 
     module Vector = Rt.Ref.Vector
 
     module Vector64 = Rt.Ref64.Vector
+
+    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+    let verify ?options ?size_prefixed ?off p b =
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_flatbuffers__0
+    let root_verified ?options ?size_prefixed ?off p b =
+      match verify ?options ?size_prefixed ?off p b with
+      | Ok () -> Ok (root ?size_prefixed ?off p b)
+      | Error e -> Error e
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] value b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
 
@@ -305,10 +395,18 @@ end = struct
       let add_value = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
     end
 
+    let create ?(value = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_value value t__ in
+      Builder.finish t__
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      value = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       value = value b__ o__;
     }
@@ -317,6 +415,10 @@ end = struct
       let t = Builder.start b__ in
       let t = Builder.add_value obj.value t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] value m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+    end
   end
 
   (* Table Names.Keyed (//names.fbs) *)
@@ -326,6 +428,13 @@ end = struct
     module Vector : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
+
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
 
     val name : 'b Rt.buf -> ('b, t) Rt.fb -> ('b, Rt.String.t) Rt.fb
     val lookup_by_key : 'b Rt.buf -> ('b, Vector.t) Rt.fb -> string -> ('b, t) Rt.fbopt
@@ -339,10 +448,13 @@ end = struct
       val add_name : Rt.String.t Rt.wip -> t -> t
     end
 
+    val create : name:Rt.String.t Rt.wip -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       name : string;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
   end = struct
@@ -351,6 +463,17 @@ end = struct
     module Vector = Rt.Ref.Vector
 
     module Vector64 = Rt.Ref64.Vector
+
+    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+    let verify ?options ?size_prefixed ?off p b =
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_keyed__1
+    let root_verified ?options ?size_prefixed ?off p b =
+      match verify ?options ?size_prefixed ?off p b with
+      | Ok () -> Ok (root ?size_prefixed ?off p b)
+      | Error e -> Error e
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] name b o = Rt.Ref.read_table b o 4
     let[@inline] lookup_by_key buf vec_off key = Rt.lookup_by_key_ref buf vec_off (fun elt -> String.compare (Rt.String.to_string buf (name buf elt)) key)
@@ -367,10 +490,18 @@ end = struct
       let add_name = Rt.Ref.push_slot 0
     end
 
+    let create ~name b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_name name t__ in
+      Builder.finish t__
+
     type obj = {
       name : string;
     }
 
+    let default_obj () : obj = {
+      name = "";
+    }
     let unpack b__ o__ : obj = {
       name = Rt.String.to_string b__ (name b__ o__);
     }
@@ -394,6 +525,13 @@ end = struct
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
+    val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
+    val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
+    val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
+    val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
+    val finish_view : ?size_prefixed:bool -> Rt.Builder.t -> t Rt.wip -> Rt.Builder.view * int * int
+
 
     (**  * ) ' ( * { id|
     *)
@@ -407,18 +545,38 @@ end = struct
       val add_value : Rt.Int.t -> t -> t
     end
 
+    val create : ?value:Rt.Int.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val value : 'b Rt.mut -> ('b, t) Rt.fb -> Rt.Int.t -> bool
+    end
   end = struct
     type t
 
     module Vector = Rt.Ref.Vector
 
     module Vector64 = Rt.Ref64.Vector
+
+    let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
+    let verify ?options ?size_prefixed ?off p b =
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier:None p b Verify.table_string__3
+    let root_verified ?options ?size_prefixed ?off p b =
+      match verify ?options ?size_prefixed ?off p b with
+      | Ok () -> Ok (root ?size_prefixed ?off p b)
+      | Error e -> Error e
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier:None ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier:None ~size_prefixed
 
     let[@inline] value b o = Rt.Int.(read_table_default b o 4 ~default:(of_default 0L))
 
@@ -430,10 +588,18 @@ end = struct
       let add_value = Rt.Int.(push_slot_default 0 ~default:(of_default 0L))
     end
 
+    let create ?(value = Rt.Int.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = Builder.add_value value t__ in
+      Builder.finish t__
+
     type obj = {
       value : Rt.Int.t;
     }
 
+    let default_obj () : obj = {
+      value = Rt.Int.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       value = value b__ o__;
     }
@@ -442,6 +608,10 @@ end = struct
       let t = Builder.start b__ in
       let t = Builder.add_value obj.value t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] value m o v = Rt.set_table_field Flatbuffers.Primitives.TInt m o 4 v
+    end
   end
 
   (**  Member names that are also parameters of the generated union readers.
@@ -459,6 +629,12 @@ end = struct
 
     val of_underlying : Rt.UType.t -> t
     val to_string : t -> string
+
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
 
     type obj = [
       | `None_
@@ -496,6 +672,16 @@ end = struct
       | 4L -> "t"
       | x -> "<Names.Any: " ^ (Int64.to_string x) ^ ">"
 
+    let all = [ none; b; i; o; t ]
+
+    let of_string = function
+      | "none" -> Some none
+      | "b" -> Some b
+      | "i" -> Some i
+      | "o" -> Some o
+      | "t" -> Some t
+      | _ -> None
+
     type obj = [
       | `None_
       | `B of String_.obj
@@ -529,6 +715,12 @@ end = struct
     val of_underlying : Rt.Byte.t -> t
     val to_string : t -> string
 
+    (** Every value, as declared. *)
+    val all : t list
+
+    (** The inverse of [to_string] on [all]. *)
+    val of_string : string -> t option
+
     module Vector : Rt.VectorS with type 'b elt := t and type builder_elt := t
     module Vector64 : Rt.VectorS with type 'b elt := t and type builder_elt := t
   end = struct
@@ -543,6 +735,12 @@ end = struct
       | 0L -> "red"
       | x -> "<Names.Color: " ^ (Int64.to_string x) ^ ">"
 
+    let all = [ red ]
+
+    let of_string = function
+      | "red" -> Some red
+      | _ -> None
+
     module Vector = Rt.Byte.Vector
     module Vector64 = Rt.Byte.Vector64
   end
@@ -555,10 +753,9 @@ end = struct
 
     module Vector64 : Rt.VectorS with type 'b elt := ('b, t) Rt.fb and type builder_elt := t Rt.wip
 
-    val extension : string option
-    val identifier : string option
     val has_identifier : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> bool
     val root : ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> t Rt.root
+    val root_mut : ?size_prefixed:bool -> ?off:int -> 'a Flatbuffers.Primitives.Mutable.t -> 'a -> t Rt.mut_root
     val verify : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (unit, Flatbuffers.Verifier.error) result
     val root_verified : ?options:Flatbuffers.Verifier.options -> ?size_prefixed:bool -> ?off:int -> 'b Flatbuffers.Primitives.t -> 'b -> (t Rt.root, Flatbuffers.Verifier.error) result
     val finish_buf : ?size_prefixed:bool -> 'a Flatbuffers.Primitives.t -> Rt.Builder.t -> t Rt.wip -> 'a
@@ -592,6 +789,8 @@ end = struct
       val add_color : Color.t -> t -> t
     end
 
+    val create : ?any:Any.wip -> ?many:Builder.many_prepared -> ?keys:Keyed.Vector.t Rt.wip -> ?other:Flatbuffers_.t Rt.wip -> ?color:Color.t -> Rt.Builder.t -> t Rt.wip
+
     type obj = {
       any : Any.obj;
       many : Any.obj array;
@@ -600,8 +799,15 @@ end = struct
       color : Color.t;
     }
 
+    val default_obj : unit -> obj
     val unpack : 'b Rt.buf -> ('b, t) Rt.fb -> obj
     val pack : Rt.Builder.t -> obj -> t Rt.wip
+
+    (** Overwrite a field in place, or return [false] if the table does not
+        store it. *)
+    module Mutate : sig
+      val color : 'b Rt.mut -> ('b, t) Rt.fb -> Color.t -> bool
+    end
   end = struct
     type t
 
@@ -609,18 +815,17 @@ end = struct
 
     module Vector64 = Rt.Ref64.Vector
 
-    let extension = Some "x\"y\\"
-    let identifier = Some "a\"\\b"
-    let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = Option.get identifier
+    let has_identifier ?(size_prefixed = false) ?(off = 0) p b = Rt.get_identifier p b ~size_prefixed ~off = "a\"\\b"
     let[@inline] root ?(size_prefixed = false) ?(off = 0) p b = Rt.get_root p b ~size_prefixed ~off
+    let[@inline] root_mut ?(size_prefixed = false) ?(off = 0) w b = Rt.get_mut_root w b ~size_prefixed ~off
     let verify ?options ?size_prefixed ?off p b =
-      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ?identifier p b Verify.table_root___2
+      Flatbuffers.Verifier.verify_root ?options ?size_prefixed ?off ~identifier:"a\"\\b" p b Verify.table_root___2
     let root_verified ?options ?size_prefixed ?off p b =
       match verify ?options ?size_prefixed ?off p b with
       | Ok () -> Ok (root ?size_prefixed ?off p b)
       | Error e -> Error e
-    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ?identifier ~size_prefixed
-    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ?identifier ~size_prefixed
+    let finish_buf ?(size_prefixed = false) = Rt.Builder.finish ~identifier:"a\"\\b" ~size_prefixed
+    let finish_view ?(size_prefixed = false) = Rt.Builder.finish_view ~identifier:"a\"\\b" ~size_prefixed
 
     let[@inline] any_type b o = Rt.UType.(read_table_default b o 4 ~default:(of_default 0L))
     let[@inline] any ?none ?b ?i ?o ?t ~default b__ o__ = Union.read_table_any__0 b__ 6 (any_type b__ o__) ?none ?b ?i ?o ?t ~default o__
@@ -674,6 +879,21 @@ end = struct
       let add_color = Rt.Byte.(push_slot_default 6 ~default:(of_default 0L))
     end
 
+    let create ?any ?many ?keys ?other ?(color = Rt.Byte.of_default 0L) b__ =
+      let t__ = Builder.start b__ in
+      let t__ = match any with None -> t__ | Some v__ -> (match v__ with
+        | `None_ -> t__
+        | `B v__ -> Builder.add_any_b v__ t__
+        | `I v__ -> Builder.add_any_i v__ t__
+        | `O v__ -> Builder.add_any_o v__ t__
+        | `T v__ -> Builder.add_any_t v__ t__
+        ) in
+      let t__ = match many with None -> t__ | Some v__ -> Builder.add_many v__ t__ in
+      let t__ = match keys with None -> t__ | Some v__ -> Builder.add_keys v__ t__ in
+      let t__ = match other with None -> t__ | Some v__ -> Builder.add_other v__ t__ in
+      let t__ = Builder.add_color color t__ in
+      Builder.finish t__
+
     type obj = {
       any : Any.obj;
       many : Any.obj array;
@@ -682,6 +902,13 @@ end = struct
       color : Color.t;
     }
 
+    let default_obj () : obj = {
+      any = `None_;
+      many = [||];
+      keys = [||];
+      other = None;
+      color = Rt.Byte.of_default 0L;
+    }
     let unpack b__ o__ : obj = {
       any = any ~none:`None_ ~b:(fun x -> `B (String_.unpack b__ x)) ~i:(fun x -> `I (String_.unpack b__ x)) ~o:(fun x -> `O (String_.unpack b__ x)) ~t:(fun x -> `T (String_.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__;
       many = Array.init (many_length b__ o__) (fun i -> many ~none:`None_ ~b:(fun x -> `B (String_.unpack b__ x)) ~i:(fun x -> `I (String_.unpack b__ x)) ~o:(fun x -> `O (String_.unpack b__ x)) ~t:(fun x -> `T (String_.unpack b__ x)) ~default:(fun t__ -> `Unknown (Int64.to_int (Rt.UType.to_default t__))) b__ o__ i);
@@ -722,5 +949,19 @@ end = struct
       let t = match other' with None -> t | Some off -> Builder.add_other off t in
       let t = Builder.add_color obj.color t in
       Builder.finish t
+
+    module Mutate = struct
+      let[@inline] color m o v = Rt.set_table_field Flatbuffers.Primitives.TByte m o 16 v
+    end
   end
 end (* Names *)
+end
+
+module Names = struct
+  include Gen__.Names
+  module Root = struct
+    include Gen__.Names.Root
+    let extension = Some "x\"y\\"
+    let identifier = Some "a\"\\b"
+  end
+end

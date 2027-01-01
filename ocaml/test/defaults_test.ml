@@ -71,8 +71,30 @@ let check_elision () =
     fields
 ;;
 
+let check_strings () =
+  let (Rt.Root (b, o) as root) = Defaults.root p (build Fun.id) in
+  ignore (root : Defaults.t Rt.root);
+  let obj = Defaults.unpack b o in
+  let default = Defaults.default_obj () in
+  List.iter
+    (fun (name, expected, accessor, unpacked, default) ->
+       Alcotest.(check string) name expected accessor;
+       Alcotest.(check string) (name ^ ", unpack") expected unpacked;
+       Alcotest.(check string) (name ^ ", default_obj") expected default)
+    [ "s_word", "some", Defaults.s_word_or_default b o, obj.s_word, default.s_word
+    ; ( "s_escapes"
+      , "q\"uo\\te\n\t\xc3\xa9A (* *)"
+      , Defaults.s_escapes_or_default b o
+      , obj.s_escapes
+      , default.s_escapes )
+    ; "s_null", "null", Defaults.s_null_or_default b o, obj.s_null, default.s_null
+    ; "s_zero", "0", Defaults.s_zero_or_default b o, obj.s_zero, default.s_zero
+    ]
+;;
+
 let test_cases =
   [ Alcotest.test_case "absent fields read the default" `Quick check_absent
   ; Alcotest.test_case "default values are elided" `Quick check_elision
+  ; Alcotest.test_case "string defaults" `Quick check_strings
   ]
 ;;

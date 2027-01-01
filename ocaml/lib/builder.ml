@@ -104,6 +104,7 @@ type state =
 type t =
   { buf : Store.t ref
   ; initial_capacity : int
+  ; force_defaults : bool
   ; mutable cycle : unit ref
   ; mutable length : int
   ; mutable cur_vtable : int array
@@ -116,11 +117,12 @@ type t =
   ; vtables : IndCache.t
   }
 
-let create ?(init_capacity = 1024) () =
+let create ?(init_capacity = 1024) ?(force_defaults = false) () =
   let initial_capacity = Int.max init_capacity 16 in
   let buf = ref (Store.create initial_capacity) in
   { buf
   ; initial_capacity
+  ; force_defaults
   ; cycle = ref ()
   ; length = 0
   ; cur_vtable = [||]
@@ -347,7 +349,9 @@ let push_slot_scalar_default t f ~default x b =
     (require_table "push_slot_scalar_default" b)
     f;
   (* nan <> nan, and Melange's polymorphic [compare] does not order NaN. *)
-  if Primitives.compare_scalar t x default = 0 then b else write_scalar t f x b
+  if (not b.force_defaults) && Primitives.compare_scalar t x default = 0
+  then b
+  else write_scalar t f x b
 ;;
 
 let push_slot_ref f x b =
