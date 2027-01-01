@@ -33,28 +33,29 @@ jobs:
         builds = []
         for version in versions:
             builds.append({
-                "os": "ubuntu-24.04",
+                "os": "ubuntu-26.04",
                 "ocaml_version": version,
                 "platform": "linux/amd64",
             })
             builds.append({
-                "os": "ubuntu-24.04-arm",
+                "os": "ubuntu-26.04-arm",
                 "ocaml_version": version,
                 "platform": "linux/arm64",
             })
             builds.append({
-                "os": "ubuntu-24.04",
+                "os": "ubuntu-26.04",
                 "ocaml_version": version,
                 "platform": "linux/s390x",
             })
             if not version.startswith("5") and version not in no_32bit:
+                # sudo fails in the i386 container on a 26.04 host.
                 builds.append({
                     "os": "ubuntu-24.04",
                     "ocaml_version": version,
                     "platform": "linux/i386",
                 })
                 builds.append({
-                    "os": "ubuntu-24.04-arm",
+                    "os": "ubuntu-26.04-arm",
                     "ocaml_version": version,
                     "platform": "linux/arm/v7",
                 })
