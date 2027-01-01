@@ -1,0 +1,13 @@
+// Its namespace is named like the included schema's module.
+include "shared.fbs";
+
+namespace Shared;
+
+table Holder {
+  item: Item;
+  color: Color = Red;
+  vec: Vec;
+  thing: Thing;
+}
+
+root_type Holder;

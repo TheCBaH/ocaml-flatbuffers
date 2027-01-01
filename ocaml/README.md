@@ -31,7 +31,11 @@ This writes `monster.ml` and `monster.mli` to the working directory. The flags
 `--ocaml-no-object-api` and `--ocaml-no-verifier` leave out code a program does
 not use. Complete programs are in [`examples`](examples).
 
-Generated files deliberately have no `_generated` suffix: their basename is
+With `--ocaml-module-per-file`, each schema gives a module of its own
+definitions, named after its file, and schemas with a shared include use the
+same types. See [Shared includes](../README.md#shared-includes).
+
+Without that flag, generated files deliberately have no `_generated` suffix: their basename is
 the basename of the schema that declares the root table, converted to OCaml's
 filename casing. `-o` selects the output directory. Includes and
 `--bfbs-filenames` only affect schema resolution and reflected declaration

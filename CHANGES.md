@@ -73,6 +73,8 @@ No version has been released. Breaking changes are relative to commit
   `force_defaults` builder option.
 - JavaScript string and `Uint8Array` helpers.
 - The `--ocaml-no-object-api` and `--ocaml-no-verifier` generator flags.
+- The `--ocaml-module-per-file` generator flag: one module per schema, so that
+  schemas with a shared include use the same types.
 
 ### Fixed
 

@@ -1,0 +1,65 @@
+// Uses the definitions of another schema in every position.
+include "shared.fbs";
+
+namespace Main;
+
+struct Pair {
+  color: Shared.Color;
+  size: Shared.Size;
+  vec: Shared.Vec;
+  colors: [Shared.Color:3];
+}
+
+// A struct of this schema holding one that holds included ones.
+struct Outer {
+  pair: Pair;
+}
+
+struct ByPerm {
+  perm: Shared.Perm (key);
+  n: int;
+}
+
+table ByColor {
+  color: Shared.Color (key);
+}
+
+union Local { Shared.Item, Shared.Vec, Ranked: Shared.Ranked, Text: string }
+
+table Msg {
+  color: Shared.Color = Blue;
+  maybe: Shared.Color = null;
+  perm: Shared.Perm;
+  item: Shared.Item;
+  vec: Shared.Vec;
+  box: Shared.Box;
+  pair: Pair;
+  colors: [Shared.Color];
+  items: [Shared.Item];
+  vecs: [Shared.Vec];
+  pairs: [Pair];
+  by_color: [ByColor];
+  by_perm: [ByPerm];
+  ranked: [Shared.Ranked];
+  thing: Shared.Thing;
+  things: [Shared.Thing];
+  local: Local;
+  locals: [Local];
+  nested: [ubyte] (nested_flatbuffer: "Shared.Item");
+  next: Link;
+  outer: Outer;
+}
+
+table Need {
+  color: Shared.Color = Red;
+  thing: Shared.Thing (required);
+}
+
+// A recursive group.
+table Link {
+  msg: Msg;
+  color: Shared.Color = Red;
+}
+
+root_type Msg;
+file_identifier "MAIN";

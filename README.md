@@ -116,6 +116,48 @@ Dune build:
   (run flatc.ocaml --ocaml %{deps})))
 ```
 
+### Shared includes
+
+By default the output for a schema is self-contained: it also defines what the
+schema includes. Two schemas that include `common.fbs` then define two separate
+types for each of its tables. With `--ocaml-module-per-file`, the module for a
+schema holds only what that schema declares, and refers to the module of each
+included schema for the rest:
+
+```bash
+flatc.ocaml --ocaml --ocaml-module-per-file common.fbs orders.fbs stock.fbs
+```
+
+This writes `common.ml`, `orders.ml`, `stock.ml` and their interfaces.
+`Orders` and `Stock` both use the types of `Common`, so a value built with one
+can be passed to the other.
+
+- Name every included schema, directly or indirectly, on a command line with
+  the flag; none is generated just because another includes it. Without Dune,
+  compile the modules of included schemas first.
+- Each module is named after its schema file. Two files of the same name, and
+  names the generated code needs, such as `vector.fbs` or `struct.fbs`, are
+  rejected.
+- Circular includes are rejected, as OCaml modules cannot depend on each other.
+  A schema that includes itself is fine.
+- A `root_type` must be declared in the schema that names it.
+
+In Dune, give each schema a rule:
+
+```dune
+(rule
+ (targets common.ml common.mli)
+ (deps common.fbs)
+ (action
+  (run flatc.ocaml --ocaml --ocaml-module-per-file %{deps})))
+
+(rule
+ (targets orders.ml orders.mli)
+ (deps orders.fbs common.fbs)
+ (action
+  (run flatc.ocaml --ocaml --ocaml-module-per-file %{dep:orders.fbs})))
+```
+
 ## Examples
 
 [`ocaml/examples`](ocaml/examples) holds one schema,

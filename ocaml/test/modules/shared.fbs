@@ -1,0 +1,32 @@
+// Included by the other schemas here. Including itself is harmless.
+include "shared.fbs";
+
+namespace Shared;
+
+enum Color: byte { Red, Green, Blue }
+
+enum Perm: uint (bit_flags) { Read, Write }
+
+enum Size: ushort { Small, Large }
+
+struct Vec {
+  x: float;
+  color: Color;
+}
+
+struct Box {
+  at: Vec;
+  sizes: [Size:2];
+  vecs: [Vec:2];
+}
+
+table Item {
+  name: string (key);
+  color: Color = Green;
+}
+
+table Ranked {
+  rank: Size (key);
+}
+
+union Thing { Item, Vec, Text: string }

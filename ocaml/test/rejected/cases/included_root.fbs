@@ -1,0 +1,3 @@
+include "included_table.fbs";
+
+root_type Included;
